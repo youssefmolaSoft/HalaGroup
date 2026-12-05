@@ -852,6 +852,14 @@ namespace Booths.Infrastructure.Data.Migrations
                             IsVisible = true,
                             RowVersion = "sec-gallery-v1",
                             SectionKey = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0001-0000-0000-0000-000000000004"),
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsVisible = true,
+                            RowVersion = "seedstatssection0000000000000001",
+                            SectionKey = 4
                         });
                 });
 
@@ -957,6 +965,195 @@ namespace Booths.Infrastructure.Data.Migrations
                             Locale = "tr",
                             Subtitle = "[TODO: Galeri Alt Başlığı]",
                             Title = "[TODO: Fuarlarımızdan]"
+                        });
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.HomeStatItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Suffix")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Value")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SortOrder");
+
+                    b.ToTable("HomeStatItems", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("dddd0010-0000-0000-0000-000000000001"),
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsVisible = true,
+                            SortOrder = 1,
+                            Suffix = "+",
+                            Value = 45
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0010-0000-0000-0000-000000000002"),
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsVisible = true,
+                            SortOrder = 2,
+                            Suffix = "+",
+                            Value = 2500
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0010-0000-0000-0000-000000000003"),
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsVisible = true,
+                            SortOrder = 3,
+                            Suffix = "+",
+                            Value = 150000
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0010-0000-0000-0000-000000000004"),
+                            CreatedAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsVisible = true,
+                            SortOrder = 4,
+                            Suffix = "+",
+                            Value = 60
+                        });
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.HomeStatItemTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HomeStatItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeStatItemId", "Locale")
+                        .IsUnique();
+
+                    b.ToTable("HomeStatItemTranslations", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000001"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000001"),
+                            Label = "معرض دولي سنوياً",
+                            Locale = "ar"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000002"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000001"),
+                            Label = "International Exhibitions",
+                            Locale = "en"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000003"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000001"),
+                            Label = "Yıllık Uluslararası Fuar",
+                            Locale = "tr"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000011"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000002"),
+                            Label = "شركة عارضة ومشاركة",
+                            Locale = "ar"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000012"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000002"),
+                            Label = "Exhibiting Companies",
+                            Locale = "en"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000013"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000002"),
+                            Label = "Katılımcı ve Ortak Şirket",
+                            Locale = "tr"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000021"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000003"),
+                            Label = "زائر ومشتري تجاري",
+                            Locale = "ar"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000022"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000003"),
+                            Label = "Trade Visitors",
+                            Locale = "en"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000023"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000003"),
+                            Label = "Ticari Ziyaretçi ve Alıcı",
+                            Locale = "tr"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000031"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000004"),
+                            Label = "دولة ممثلة بالوفود",
+                            Locale = "ar"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000032"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000004"),
+                            Label = "Participating Countries",
+                            Locale = "en"
+                        },
+                        new
+                        {
+                            Id = new Guid("dddd0020-0000-0000-0000-000000000033"),
+                            HomeStatItemId = new Guid("dddd0010-0000-0000-0000-000000000004"),
+                            Label = "Heyetlerle Temsil Edilen Ülke",
+                            Locale = "tr"
                         });
                 });
 
@@ -2510,6 +2707,17 @@ namespace Booths.Infrastructure.Data.Migrations
                     b.Navigation("HomeSectionSetting");
                 });
 
+            modelBuilder.Entity("Booths.Domain.Entities.HomeStatItemTranslation", b =>
+                {
+                    b.HasOne("Booths.Domain.Entities.HomeStatItem", "HomeStatItem")
+                        .WithMany("Translations")
+                        .HasForeignKey("HomeStatItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("HomeStatItem");
+                });
+
             modelBuilder.Entity("Booths.Domain.Entities.Identity.RefreshToken", b =>
                 {
                     b.HasOne("Booths.Domain.Entities.Identity.RefreshToken", "ReplacedByToken")
@@ -2754,6 +2962,11 @@ namespace Booths.Infrastructure.Data.Migrations
                 });
 
             modelBuilder.Entity("Booths.Domain.Entities.HomeSectionSetting", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.HomeStatItem", b =>
                 {
                     b.Navigation("Translations");
                 });

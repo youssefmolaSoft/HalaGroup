@@ -24,6 +24,7 @@ public class AdminHomeSectionsController : ControllerBase
     private readonly IValidator<UpsertTestimonialRequest> _testimonialValidator;
     private readonly IValidator<UpdateGallerySectionRequest> _galleryValidator;
     private readonly IValidator<UpdateHomeContactCtaRequest> _ctaValidator;
+    private readonly IValidator<UpdateHomeStatsSectionRequest> _statsValidator;
 
     public AdminHomeSectionsController(
         IHomeSectionsService service,
@@ -33,7 +34,8 @@ public class AdminHomeSectionsController : ControllerBase
         IValidator<UpdateSectionSettingsRequest> sectionSettingsValidator,
         IValidator<UpsertTestimonialRequest> testimonialValidator,
         IValidator<UpdateGallerySectionRequest> galleryValidator,
-        IValidator<UpdateHomeContactCtaRequest> ctaValidator)
+        IValidator<UpdateHomeContactCtaRequest> ctaValidator,
+        IValidator<UpdateHomeStatsSectionRequest> statsValidator)
     {
         _service = service;
         _imageProcessingService = imageProcessingService;
@@ -43,6 +45,7 @@ public class AdminHomeSectionsController : ControllerBase
         _testimonialValidator = testimonialValidator;
         _galleryValidator = galleryValidator;
         _ctaValidator = ctaValidator;
+        _statsValidator = statsValidator;
     }
 
     // =====================================
@@ -305,6 +308,39 @@ public class AdminHomeSectionsController : ControllerBase
     // =====================================
     // HELPERS
     // =====================================
+
+    // =====================================
+    // STATS
+    // =====================================
+
+    [HttpGet("stats")]
+    [ProducesResponseType(typeof(AdminHomeStatsSectionDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<AdminHomeStatsSectionDto>> GetStats(CancellationToken cancellationToken)
+    {
+        var dto = await _service.GetAdminStatsAsync(cancellationToken);
+        Response.Headers.ETag = $"\"{dto.RowVersion}\"";
+        return Ok(dto);
+    }
+
+    [HttpPut("stats")]
+    [ProducesResponseType(typeof(AdminHomeStatsSectionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AdminHomeStatsSectionDto>> UpdateStats(
+        [FromBody] UpdateHomeStatsSectionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(_statsValidator, request, cancellationToken);
+        if (invalid != null) return invalid;
+
+        var (userId, email, ip, ua) = GetCallerContext();
+        var updated = await _service.UpdateStatsAsync(
+            request, Request.Headers.IfMatch.FirstOrDefault(), userId, email, ip, ua, cancellationToken);
+
+        await EvictTagsAsync(cancellationToken, "home-stats", "home-sections");
+        Response.Headers.ETag = $"\"{updated.RowVersion}\"";
+        return Ok(updated);
+    }
 
     private async Task<ActionResult?> ValidateAsync<T>(IValidator<T> validator, T instance, CancellationToken ct)
     {

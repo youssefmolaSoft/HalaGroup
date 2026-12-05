@@ -31,15 +31,10 @@ export const OurServicesSection: React.FC<OurServicesSectionProps> = ({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="mb-8 sm:mb-10">
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
+        <div className="mb-6 sm:mb-8">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
             {data.title}
           </h2>
-          {data.subtitle && (
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {data.subtitle}
-            </p>
-          )}
         </div>
 
         {/* Service Cards */}

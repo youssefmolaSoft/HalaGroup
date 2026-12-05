@@ -98,4 +98,15 @@ public interface IHomeSectionsService
         string ipAddress,
         string userAgent,
         CancellationToken cancellationToken = default);
+
+    // Admin - Stats
+    Task<AdminHomeStatsSectionDto> GetAdminStatsAsync(CancellationToken cancellationToken = default);
+    Task<AdminHomeStatsSectionDto> UpdateStatsAsync(
+        UpdateHomeStatsSectionRequest request,
+        string? ifMatchHeader,
+        Guid? adminUserId,
+        string? adminEmail,
+        string ipAddress,
+        string userAgent,
+        CancellationToken cancellationToken = default);
 }

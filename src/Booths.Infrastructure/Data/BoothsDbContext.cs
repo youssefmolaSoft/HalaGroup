@@ -52,6 +52,8 @@ public class BoothsDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
     public DbSet<HomeContactCtaTranslation> HomeContactCtaTranslations => Set<HomeContactCtaTranslation>();
     public DbSet<HomeContactCtaBenefit> HomeContactCtaBenefits => Set<HomeContactCtaBenefit>();
     public DbSet<HomeContactCtaBenefitTranslation> HomeContactCtaBenefitTranslations => Set<HomeContactCtaBenefitTranslation>();
+    public DbSet<HomeStatItem> HomeStatItems => Set<HomeStatItem>();
+    public DbSet<HomeStatItemTranslation> HomeStatItemTranslations => Set<HomeStatItemTranslation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -51,21 +51,21 @@ export default async function HomePage({
   }
 
   return (
-    <HalaExpoLandingPage
-      initialFeatured={featuredRes.status === "fulfilled" ? featuredRes.value : null}
-      initialUpcoming={upcomingRes.status === "fulfilled" ? upcomingRes.value : []}
-      initialUpcomingConferences={
-        upcomingConferencesRes.status === "fulfilled" ? upcomingConferencesRes.value : []
-      }
-      initialSectors={sectorsRes.status === "fulfilled" ? sectorsRes.value : []}
-      initialCities={initialCities}
-      initialHero={heroRes.status === "fulfilled" ? heroRes.value : null}
-      sectionsSlot={
-        <Suspense fallback={<HomeSectionsSkeleton />}>
-          <HomeSectionsStream locale={activeLocale} />
-        </Suspense>
-      }
-      locale={activeLocale}
-    />
+    <div dir={activeLocale === "ar" ? "rtl" : "ltr"}>
+      <HalaExpoLandingPage
+        initialFeatured={featuredRes.status === "fulfilled" ? featuredRes.value : null}
+        initialUpcoming={upcomingRes.status === "fulfilled" ? upcomingRes.value : []}
+        initialUpcomingConferences={
+          upcomingConferencesRes.status === "fulfilled" ? upcomingConferencesRes.value : []
+        }
+        initialSectors={sectorsRes.status === "fulfilled" ? sectorsRes.value : []}
+        initialCities={initialCities}
+        initialHero={heroRes.status === "fulfilled" ? heroRes.value : null}
+        locale={activeLocale}
+      />
+      <Suspense fallback={<HomeSectionsSkeleton />}>
+        <HomeSectionsStream locale={activeLocale} />
+      </Suspense>
+    </div>
   );
 }

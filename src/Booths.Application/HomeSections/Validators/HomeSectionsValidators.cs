@@ -183,3 +183,38 @@ public class UpdateHomeContactCtaValidator : AbstractValidator<UpdateHomeContact
         });
     }
 }
+
+public class UpdateHomeStatsSectionRequestValidator : AbstractValidator<UpdateHomeStatsSectionRequest>
+{
+    public UpdateHomeStatsSectionRequestValidator()
+    {
+        RuleFor(x => x.Items)
+            .NotEmpty().WithMessage("يجب إضافة رقم واحد على الأقل.")
+            .Must(items => items.Count <= 6).WithMessage("الحد الأقصى للإحصائيات هو 6 عناصر.");
+
+        RuleForEach(x => x.Items).ChildRules(item =>
+        {
+            item.RuleFor(x => x.Value)
+                .GreaterThanOrEqualTo(0).WithMessage("القيمة الرقمية يجب أن تكون صفراً أو أكبر.");
+
+            item.RuleFor(x => x.Suffix)
+                .MaximumLength(20).WithMessage("اللاحقة (مثل + أو %) يجب ألا تتجاوز 20 حرفاً.");
+
+            item.RuleForEach(x => x.Translations).ChildRules(t =>
+            {
+                t.RuleFor(x => x.Locale)
+                    .NotEmpty()
+                    .Must(l => HomeSectionsConstants.SupportedLocales.Contains(l.Trim().ToLowerInvariant()))
+                    .WithMessage("اللغة غير مدعومة.");
+
+                t.RuleFor(x => x.Label)
+                    .NotEmpty()
+                    .When(x => x.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase))
+                    .WithMessage("الوصف بالعربية مطلوب.");
+
+                t.RuleFor(x => x.Label)
+                    .MaximumLength(150).WithMessage("الوصف يجب ألا يتجاوز 150 حرفاً.");
+            });
+        });
+    }
+}

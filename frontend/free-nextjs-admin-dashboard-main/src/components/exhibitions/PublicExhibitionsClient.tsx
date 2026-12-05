@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/api/exhibitions";
 import { resolveMediaUrl } from "@/lib/api/config";
 import { CustomDropdown, DropdownOption } from "@/components/common/CustomDropdown";
+import { FilterBottomSheet, DraftFilterValues } from "@/components/exhibitions/FilterBottomSheet";
 
 interface PublicExhibitionsClientProps {
   eventType?: ExhibitionType;
@@ -71,7 +73,14 @@ const LABELS = {
     featuredOnly: "المميزة فقط",
     featuredBadge: "مميز",
     applyFilter: "تطبيق الفلتر",
+    filtersBtn: "الفلاتر",
+    filtersTitle: "تصفية النتائج",
+    closeSheet: "إغلاق الفلاتر",
+    showResults: (n: number) => (n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : `عرض ${n} نتيجة`),
+    loadingCount: "جاري الحساب...",
     clearAll: "مسح الكل",
+    clearAllFilters: "مسح كل الفلاتر",
+    clearSearch: "مسح البحث",
     countLabel: (n: number) => (n === 1 ? "معرض واحد" : n === 2 ? "معرضان" : `${n} معارض`),
     conferencesCountLabel: (n: number) => (n === 1 ? "مؤتمر واحد" : n === 2 ? "مؤتمران" : `${n} مؤتمرات`),
     pageOf: (p: number, t: number) => `صفحة ${p} من ${t}`,
@@ -122,7 +131,14 @@ const LABELS = {
     featuredOnly: "Featured Only",
     featuredBadge: "Featured",
     applyFilter: "Apply Filters",
+    filtersBtn: "Filters",
+    filtersTitle: "Filter Results",
+    closeSheet: "Close filters",
+    showResults: (n: number) => (n === 1 ? "Show 1 result" : `Show ${n} results`),
+    loadingCount: "Updating...",
     clearAll: "Clear All",
+    clearAllFilters: "Clear all filters",
+    clearSearch: "Clear search",
     countLabel: (n: number) => (n === 1 ? "1 Exhibition" : `${n} Exhibitions`),
     conferencesCountLabel: (n: number) => (n === 1 ? "1 Conference" : `${n} Conferences`),
     pageOf: (p: number, t: number) => `Page ${p} of ${t}`,
@@ -173,7 +189,14 @@ const LABELS = {
     featuredOnly: "Sadece Öne Çıkanlar",
     featuredBadge: "Öne Çıkan",
     applyFilter: "Filtrele",
+    filtersBtn: "Filtreler",
+    filtersTitle: "Sonuçları Filtrele",
+    closeSheet: "Filtreleri kapat",
+    showResults: (n: number) => `${n} sonuç göster`,
+    loadingCount: "Güncelleniyor...",
     clearAll: "Tümünü Temizle",
+    clearAllFilters: "Tüm filtreleri temizle",
+    clearSearch: "Aramayı temizle",
     countLabel: (n: number) => `${n} Fuar`,
     conferencesCountLabel: (n: number) => `${n} Konferans`,
     pageOf: (p: number, t: number) => `Sayfa ${p} / ${t}`,
@@ -237,9 +260,18 @@ export function PublicExhibitionsClient({
   const { language, dir } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const currentLocale = (language || propLocale || "ar") as "ar" | "en" | "tr";
   const t = LABELS[currentLocale] || LABELS.ar;
   const isAr = currentLocale === "ar" || dir === "rtl";
+
+  // Mobile filter sheet & sticky desktop bar state
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [isSticky, setIsSticky] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const stickySentinelRef = useRef<HTMLDivElement>(null);
+  const lastUrlQsRef = useRef<string | null>(null);
+  const isFirstMountRef = useRef(true);
 
   // Filter state
   const [searchInput, setSearchInput] = useState(initialFilters.search || "");
@@ -285,10 +317,12 @@ export function PublicExhibitionsClient({
     if (sectorOptionsWithCounts && sectorOptionsWithCounts.length > 0) {
       return [
         { value: "", label: t.allSectors },
-        ...sectorOptionsWithCounts.map((s) => ({
-          value: s.slug,
-          label: `${s.name} (${s.count})`,
-        })),
+        ...sectorOptionsWithCounts
+          .filter((s) => s.count > 0)
+          .map((s) => ({
+            value: s.slug,
+            label: `${s.name} (${s.count})`,
+          })),
       ];
     }
     return sectorDropdownOptions;
@@ -313,10 +347,15 @@ export function PublicExhibitionsClient({
   const countryDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allCountries },
-      ...availableCountries.map((c) => {
-        const cnt = countryCounts?.[c];
-        return { value: c, label: cnt ? `${c} (${cnt})` : c };
-      }),
+      ...availableCountries
+        .filter((c) => {
+          const cnt = countryCounts?.[c];
+          return cnt === undefined || cnt > 0;
+        })
+        .map((c) => {
+          const cnt = countryCounts?.[c];
+          return { value: c, label: cnt ? `${c} (${cnt})` : c };
+        }),
     ],
     [availableCountries, countryCounts, t.allCountries]
   );
@@ -324,10 +363,15 @@ export function PublicExhibitionsClient({
   const cityDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allCities },
-      ...cityOptions.map((c) => {
-        const cnt = cityCountMap.get(c.toLowerCase());
-        return { value: c, label: cnt ? `${c} (${cnt})` : c };
-      }),
+      ...cityOptions
+        .filter((c) => {
+          const cnt = cityCountMap.get(c.toLowerCase());
+          return cnt === undefined || cnt > 0;
+        })
+        .map((c) => {
+          const cnt = cityCountMap.get(c.toLowerCase());
+          return { value: c, label: cnt ? `${c} (${cnt})` : c };
+        }),
     ],
     [cityOptions, cityCountMap, t.allCities]
   );
@@ -335,12 +379,24 @@ export function PublicExhibitionsClient({
   const yearDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allYears },
-      ...availableYears.map((y) => {
-        const cnt = yearCounts?.[y];
-        return { value: String(y), label: cnt ? `${y} (${cnt})` : String(y) };
-      }),
+      ...availableYears
+        .filter((y) => {
+          const cnt = yearCounts?.[y];
+          return cnt === undefined || cnt > 0;
+        })
+        .map((y) => {
+          const cnt = yearCounts?.[y];
+          return { value: String(y), label: cnt ? `${y} (${cnt})` : String(y) };
+        }),
     ],
     [availableYears, yearCounts, t.allYears]
+  );
+
+  const showYearFilter = yearDropdownOptions.length > 1;
+
+  const activeDropdownFiltersCount = useMemo(
+    () => [sectorSlug, country, city, year].filter(Boolean).length,
+    [sectorSlug, country, city, year]
   );
 
   const syncUrlAndFetch = useCallback(
@@ -371,7 +427,8 @@ export function PublicExhibitionsClient({
       if (next.pageNumber && next.pageNumber > 1) query.set("page", String(next.pageNumber));
 
       const qs = query.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      lastUrlQsRef.current = qs;
+      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
 
       const apiParams: PublicExhibitionFilterParams = {
         type: eventType,
@@ -403,6 +460,96 @@ export function PublicExhibitionsClient({
   useEffect(() => {
     setData(initialData);
   }, [initialData]);
+
+  // Sticky shadow detection for desktop filter bar
+  useEffect(() => {
+    const el = stickySentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSticky(!entry.isIntersecting);
+      },
+      { threshold: 0, rootMargin: "-80px 0px 0px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Sync state with URL on browser Back/Forward navigation
+  const currentSearchParamsString = searchParams?.toString() || "";
+  useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      lastUrlQsRef.current = currentSearchParamsString;
+      return;
+    }
+    if (lastUrlQsRef.current === currentSearchParamsString) return;
+    lastUrlQsRef.current = currentSearchParamsString;
+
+    const sp = new URLSearchParams(currentSearchParamsString);
+    const nextSearch = sp.get("search") || "";
+    const nextSector = sp.get("sector") || sp.get("sectorSlug") || "";
+    const nextCountry = sp.get("country") || "";
+    const nextCity = sp.get("city") || "";
+    const nextYear = sp.get("year") || "";
+    const nextStatusRaw = sp.get("temporalStatus");
+    const nextStatus = nextStatusRaw !== null && nextStatusRaw !== "" ? Number(nextStatusRaw) : undefined;
+    const nextFeatured = sp.get("isFeatured") === "true";
+    const nextSort: "asc" | "desc" = sp.get("sort") === "desc" ? "desc" : "asc";
+    const nextPage = sp.get("page") ? Math.max(1, Number(sp.get("page")) || 1) : 1;
+
+    setSearchInput(nextSearch);
+    setAppliedSearch(nextSearch);
+    setSectorSlug(nextSector);
+    setCountry(nextCountry);
+    setCity(nextCity);
+    setYear(nextYear);
+    setTemporalStatus(nextStatus);
+    setIsFeatured(nextFeatured);
+    setSortDirection(nextSort);
+    setPageNumber(nextPage);
+
+    setLoading(true);
+    setErrorMsg(null);
+    getPublicExhibitions(
+      {
+        type: eventType,
+        pageNumber: nextPage,
+        pageSize: 9,
+        search: nextSearch.trim() || undefined,
+        sectorSlug: nextSector || undefined,
+        country: nextCountry || undefined,
+        city: nextCity || undefined,
+        year: nextYear ? Number(nextYear) : undefined,
+        temporalStatus: nextStatus,
+        isFeatured: nextFeatured ? true : undefined,
+        sortDirection: nextSort,
+      },
+      currentLocale
+    )
+      .then((res) => setData(res))
+      .catch(() => setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad))
+      .finally(() => setLoading(false));
+  }, [currentSearchParamsString, currentLocale, eventType, isConference, t.conferencesErrorLoad, t.errorLoad]);
+
+  const handleApplyDraftFromSheet = (draft: DraftFilterValues) => {
+    setSectorSlug(draft.sectorSlug);
+    setCountry(draft.country);
+    setCity(draft.city);
+    setYear(draft.year);
+    setPageNumber(1);
+    setSheetOpen(false);
+    syncUrlAndFetch({
+      search: searchInput,
+      sectorSlug: draft.sectorSlug,
+      country: draft.country,
+      city: draft.city,
+      year: draft.year,
+      temporalStatus,
+      isFeatured,
+      pageNumber: 1,
+    });
+  };
 
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -514,153 +661,330 @@ export function PublicExhibitionsClient({
 
   return (
     <div dir={dir} className="min-h-screen bg-[#f8f9fa] dark:bg-[#0c0d0e] text-gray-900 dark:text-gray-100">
-      {/* Top Header + Filter Section */}
-      <section className="relative bg-gradient-to-b from-white via-[#fdf8f8] to-[#f8f9fa] dark:from-[#121316] dark:via-[#101114] dark:to-[#0c0d0e] border-b border-gray-200/70 dark:border-gray-800/70 pt-6 pb-8">
+      {/* Compact Header Section */}
+      <section className="relative bg-gradient-to-b from-white via-[#fdf8f8] to-white dark:from-[#121316] dark:via-[#101114] dark:to-[#121316] border-b border-gray-200/70 dark:border-gray-800/70 pt-3 pb-3 md:pt-5 md:pb-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-4">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-1.5 md:mb-2.5">
             <Link href="/" className="hover:text-brand-500 transition-colors">
               {t.home}
             </Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span className="font-semibold text-gray-800 dark:text-gray-200">
               {isConference ? t.conferences : t.exhibitions}
             </span>
           </nav>
 
-          {/* Heading */}
-          <div className="mb-6">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+          {/* Compact Heading */}
+          <div className="mb-3 md:mb-0">
+            <h1 className="text-[24px] leading-tight sm:text-[26px] md:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
               {t.titlePrefix}{" "}
               <span className="text-brand-600 dark:text-brand-500">
                 {isConference ? t.conferencesHighlight : t.titleHighlight}
               </span>
             </h1>
-            <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400">
+            <p className="mt-1 text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-1 hidden min-[400px]:block">
               {isConference ? t.conferencesSubtitle : t.subtitle}
             </p>
           </div>
 
-          {/* Filter Card */}
-          <form
-            onSubmit={handleApplySubmit}
-            className="rounded-2xl border border-gray-200/90 bg-white p-4 sm:p-5 shadow-sm dark:border-gray-800 dark:bg-[#141518] space-y-4"
-          >
-            {/* Row 1: Search + Custom Dropdowns */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-stretch">
-              {/* Search */}
-              <div className="lg:col-span-4">
-                <div className="h-full px-3 py-2 bg-gray-50 hover:bg-gray-100/90 dark:bg-[#1a1b1e] dark:hover:bg-[#202226] rounded-xl border border-gray-100 dark:border-gray-800/80 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500/60 transition-all flex flex-col justify-center">
-                  <label
-                    htmlFor="exhibitions-search-input"
-                    className="text-[10px] text-gray-400 font-medium leading-tight select-none"
+          {/* MOBILE (< 768px): Compact Search + Filters Button + Horizontal Status Chips */}
+          <div className="md:hidden space-y-2.5">
+            <form onSubmit={handleApplySubmit} className="flex items-center gap-2">
+              <div className="relative flex-1 h-12 bg-gray-50 dark:bg-[#1a1b1e] rounded-xl border border-gray-200/80 dark:border-gray-800 focus-within:ring-2 focus-within:ring-brand-500/25 focus-within:border-brand-500/60 transition-all flex items-center px-3">
+                <svg
+                  className="w-4 h-4 text-gray-400 shrink-0 me-2 pointer-events-none"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+                  />
+                </svg>
+                <label htmlFor="mobile-exhibitions-search" className="sr-only">
+                  {t.searchLabel}
+                </label>
+                <input
+                  id="mobile-exhibitions-search"
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={isConference ? t.conferencesSearchPlaceholder : t.searchPlaceholder}
+                  className="w-full bg-transparent text-sm font-medium text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    aria-label={t.clearSearch}
+                    onClick={() => {
+                      setSearchInput("");
+                      if (appliedSearch) {
+                        setAppliedSearch("");
+                        setPageNumber(1);
+                        syncUrlAndFetch({
+                          search: "",
+                          sectorSlug,
+                          country,
+                          city,
+                          year,
+                          temporalStatus,
+                          isFeatured,
+                          pageNumber: 1,
+                        });
+                      }
+                    }}
+                    className="ms-1 p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
                   >
-                    {t.searchLabel}
-                  </label>
-                  <div className="relative flex items-center mt-0.5">
-                    <svg
-                      className="w-3.5 h-3.5 text-gray-400 shrink-0 me-2 pointer-events-none"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
-                      />
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                    <input
-                      id="exhibitions-search-input"
-                      type="text"
-                      value={searchInput}
-                      onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder={isConference ? t.conferencesSearchPlaceholder : t.searchPlaceholder}
-                      className="w-full bg-transparent text-xs font-bold text-gray-800 dark:text-gray-100 placeholder:font-medium placeholder:text-gray-400 focus:outline-none leading-snug"
-                    />
-                  </div>
-                </div>
+                  </button>
+                )}
               </div>
 
-              {/* Sector */}
-              <div className="lg:col-span-2">
-                <CustomDropdown
-                  label={t.sectorLabel}
-                  value={sectorSlug}
-                  onChange={(val) => {
-                    setSectorSlug(val);
-                    setPageNumber(1);
-                    syncUrlAndFetch({
-                      search: searchInput,
-                      sectorSlug: val,
-                      country,
-                      city,
-                      year,
-                      temporalStatus,
-                      isFeatured,
-                      pageNumber: 1,
-                    });
-                  }}
-                  options={effectiveSectorDropdownOptions}
-                  placeholder={t.allSectors}
-                  dir={dir as "rtl" | "ltr"}
+              <button
+                ref={filtersButtonRef}
+                type="button"
+                onClick={() => setSheetOpen(true)}
+                aria-expanded={sheetOpen}
+                aria-controls="mobile-filter-sheet"
+                data-testid="mobile-filters-button"
+                className="relative h-12 min-w-[44px] px-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#1a1b1e] text-gray-800 dark:text-gray-100 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                <svg className="w-4 h-4 text-gray-600 dark:text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                </svg>
+                <span>{t.filtersBtn}</span>
+                {activeDropdownFiltersCount > 0 && (
+                  <span
+                    data-testid="mobile-filters-badge"
+                    className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-extrabold leading-none"
+                  >
+                    {activeDropdownFiltersCount}
+                  </span>
+                )}
+              </button>
+            </form>
+
+            {/* Single horizontally scrollable status chips row with edge fade */}
+            <div className="relative -mx-4 px-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 start-0 w-4 bg-gradient-to-r rtl:bg-gradient-to-l from-white dark:from-[#121316] to-transparent z-10"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 end-0 w-6 bg-gradient-to-l rtl:bg-gradient-to-r from-white dark:from-[#121316] to-transparent z-10"
+              />
+              <div
+                role="group"
+                aria-label={t.allStatus}
+                data-testid="mobile-status-chips"
+                className="flex items-center gap-2 overflow-x-auto flex-nowrap py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+              >
+                <button
+                  type="button"
+                  aria-pressed={temporalStatus === undefined}
+                  onClick={() => handleStatusClick(undefined)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    temporalStatus === undefined
+                      ? "bg-[#111315] text-white border-[#111315] dark:bg-white dark:text-gray-900 dark:border-white"
+                      : "bg-white text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+                  }`}
+                >
+                  {t.allStatus}
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={temporalStatus === 0}
+                  onClick={() => handleStatusClick(0)}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    temporalStatus === 0
+                      ? "bg-brand-50 text-brand-700 border-brand-300 dark:bg-brand-950/50 dark:text-brand-300 dark:border-brand-700"
+                      : "bg-white text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                  <span>{t.upcoming}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={temporalStatus === 1}
+                  onClick={() => handleStatusClick(1)}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    temporalStatus === 1
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700"
+                      : "bg-white text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span>{t.ongoing}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={temporalStatus === 2}
+                  onClick={() => handleStatusClick(2)}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    temporalStatus === 2
+                      ? "bg-gray-200 text-gray-900 border-gray-300 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                      : "bg-white text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+                  <span>{t.past}</span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={isFeatured}
+                  onClick={handleFeaturedToggle}
+                  className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    isFeatured
+                      ? "bg-[#111315] text-white border-[#111315] dark:bg-brand-600 dark:text-white dark:border-brand-600"
+                      : "bg-white text-gray-700 border-gray-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+                  }`}
+                >
+                  <span>★</span>
+                  <span>{t.featuredOnly}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Sentinel for desktop sticky shadow */}
+      <div ref={stickySentinelRef} className="hidden md:block h-px w-full pointer-events-none" aria-hidden="true" />
+
+      {/* DESKTOP & TABLET (>= 768px): Compact Sticky Horizontal Filter Bar */}
+      <div
+        data-testid="desktop-sticky-filter-bar"
+        className={`hidden md:block sticky top-20 z-30 bg-white/95 dark:bg-[#121316]/95 backdrop-blur-md border-b border-gray-200/80 dark:border-gray-800/80 transition-shadow ${
+          isSticky ? "shadow-md shadow-gray-200/50 dark:shadow-black/50" : ""
+        }`}
+      >
+        <form onSubmit={handleApplySubmit} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 space-y-2">
+          {/* Compact Primary Row (<= 72px at desktop) */}
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
+            {/* Search */}
+            <div className="min-w-[200px] flex-1 h-11 px-3 bg-gray-50 hover:bg-gray-100/90 dark:bg-[#1a1b1e] dark:hover:bg-[#202226] rounded-xl border border-gray-200/70 dark:border-gray-800/80 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500/60 transition-all flex items-center">
+              <svg
+                className="w-3.5 h-3.5 text-gray-400 shrink-0 me-2 pointer-events-none"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
                 />
-              </div>
+              </svg>
+              <label htmlFor="exhibitions-search-input" className="sr-only">
+                {t.searchLabel}
+              </label>
+              <input
+                id="exhibitions-search-input"
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={isConference ? t.conferencesSearchPlaceholder : t.searchPlaceholder}
+                className="w-full bg-transparent text-xs font-bold text-gray-800 dark:text-gray-100 placeholder:font-medium placeholder:text-gray-400 focus:outline-none"
+              />
+            </div>
 
-              {/* Country */}
-              <div className="lg:col-span-2">
-                <CustomDropdown
-                  label={t.countryLabel}
-                  value={country}
-                  onChange={(val) => {
-                    setCountry(val);
-                    setCity("");
-                    setPageNumber(1);
-                    syncUrlAndFetch({
-                      search: searchInput,
-                      sectorSlug,
-                      country: val,
-                      city: "",
-                      year,
-                      temporalStatus,
-                      isFeatured,
-                      pageNumber: 1,
-                    });
-                  }}
-                  options={countryDropdownOptions}
-                  placeholder={t.allCountries}
-                  dir={dir as "rtl" | "ltr"}
-                />
-              </div>
+            {/* Sector */}
+            <div className="min-w-[140px] flex-1 lg:flex-initial lg:w-44">
+              <CustomDropdown
+                label={t.sectorLabel}
+                value={sectorSlug}
+                onChange={(val) => {
+                  setSectorSlug(val);
+                  setPageNumber(1);
+                  syncUrlAndFetch({
+                    search: searchInput,
+                    sectorSlug: val,
+                    country,
+                    city,
+                    year,
+                    temporalStatus,
+                    isFeatured,
+                    pageNumber: 1,
+                  });
+                }}
+                options={effectiveSectorDropdownOptions}
+                placeholder={t.allSectors}
+                dir={dir as "rtl" | "ltr"}
+                className="[&>button]:py-1.5 [&>button]:h-11"
+              />
+            </div>
 
-              {/* City */}
-              <div className="lg:col-span-2">
-                <CustomDropdown
-                  label={t.cityLabel}
-                  value={city}
-                  onChange={(val) => {
-                    setCity(val);
-                    setPageNumber(1);
-                    syncUrlAndFetch({
-                      search: searchInput,
-                      sectorSlug,
-                      country,
-                      city: val,
-                      year,
-                      temporalStatus,
-                      isFeatured,
-                      pageNumber: 1,
-                    });
-                  }}
-                  options={cityDropdownOptions}
-                  placeholder={t.allCities}
-                  dir={dir as "rtl" | "ltr"}
-                />
-              </div>
+            {/* Country */}
+            <div className="min-w-[130px] flex-1 lg:flex-initial lg:w-40">
+              <CustomDropdown
+                label={t.countryLabel}
+                value={country}
+                onChange={(val) => {
+                  setCountry(val);
+                  setCity("");
+                  setPageNumber(1);
+                  syncUrlAndFetch({
+                    search: searchInput,
+                    sectorSlug,
+                    country: val,
+                    city: "",
+                    year,
+                    temporalStatus,
+                    isFeatured,
+                    pageNumber: 1,
+                  });
+                }}
+                options={countryDropdownOptions}
+                placeholder={t.allCountries}
+                dir={dir as "rtl" | "ltr"}
+                className="[&>button]:py-1.5 [&>button]:h-11"
+              />
+            </div>
 
-              {/* Year */}
-              <div className="lg:col-span-2">
+            {/* City */}
+            <div className="min-w-[130px] flex-1 lg:flex-initial lg:w-40">
+              <CustomDropdown
+                label={t.cityLabel}
+                value={city}
+                onChange={(val) => {
+                  setCity(val);
+                  setPageNumber(1);
+                  syncUrlAndFetch({
+                    search: searchInput,
+                    sectorSlug,
+                    country,
+                    city: val,
+                    year,
+                    temporalStatus,
+                    isFeatured,
+                    pageNumber: 1,
+                  });
+                }}
+                options={cityDropdownOptions}
+                placeholder={t.allCities}
+                dir={dir as "rtl" | "ltr"}
+                className="[&>button]:py-1.5 [&>button]:h-11"
+              />
+            </div>
+
+            {/* Year (only if options exist) */}
+            {showYearFilter && (
+              <div className="min-w-[110px] flex-1 lg:flex-initial lg:w-32">
                 <CustomDropdown
                   label={t.yearLabel}
                   value={year}
@@ -681,125 +1005,102 @@ export function PublicExhibitionsClient({
                   options={yearDropdownOptions}
                   placeholder={t.allYears}
                   dir={dir as "rtl" | "ltr"}
+                  className="[&>button]:py-1.5 [&>button]:h-11"
                 />
               </div>
-            </div>
+            )}
 
-            {/* Row 2: Status Pills + Featured Toggle + Apply Button */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleStatusClick(undefined)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                    temporalStatus === undefined
-                      ? "bg-[#111315] text-white border-[#111315] dark:bg-white dark:text-gray-900 dark:border-white"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
-                  }`}
-                >
-                  {t.allStatus}
-                </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="h-11 inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 px-4 text-xs font-bold text-white shadow-xs transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              {t.applyFilter}
+            </button>
+          </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleStatusClick(0)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                    temporalStatus === 0
-                      ? "bg-brand-50 text-brand-700 border-brand-300 dark:bg-brand-950/50 dark:text-brand-300 dark:border-brand-700"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                  <span>{t.upcoming}</span>
-                </button>
+          {/* Compact Status Pills Row */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={temporalStatus === undefined}
+              onClick={() => handleStatusClick(undefined)}
+              className={`rounded-full px-3 py-1 text-[11px] font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                temporalStatus === undefined
+                  ? "bg-[#111315] text-white border-[#111315] dark:bg-white dark:text-gray-900 dark:border-white"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+              }`}
+            >
+              {t.allStatus}
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleStatusClick(1)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                    temporalStatus === 1
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span>{t.ongoing}</span>
-                </button>
+            <button
+              type="button"
+              aria-pressed={temporalStatus === 0}
+              onClick={() => handleStatusClick(0)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                temporalStatus === 0
+                  ? "bg-brand-50 text-brand-700 border-brand-300 dark:bg-brand-950/50 dark:text-brand-300 dark:border-brand-700"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+              <span>{t.upcoming}</span>
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleStatusClick(2)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                    temporalStatus === 2
-                      ? "bg-gray-200 text-gray-900 border-gray-300 dark:bg-gray-700 dark:text-white dark:border-gray-600"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
-                  <span>{t.past}</span>
-                </button>
+            <button
+              type="button"
+              aria-pressed={temporalStatus === 1}
+              onClick={() => handleStatusClick(1)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                temporalStatus === 1
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-700"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>{t.ongoing}</span>
+            </button>
 
-                <button
-                  type="button"
-                  onClick={handleFeaturedToggle}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                    isFeatured
-                      ? "bg-[#111315] text-white border-[#111315] dark:bg-brand-600 dark:text-white dark:border-brand-600"
-                      : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
-                  }`}
-                >
-                  <span>★</span>
-                  <span>{t.featuredOnly}</span>
-                </button>
-              </div>
+            <button
+              type="button"
+              aria-pressed={temporalStatus === 2}
+              onClick={() => handleStatusClick(2)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                temporalStatus === 2
+                  ? "bg-gray-200 text-gray-900 border-gray-300 dark:bg-gray-700 dark:text-white dark:border-gray-600"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+              <span>{t.past}</span>
+            </button>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="w-44">
-                  <CustomDropdown
-                    label={t.sortLabel}
-                    value={sortDirection}
-                    onChange={(val) => {
-                      const nextSort = val === "desc" ? "desc" : "asc";
-                      setSortDirection(nextSort);
-                      setPageNumber(1);
-                      syncUrlAndFetch({
-                        search: searchInput,
-                        sectorSlug,
-                        country,
-                        city,
-                        year,
-                        temporalStatus,
-                        isFeatured,
-                        sortDirection: nextSort,
-                        pageNumber: 1,
-                      });
-                    }}
-                    options={sortDropdownOptions}
-                    dir={dir as "rtl" | "ltr"}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
-                >
-                  {t.applyFilter}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </section>
+            <button
+              type="button"
+              aria-pressed={isFeatured}
+              onClick={handleFeaturedToggle}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                isFeatured
+                  ? "bg-[#111315] text-white border-[#111315] dark:bg-brand-600 dark:text-white dark:border-brand-600"
+                  : "bg-white text-gray-700 border-gray-200 hover:border-gray-300 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-700"
+              }`}
+            >
+              <span>★</span>
+              <span>{t.featuredOnly}</span>
+            </button>
+          </div>
+        </form>
+      </div>
 
       {/* Main Results */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Results Summary + Active Filter Chips */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-gray-900 dark:text-white">
-              {isConference ? t.conferencesCountLabel(data.totalCount) : t.countLabel(data.totalCount)}
-            </span>
-
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-20 md:py-6">
+        {/* Active Filter Chips Row (only shown when filters are active) */}
+        {hasActiveFilters && (
+          <div
+            data-testid="active-filter-chips"
+            className="flex items-center gap-2 overflow-x-auto flex-nowrap md:flex-wrap pb-2 mb-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          >
             {appliedSearch && (
               <button
                 type="button"
@@ -809,10 +1110,10 @@ export function PublicExhibitionsClient({
                   setPageNumber(1);
                   syncUrlAndFetch({ search: "", sectorSlug, country, city, year, temporalStatus, isFeatured, pageNumber: 1 });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span>{t.chipSearch}: {appliedSearch}</span>
-                <span>×</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -824,10 +1125,10 @@ export function PublicExhibitionsClient({
                   setPageNumber(1);
                   syncUrlAndFetch({ search: appliedSearch, sectorSlug: "", country, city, year, temporalStatus, isFeatured, pageNumber: 1 });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
-                <span>{t.chipSector}: {selectedSectorName}</span>
-                <span>×</span>
+                <span>{selectedSectorName}</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -840,10 +1141,10 @@ export function PublicExhibitionsClient({
                   setPageNumber(1);
                   syncUrlAndFetch({ search: appliedSearch, sectorSlug, country: "", city: "", year, temporalStatus, isFeatured, pageNumber: 1 });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
-                <span>{t.chipCountry}: {country}</span>
-                <span>×</span>
+                <span>{country}</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -855,10 +1156,10 @@ export function PublicExhibitionsClient({
                   setPageNumber(1);
                   syncUrlAndFetch({ search: appliedSearch, sectorSlug, country, city: "", year, temporalStatus, isFeatured, pageNumber: 1 });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
-                <span>{t.chipCity}: {city}</span>
-                <span>×</span>
+                <span>{city}</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -870,10 +1171,10 @@ export function PublicExhibitionsClient({
                   setPageNumber(1);
                   syncUrlAndFetch({ search: appliedSearch, sectorSlug, country, city, year: "", temporalStatus, isFeatured, pageNumber: 1 });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
-                <span>{t.chipYear}: {year}</span>
-                <span>×</span>
+                <span>{year}</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -881,10 +1182,10 @@ export function PublicExhibitionsClient({
               <button
                 type="button"
                 onClick={() => handleStatusClick(undefined)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span>{getStatusMeta(temporalStatus).label}</span>
-                <span>×</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
@@ -892,29 +1193,65 @@ export function PublicExhibitionsClient({
               <button
                 type="button"
                 onClick={() => handleFeaturedToggle()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 border border-brand-200 dark:bg-brand-950/40 dark:text-brand-300 dark:border-brand-900/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <span>★ {t.chipFeatured}</span>
-                <span>×</span>
+                <span aria-hidden="true">×</span>
               </button>
             )}
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="text-xs font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400 px-2 py-1"
-              >
-                {t.clearAll}
-              </button>
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="shrink-0 whitespace-nowrap text-xs font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400 px-2 py-1.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              {t.clearAll}
+            </button>
+          </div>
+        )}
+
+        {/* Single-line Results Header (Count + Sort) */}
+        <div className="flex items-center justify-between gap-2 mb-4 md:mb-5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              aria-live="polite"
+              data-testid="results-count-label"
+              className="text-sm font-bold text-gray-900 dark:text-white truncate"
+            >
+              {isConference ? t.conferencesCountLabel(data.totalCount) : t.countLabel(data.totalCount)}
+            </span>
+            {data.totalPages > 1 && (
+              <span className="hidden sm:inline text-xs font-medium text-gray-500 dark:text-gray-400">
+                · {t.pageOf(data.pageNumber, data.totalPages)}
+              </span>
             )}
           </div>
 
-          {data.totalPages > 0 && (
-            <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-              {t.pageOf(data.pageNumber, data.totalPages)}
-            </span>
-          )}
+          <div className="w-36 sm:w-44 shrink-0">
+            <CustomDropdown
+              label={t.sortLabel}
+              value={sortDirection}
+              onChange={(val) => {
+                const nextSort = val === "desc" ? "desc" : "asc";
+                setSortDirection(nextSort);
+                setPageNumber(1);
+                syncUrlAndFetch({
+                  search: searchInput,
+                  sectorSlug,
+                  country,
+                  city,
+                  year,
+                  temporalStatus,
+                  isFeatured,
+                  sortDirection: nextSort,
+                  pageNumber: 1,
+                });
+              }}
+              options={sortDropdownOptions}
+              dir={dir as "rtl" | "ltr"}
+              className="[&>button]:py-1.5 [&>button]:h-10"
+            />
+          </div>
         </div>
 
         {errorMsg && (
@@ -942,20 +1279,29 @@ export function PublicExhibitionsClient({
             ))}
           </div>
         ) : data.items.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm dark:border-gray-800 dark:bg-[#141518]">
+          <div
+            data-testid="empty-results-state"
+            className="rounded-2xl border border-gray-200 bg-white p-10 sm:p-12 text-center shadow-sm dark:border-gray-800 dark:bg-[#141518]"
+          >
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/50 dark:text-brand-400">
+              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+            </div>
             <p className="text-base font-bold text-gray-900 dark:text-white">
               {isConference ? t.conferencesEmptyTitle : t.emptyTitle}
             </p>
-            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
               {isConference ? t.conferencesEmptyDesc : t.emptyDesc}
             </p>
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="mt-4 inline-flex items-center rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2 text-xs font-bold text-white transition-colors"
+                data-testid="empty-clear-filters-btn"
+                className="mt-5 inline-flex items-center min-h-[44px] rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
-                {t.clearAll}
+                {t.clearAllFilters}
               </button>
             )}
           </div>
@@ -1117,6 +1463,44 @@ export function PublicExhibitionsClient({
           </nav>
         )}
       </main>
+
+      {/* Mobile Bottom Sheet Modal for Dropdown Filters */}
+      <FilterBottomSheet
+        isOpen={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        onApply={handleApplyDraftFromSheet}
+        triggerRef={filtersButtonRef}
+        committedValues={{ sectorSlug, country, city, year }}
+        committedSearch={searchInput}
+        committedTemporalStatus={temporalStatus}
+        committedIsFeatured={isFeatured}
+        committedSortDirection={sortDirection}
+        committedTotalCount={data.totalCount}
+        eventType={eventType}
+        locale={currentLocale}
+        dir={dir as "rtl" | "ltr"}
+        sectorOptions={effectiveSectorDropdownOptions}
+        countryOptions={countryDropdownOptions}
+        availableCitiesByCountry={availableCitiesByCountry}
+        cityCountMap={cityCountMap}
+        yearOptions={yearDropdownOptions}
+        showYear={showYearFilter}
+        labels={{
+          title: t.filtersTitle,
+          close: t.closeSheet,
+          sectorLabel: t.sectorLabel,
+          allSectors: t.allSectors,
+          countryLabel: t.countryLabel,
+          allCountries: t.allCountries,
+          cityLabel: t.cityLabel,
+          allCities: t.allCities,
+          yearLabel: t.yearLabel,
+          allYears: t.allYears,
+          clearAll: t.clearAll,
+          showResults: t.showResults,
+          loadingCount: t.loadingCount,
+        }}
+      />
     </div>
   );
 }

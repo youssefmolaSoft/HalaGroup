@@ -96,23 +96,17 @@ export function UpcomingEventsCarouselSection({
       className={`py-12 sm:py-16 border-t border-gray-200 dark:border-gray-800/80 ${bgClass} overflow-hidden`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-8 sm:mb-10">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-              {title}
-            </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {subtitle}
-            </p>
-          </div>
+        <div className="flex items-center justify-between mb-6 sm:mb-8">
+          <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
+            {title}
+          </h2>
 
           <div>
             <Link
               href={basePath}
-              className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors flex items-center gap-1"
+              className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors"
             >
               <span>{allLabel}</span>
-              <span className={dir === "rtl" ? "" : "rotate-180"}>&larr;</span>
             </Link>
           </div>
         </div>

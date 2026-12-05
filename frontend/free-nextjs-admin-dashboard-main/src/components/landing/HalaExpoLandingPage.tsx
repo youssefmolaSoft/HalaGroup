@@ -38,7 +38,6 @@ interface HalaExpoLandingPageProps {
   initialSectors?: Sector[];
   initialCities?: string[];
   initialHero?: PublicHeroDto | null;
-  sectionsSlot?: React.ReactNode;
   locale?: string;
 }
 
@@ -72,7 +71,6 @@ export default function HalaExpoLandingPage({
   initialSectors = EMPTY_SECTORS,
   initialCities = EMPTY_CITIES,
   initialHero,
-  sectionsSlot = null,
   locale: propLocale,
 }: HalaExpoLandingPageProps) {
   const { t, dir, language } = useLanguage();
@@ -390,10 +388,10 @@ export default function HalaExpoLandingPage({
                 {heroDescription}
               </p>
 
-              {/* Quick Search Filter Bar with CustomDropdowns */}
+              {/* Quick Search Filter Bar with CustomDropdowns (hidden on mobile) */}
               <form
                 onSubmit={handleQuickSearch}
-                className="p-1.5 sm:p-2 bg-white dark:bg-[#141518] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-md w-full"
+                className="hidden sm:block p-1.5 sm:p-2 bg-white dark:bg-[#141518] rounded-2xl border border-gray-200 dark:border-gray-800 shadow-md w-full"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
                   {/* القطاع (Sector Dropdown) */}
@@ -708,53 +706,17 @@ export default function HalaExpoLandingPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Section Header */}
-          <div className="flex items-center justify-between mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                {currentLocale === "ar" ? "القطاعات والتصنيفات" : currentLocale === "tr" ? "Sektörler ve Kategoriler" : "Sectors & Categories"}
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {currentLocale === "ar"
-                  ? "استكشف أبرز قطاعات المعارض والفعاليات"
-                  : currentLocale === "tr"
-                  ? "Öne çıkan fuar ve etkinlik sektörlerini keşfedin"
-                  : "Explore leading exhibition sectors and industries"}
-              </p>
-            </div>
+          <div className="flex items-center justify-between mb-5 sm:mb-6">
+            <h2 className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
+              {currentLocale === "ar" ? "القطاعات والتصنيفات" : currentLocale === "tr" ? "Sektörler ve Kategoriler" : "Sectors & Categories"}
+            </h2>
 
-            <div className="flex items-center gap-2.5">
-              {/* Prev / Next navigation buttons */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => sectorsSwiper?.slidePrev()}
-                  className="w-8 h-8 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#18191c] flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-brand-500 hover:text-brand-500 transition-colors shadow-xs cursor-pointer"
-                  aria-label="Previous"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d={dir === "rtl" ? "M9 5l7 7-7 7" : "M15 19l-7-7 7-7"} />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sectorsSwiper?.slideNext()}
-                  className="w-8 h-8 rounded-full border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#18191c] flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-brand-500 hover:text-brand-500 transition-colors shadow-xs cursor-pointer"
-                  aria-label="Next"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d={dir === "rtl" ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"} />
-                  </svg>
-                </button>
-              </div>
-
-              <Link
-                href="/exhibitions"
-                className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors flex items-center gap-1 ms-2"
-              >
-                <span>{currentLocale === "ar" ? "الكل" : currentLocale === "tr" ? "Tümü" : "All"}</span>
-                <span className={dir === "rtl" ? "" : "rotate-180"}>&larr;</span>
-              </Link>
-            </div>
+            <Link
+              href="/exhibitions"
+              className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors"
+            >
+              {currentLocale === "ar" ? "الكل" : currentLocale === "tr" ? "Tümü" : "All"}
+            </Link>
           </div>
 
           {/* Sector Slider - 5 per row */}
@@ -780,17 +742,17 @@ export default function HalaExpoLandingPage({
                   className="flex flex-col items-center justify-center p-5 rounded-3xl bg-white dark:bg-[#141518] border border-gray-100 dark:border-gray-800/80 hover:border-brand-500/60 hover:shadow-lg transition-all duration-300 group cursor-pointer h-full"
                 >
                   {/* Circle Container */}
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-50 dark:bg-[#18191c] border border-gray-200 dark:border-gray-700/80 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:border-brand-500 group-hover:shadow-md shrink-0">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-gray-50 dark:bg-[#18191c] border border-gray-200 dark:border-gray-700/80 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:border-brand-500 group-hover:shadow-md shrink-0">
                     {s.iconUrl ? (() => {
                       const sectorIconSrc = resolveMediaUrl(s.iconUrl);
                       return (
                         <Image
                           src={sectorIconSrc}
                           alt={s.name}
-                          width={36}
-                          height={36}
+                          width={80}
+                          height={80}
                           unoptimized={isLocalMediaUrl(sectorIconSrc)}
-                          className="object-contain w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-110 transition-transform"
+                          className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-300"
                         />
                       );
                     })() : (
@@ -852,11 +814,6 @@ export default function HalaExpoLandingPage({
           bgVariant="plain"
         />
       )}
-
-      {/* ========================================================
-          6–10. STREAMED HOME SECTIONS (SUSPENSE)
-      ======================================================== */}
-      {sectionsSlot}
 
       {!isHeroCompleted && heroExpo && heroRegistrationWhatsApp && (
         <ExhibitionRegisterModal

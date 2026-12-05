@@ -45,7 +45,22 @@ public class PublicHomeSectionsDto
     public PublicHomeServicesSectionDto? Services { get; set; }
     public PublicHomeTestimonialsSectionDto? Testimonials { get; set; }
     public PublicHomeGallerySectionDto? Gallery { get; set; }
+    public PublicHomeStatsSectionDto? Stats { get; set; }
     public PublicHomeContactCtaDto? ContactCta { get; set; }
+}
+
+public class PublicHomeStatsSectionDto
+{
+    public bool IsVisible { get; set; }
+    public List<PublicStatItemDto> Items { get; set; } = new();
+}
+
+public class PublicStatItemDto
+{
+    public Guid Id { get; set; }
+    public int Value { get; set; }
+    public string? Suffix { get; set; }
+    public string Label { get; set; } = string.Empty;
 }
 
 public class PublicHomeServicesSectionDto
@@ -344,4 +359,41 @@ public class UpdateHomeContactCtaRequest
     public string? RowVersion { get; set; }
     public List<AdminContactCtaTranslationDto> Translations { get; set; } = new();
     public List<AdminContactCtaBenefitDto> Benefits { get; set; } = new();
+}
+
+// =====================================
+// Admin Stats Tab DTOs
+// =====================================
+
+public class AdminHomeStatsSectionDto
+{
+    public Guid Id { get; set; }
+    public bool IsVisible { get; set; }
+    public string RowVersion { get; set; } = string.Empty;
+    public DateTime? LastModifiedAtUtc { get; set; }
+    public string? LastModifiedBy { get; set; }
+    public List<AdminStatItemDto> Items { get; set; } = new();
+}
+
+public class AdminStatItemDto
+{
+    public Guid? Id { get; set; }
+    public int Value { get; set; }
+    public string? Suffix { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsVisible { get; set; } = true;
+    public List<AdminStatItemTranslationDto> Translations { get; set; } = new();
+}
+
+public class AdminStatItemTranslationDto
+{
+    public string Locale { get; set; } = null!;
+    public string Label { get; set; } = string.Empty;
+}
+
+public class UpdateHomeStatsSectionRequest
+{
+    public bool IsVisible { get; set; }
+    public string? RowVersion { get; set; }
+    public List<AdminStatItemDto> Items { get; set; } = new();
 }

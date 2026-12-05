@@ -259,12 +259,51 @@ public class HomeSectionsService : IHomeSectionsService
             };
         }
 
+        // 4. Stats
+        PublicHomeStatsSectionDto? statsSection = null;
+        var statsMeta = sectionSettings.FirstOrDefault(s => s.SectionKey == HomeSectionKey.Stats);
+        if (statsMeta == null || statsMeta.IsVisible)
+        {
+            var statsRaw = await _context.HomeStatItems
+                .AsNoTracking()
+                .Where(s => s.IsVisible)
+                .OrderBy(s => s.SortOrder)
+                .Select(s => new
+                {
+                    s.Id,
+                    s.Value,
+                    s.Suffix,
+                    Translations = s.Translations.Select(t => new { t.Locale, t.Label }).ToList()
+                })
+                .ToListAsync(cancellationToken);
+
+            if (statsRaw.Count > 0)
+            {
+                statsSection = new PublicHomeStatsSectionDto
+                {
+                    IsVisible = true,
+                    Items = statsRaw.Select(s =>
+                    {
+                        var st = PickTranslation(s.Translations, normalizedLocale, x => x.Locale);
+                        return new PublicStatItemDto
+                        {
+                            Id = s.Id,
+                            Value = s.Value,
+                            Suffix = s.Suffix,
+                            Label = st?.Label ?? string.Empty
+                        };
+                    }).ToList()
+                };
+            }
+        }
+
         return new PublicHomeSectionsDto
         {
             ResolvedLocale = normalizedLocale,
             Services = servicesSection,
             Testimonials = testimonialsSection,
             Gallery = gallerySection,
+            Stats = statsSection,
             ContactCta = contactCtaSection
         };
     }
@@ -1036,6 +1075,149 @@ public class HomeSectionsService : IHomeSectionsService
             cancellationToken);
 
         return await GetAdminContactCtaAsync(cancellationToken);
+    }
+
+    // =====================================================================
+    // ADMIN: STATS
+    // =====================================================================
+
+    public async Task<AdminHomeStatsSectionDto> GetAdminStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var section = await _context.HomeSectionSettings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.SectionKey == HomeSectionKey.Stats, cancellationToken);
+
+        if (section == null)
+        {
+            section = new HomeSectionSetting
+            {
+                SectionKey = HomeSectionKey.Stats,
+                IsVisible = true,
+                RowVersion = Guid.NewGuid().ToString("N")
+            };
+            _context.HomeSectionSettings.Add(section);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        var items = await _context.HomeStatItems
+            .AsNoTracking()
+            .Include(x => x.Translations)
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync(cancellationToken);
+
+        return new AdminHomeStatsSectionDto
+        {
+            Id = section.Id,
+            IsVisible = section.IsVisible,
+            RowVersion = section.RowVersion,
+            LastModifiedAtUtc = section.LastModifiedAtUtc,
+            LastModifiedBy = section.LastModifiedBy,
+            Items = items.Select(x => new AdminStatItemDto
+            {
+                Id = x.Id,
+                Value = x.Value,
+                Suffix = x.Suffix,
+                SortOrder = x.SortOrder,
+                IsVisible = x.IsVisible,
+                Translations = HomeSectionsConstants.SupportedLocales.Select(loc =>
+                {
+                    var tr = x.Translations.FirstOrDefault(t => t.Locale.Equals(loc, StringComparison.OrdinalIgnoreCase));
+                    return new AdminStatItemTranslationDto
+                    {
+                        Locale = loc,
+                        Label = tr?.Label ?? string.Empty
+                    };
+                }).ToList()
+            }).ToList()
+        };
+    }
+
+    public async Task<AdminHomeStatsSectionDto> UpdateStatsAsync(
+        UpdateHomeStatsSectionRequest request,
+        string? ifMatchHeader,
+        Guid? adminUserId,
+        string? adminEmail,
+        string ipAddress,
+        string userAgent,
+        CancellationToken cancellationToken = default)
+    {
+        var section = await _context.HomeSectionSettings
+            .FirstOrDefaultAsync(s => s.SectionKey == HomeSectionKey.Stats, cancellationToken);
+
+        if (section == null)
+        {
+            section = new HomeSectionSetting
+            {
+                SectionKey = HomeSectionKey.Stats,
+                IsVisible = request.IsVisible,
+                RowVersion = Guid.NewGuid().ToString("N")
+            };
+            _context.HomeSectionSettings.Add(section);
+        }
+        else
+        {
+            var expectedVersion = string.IsNullOrWhiteSpace(ifMatchHeader)
+                ? request.RowVersion
+                : ifMatchHeader.Trim().Trim('"');
+
+            if (!string.IsNullOrWhiteSpace(expectedVersion) &&
+                !string.Equals(expectedVersion, section.RowVersion, StringComparison.Ordinal))
+            {
+                throw new ConcurrencyConflictException();
+            }
+
+            section.IsVisible = request.IsVisible;
+            section.RowVersion = Guid.NewGuid().ToString("N");
+        }
+
+        section.LastModifiedBy = adminEmail;
+
+        var existingItems = await _context.HomeStatItems
+            .Include(x => x.Translations)
+            .ToListAsync(cancellationToken);
+        _context.HomeStatItems.RemoveRange(existingItems);
+
+        var incoming = request.Items ?? new List<AdminStatItemDto>();
+        for (int i = 0; i < incoming.Count; i++)
+        {
+            var itemReq = incoming[i];
+            var statItem = new HomeStatItem
+            {
+                Value = itemReq.Value,
+                Suffix = NormalizeOptional(itemReq.Suffix) ?? "+",
+                SortOrder = i,
+                IsVisible = itemReq.IsVisible,
+                Translations = (itemReq.Translations ?? new List<AdminStatItemTranslationDto>())
+                    .Where(t => !string.IsNullOrWhiteSpace(t.Label))
+                    .Select(t => new HomeStatItemTranslation
+                    {
+                        Locale = NormalizeLocale(t.Locale),
+                        Label = t.Label.Trim()
+                    })
+                    .ToList()
+            };
+            _context.HomeStatItems.Add(statItem);
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException();
+        }
+
+        await _auditService.LogAsync(
+            SecurityEventType.HomeContactCtaUpdated,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"Updated Home Stats (IsVisible={section.IsVisible}, Items={incoming.Count})",
+            cancellationToken);
+
+        return await GetAdminStatsAsync(cancellationToken);
     }
 
     // =====================================================================

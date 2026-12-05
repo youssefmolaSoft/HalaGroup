@@ -10,15 +10,17 @@ import { ServicesTab } from "@/components/admin/site-content/ServicesTab";
 import { TestimonialsTab } from "@/components/admin/site-content/TestimonialsTab";
 import { GalleryTab } from "@/components/admin/site-content/GalleryTab";
 import { ContactCtaTab } from "@/components/admin/site-content/ContactCtaTab";
+import { StatsTab } from "@/components/admin/site-content/StatsTab";
 import { ConfirmModal } from "@/components/ui/modal/ConfirmModal";
 
-type SiteContentTabKey = "hero" | "services" | "testimonials" | "gallery" | "contact-cta";
+type SiteContentTabKey = "hero" | "services" | "testimonials" | "gallery" | "stats" | "contact-cta";
 
 const TABS: { key: SiteContentTabKey; ar: string; en: string }[] = [
   { key: "hero", ar: "الهيرو (Hero)", en: "Hero" },
   { key: "services", ar: "خدماتنا", en: "Services" },
   { key: "testimonials", ar: "آراء عملائنا", en: "Testimonials" },
   { key: "gallery", ar: "معرض الصور", en: "Gallery" },
+  { key: "stats", ar: "الأرقام والإحصائيات", en: "Stats" },
   { key: "contact-cta", ar: "تواصل معنا (CTA)", en: "Contact CTA" },
 ];
 
@@ -138,6 +140,7 @@ export default function AdminSiteContentPage() {
           {activeTab === "services" && <ServicesTab isAr={isAr} onDirtyChange={setIsDirty} />}
           {activeTab === "testimonials" && <TestimonialsTab isAr={isAr} onDirtyChange={setIsDirty} />}
           {activeTab === "gallery" && <GalleryTab isAr={isAr} onDirtyChange={setIsDirty} />}
+          {activeTab === "stats" && <StatsTab isAr={isAr} onDirtyChange={setIsDirty} />}
           {activeTab === "contact-cta" && <ContactCtaTab isAr={isAr} onDirtyChange={setIsDirty} />}
         </div>
 

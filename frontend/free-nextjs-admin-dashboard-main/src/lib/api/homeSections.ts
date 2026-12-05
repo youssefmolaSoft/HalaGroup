@@ -89,12 +89,54 @@ export interface PublicHomeContactCtaDto {
   contact: PublicCtaContactInfoDto;
 }
 
+export interface PublicStatItemDto {
+  id: string;
+  value: number;
+  suffix?: string | null;
+  label: string;
+}
+
+export interface PublicHomeStatsSectionDto {
+  isVisible: boolean;
+  items: PublicStatItemDto[];
+}
+
 export interface PublicHomeSectionsDto {
   resolvedLocale: string;
   services?: PublicHomeServicesSectionDto | null;
   testimonials?: PublicHomeTestimonialsSectionDto | null;
   gallery?: PublicHomeGallerySectionDto | null;
+  stats?: PublicHomeStatsSectionDto | null;
   contactCta?: PublicHomeContactCtaDto | null;
+}
+
+export interface AdminStatItemTranslationDto {
+  locale: SectionLocale;
+  label: string;
+}
+
+export interface AdminStatItemDto {
+  id?: string;
+  value: number;
+  suffix?: string | null;
+  sortOrder: number;
+  isVisible: boolean;
+  translations: AdminStatItemTranslationDto[];
+}
+
+export interface AdminHomeStatsSectionDto {
+  id: string;
+  isVisible: boolean;
+  rowVersion: string;
+  lastModifiedAtUtc?: string | null;
+  lastModifiedBy?: string | null;
+  items: AdminStatItemDto[];
+}
+
+export interface UpdateHomeStatsSectionRequest {
+  isVisible: boolean;
+  rowVersion?: string;
+  items: AdminStatItemDto[];
 }
 
 // =====================================
@@ -429,6 +471,22 @@ export async function updateAdminHomeContactCta(
   payload: UpdateHomeContactCtaRequest
 ): Promise<AdminHomeContactCtaDto> {
   return apiFetch<AdminHomeContactCtaDto>("/api/v1/admin/site/sections/contact-cta", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+    headers: payload.rowVersion ? { "If-Match": `"${payload.rowVersion}"` } : undefined,
+  });
+}
+
+export async function getAdminHomeStats(): Promise<AdminHomeStatsSectionDto> {
+  return apiFetch<AdminHomeStatsSectionDto>("/api/v1/admin/site/sections/stats", {
+    cache: "no-store",
+  });
+}
+
+export async function updateAdminHomeStats(
+  payload: UpdateHomeStatsSectionRequest
+): Promise<AdminHomeStatsSectionDto> {
+  return apiFetch<AdminHomeStatsSectionDto>("/api/v1/admin/site/sections/stats", {
     method: "PUT",
     body: JSON.stringify(payload),
     headers: payload.rowVersion ? { "If-Match": `"${payload.rowVersion}"` } : undefined,

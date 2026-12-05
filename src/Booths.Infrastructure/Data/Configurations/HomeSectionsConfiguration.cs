@@ -448,3 +448,82 @@ public class HomeContactCtaBenefitTranslationConfiguration : IEntityTypeConfigur
             new HomeContactCtaBenefitTranslation { Id = Guid.Parse("cccc0040-0000-0000-0000-000000000023"), HomeContactCtaBenefitId = HomeSectionsSeedIds.Benefit3Id, Locale = "tr", Title = "[TODO: Avantaj 3 Başlık]", Description = "[TODO: Avantaj 3 Açıklama]" });
     }
 }
+
+public static class HomeStatsSeedIds
+{
+    public static readonly Guid SectionId = Guid.Parse("dddd0001-0000-0000-0000-000000000004");
+    public static readonly Guid Stat1Id = Guid.Parse("dddd0010-0000-0000-0000-000000000001");
+    public static readonly Guid Stat2Id = Guid.Parse("dddd0010-0000-0000-0000-000000000002");
+    public static readonly Guid Stat3Id = Guid.Parse("dddd0010-0000-0000-0000-000000000003");
+    public static readonly Guid Stat4Id = Guid.Parse("dddd0010-0000-0000-0000-000000000004");
+    public static readonly DateTime SeedTimestamp = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+}
+
+public class HomeStatsSectionSettingSeedConfiguration : IEntityTypeConfiguration<HomeSectionSetting>
+{
+    public void Configure(EntityTypeBuilder<HomeSectionSetting> builder)
+    {
+        builder.HasData(new HomeSectionSetting
+        {
+            Id = HomeStatsSeedIds.SectionId,
+            SectionKey = HomeSectionKey.Stats,
+            IsVisible = true,
+            RowVersion = "seedstatssection0000000000000001",
+            CreatedAtUtc = HomeStatsSeedIds.SeedTimestamp
+        });
+    }
+}
+
+public class HomeStatItemConfiguration : IEntityTypeConfiguration<HomeStatItem>
+{
+    public void Configure(EntityTypeBuilder<HomeStatItem> builder)
+    {
+        builder.ToTable("HomeStatItems");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Suffix).HasMaxLength(20);
+        builder.HasIndex(x => x.SortOrder);
+
+        builder.HasData(
+            new HomeStatItem { Id = HomeStatsSeedIds.Stat1Id, Value = 45, Suffix = "+", SortOrder = 1, IsVisible = true, CreatedAtUtc = HomeStatsSeedIds.SeedTimestamp },
+            new HomeStatItem { Id = HomeStatsSeedIds.Stat2Id, Value = 2500, Suffix = "+", SortOrder = 2, IsVisible = true, CreatedAtUtc = HomeStatsSeedIds.SeedTimestamp },
+            new HomeStatItem { Id = HomeStatsSeedIds.Stat3Id, Value = 150000, Suffix = "+", SortOrder = 3, IsVisible = true, CreatedAtUtc = HomeStatsSeedIds.SeedTimestamp },
+            new HomeStatItem { Id = HomeStatsSeedIds.Stat4Id, Value = 60, Suffix = "+", SortOrder = 4, IsVisible = true, CreatedAtUtc = HomeStatsSeedIds.SeedTimestamp }
+        );
+    }
+}
+
+public class HomeStatItemTranslationConfiguration : IEntityTypeConfiguration<HomeStatItemTranslation>
+{
+    public void Configure(EntityTypeBuilder<HomeStatItemTranslation> builder)
+    {
+        builder.ToTable("HomeStatItemTranslations");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.Locale).IsRequired().HasMaxLength(10);
+        builder.Property(x => x.Label).IsRequired().HasMaxLength(150);
+
+        builder.HasOne(x => x.HomeStatItem)
+            .WithMany(s => s.Translations)
+            .HasForeignKey(x => x.HomeStatItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(x => new { x.HomeStatItemId, x.Locale }).IsUnique();
+
+        builder.HasData(
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000001"), HomeStatItemId = HomeStatsSeedIds.Stat1Id, Locale = "ar", Label = "معرض دولي سنوياً" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000002"), HomeStatItemId = HomeStatsSeedIds.Stat1Id, Locale = "en", Label = "International Exhibitions" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000003"), HomeStatItemId = HomeStatsSeedIds.Stat1Id, Locale = "tr", Label = "Yıllık Uluslararası Fuar" },
+
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000011"), HomeStatItemId = HomeStatsSeedIds.Stat2Id, Locale = "ar", Label = "شركة عارضة ومشاركة" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000012"), HomeStatItemId = HomeStatsSeedIds.Stat2Id, Locale = "en", Label = "Exhibiting Companies" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000013"), HomeStatItemId = HomeStatsSeedIds.Stat2Id, Locale = "tr", Label = "Katılımcı ve Ortak Şirket" },
+
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000021"), HomeStatItemId = HomeStatsSeedIds.Stat3Id, Locale = "ar", Label = "زائر ومشتري تجاري" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000022"), HomeStatItemId = HomeStatsSeedIds.Stat3Id, Locale = "en", Label = "Trade Visitors" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000023"), HomeStatItemId = HomeStatsSeedIds.Stat3Id, Locale = "tr", Label = "Ticari Ziyaretçi ve Alıcı" },
+
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000031"), HomeStatItemId = HomeStatsSeedIds.Stat4Id, Locale = "ar", Label = "دولة ممثلة بالوفود" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000032"), HomeStatItemId = HomeStatsSeedIds.Stat4Id, Locale = "en", Label = "Participating Countries" },
+            new HomeStatItemTranslation { Id = Guid.Parse("dddd0020-0000-0000-0000-000000000033"), HomeStatItemId = HomeStatsSeedIds.Stat4Id, Locale = "tr", Label = "Heyetlerle Temsil Edilen Ülke" }
+        );
+    }
+}

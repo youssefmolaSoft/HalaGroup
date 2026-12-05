@@ -6,7 +6,8 @@ public enum HomeSectionKey
 {
     Services = 1,
     Testimonials = 2,
-    Gallery = 3
+    Gallery = 3,
+    Stats = 4
 }
 
 public class HomeSectionSetting : AuditableEntity
