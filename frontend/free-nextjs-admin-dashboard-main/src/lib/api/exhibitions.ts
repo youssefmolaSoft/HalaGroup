@@ -1,8 +1,9 @@
 import { apiFetch } from "./config";
 import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
-import { PagedResult } from "@/types/adminExhibitions";
+import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
 
 export interface PublicExhibitionFilterParams {
+  type?: ExhibitionType;
   pageNumber?: number;
   pageSize?: number;
   sectorSlug?: string;
@@ -12,33 +13,68 @@ export interface PublicExhibitionFilterParams {
   temporalStatus?: number;
   isFeatured?: boolean;
   search?: string;
+  sortDirection?: "asc" | "desc";
+}
+
+export interface FilterSectorOption {
+  id: string;
+  name: string;
+  slug: string;
+  iconUrl?: string;
+  count: number;
+}
+
+export interface FilterCityOption {
+  city: string;
+  country?: string;
+  count: number;
 }
 
 export interface PublicExhibitionFilterOptions {
   countries: string[];
   citiesByCountry: Record<string, string[]>;
   years: number[];
+  sectors?: FilterSectorOption[];
+  cities?: FilterCityOption[];
+  countryCounts?: Record<string, number>;
+  yearCounts?: Record<string, number>;
+}
+
+function getBaseTag(type: ExhibitionType = ExhibitionType.Exhibition): string {
+  return type === ExhibitionType.Conference ? "conferences" : "exhibitions";
+}
+
+function getFeaturedTag(type: ExhibitionType = ExhibitionType.Exhibition): string {
+  return type === ExhibitionType.Conference ? "featured-conference" : "featured-exhibition";
+}
+
+function getUpcomingTag(type: ExhibitionType = ExhibitionType.Exhibition): string {
+  return type === ExhibitionType.Conference ? "upcoming-conferences" : "upcoming-exhibitions";
 }
 
 export async function getPublicExhibitionFilters(
-  locale: string = "ar"
+  locale: string = "ar",
+  type: ExhibitionType = ExhibitionType.Exhibition
 ): Promise<PublicExhibitionFilterOptions> {
   return apiFetch<PublicExhibitionFilterOptions>("/api/v1/exhibitions/filters", {
+    params: { type },
     lang: locale,
-    tags: ["exhibitions"],
+    tags: [getBaseTag(type)],
     revalidate: 60,
   });
 }
 
 /**
- * Public Exhibitions Read Queries with ISR Caching and Tags
+ * Public Exhibitions / Conferences Read Queries with type-isolated ISR Caching and Tags
  */
 export async function getPublicExhibitions(
   params: PublicExhibitionFilterParams = {},
   locale: string = "ar"
 ): Promise<PagedResult<PublicExhibitionListItem>> {
+  const eventType = params.type ?? ExhibitionType.Exhibition;
   return apiFetch<PagedResult<PublicExhibitionListItem>>("/api/v1/exhibitions", {
     params: {
+      type: eventType,
       pageNumber: params.pageNumber,
       pageSize: params.pageSize,
       sectorSlug: params.sectorSlug,
@@ -48,31 +84,37 @@ export async function getPublicExhibitions(
       temporalStatus: params.temporalStatus,
       isFeatured: params.isFeatured,
       search: params.search,
+      sortDirection: params.sortDirection,
     },
     lang: locale,
-    tags: ["exhibitions"],
+    tags: [getBaseTag(eventType)],
     revalidate: 60,
   });
 }
 
 export async function getPublicExhibitionBySlug(
   slug: string,
-  locale: string = "ar"
+  locale: string = "ar",
+  type: ExhibitionType = ExhibitionType.Exhibition
 ): Promise<PublicExhibitionDetail> {
+  const baseTag = getBaseTag(type);
   return apiFetch<PublicExhibitionDetail>(`/api/v1/exhibitions/${slug}`, {
+    params: { type },
     lang: locale,
-    tags: ["exhibitions", slug],
+    tags: [baseTag, `${baseTag}:${slug}`],
     revalidate: 300,
   });
 }
 
 export async function getFeaturedExhibition(
-  locale: string = "ar"
+  locale: string = "ar",
+  type: ExhibitionType = ExhibitionType.Exhibition
 ): Promise<PublicExhibitionDetail | null> {
   try {
     return await apiFetch<PublicExhibitionDetail>("/api/v1/exhibitions/featured", {
+      params: { type },
       lang: locale,
-      tags: ["featured-exhibition", "exhibitions"],
+      tags: [getFeaturedTag(type), getBaseTag(type)],
       revalidate: 60,
     });
   } catch (err: unknown) {
@@ -85,11 +127,12 @@ export async function getFeaturedExhibition(
 
 export async function getFeaturedExhibitions(
   _count: number = 6,
-  locale: string = "ar"
+  locale: string = "ar",
+  type: ExhibitionType = ExhibitionType.Exhibition
 ): Promise<PublicExhibitionListItem[]> {
   void _count;
   try {
-    const featured = await getFeaturedExhibition(locale);
+    const featured = await getFeaturedExhibition(locale, type);
     return featured ? [featured as unknown as PublicExhibitionListItem] : [];
   } catch {
     return [];
@@ -98,13 +141,14 @@ export async function getFeaturedExhibitions(
 
 export async function getUpcomingExhibitions(
   limit: number = 6,
-  locale: string = "ar"
+  locale: string = "ar",
+  type: ExhibitionType = ExhibitionType.Exhibition
 ): Promise<PublicExhibitionListItem[]> {
   try {
     return await apiFetch<PublicExhibitionListItem[]>("/api/v1/exhibitions/upcoming", {
-      params: { limit },
+      params: { limit, type },
       lang: locale,
-      tags: ["upcoming-exhibitions", "exhibitions"],
+      tags: [getUpcomingTag(type), getBaseTag(type)],
       revalidate: 60,
     });
   } catch {

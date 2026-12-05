@@ -21,7 +21,7 @@ public class UpcomingExhibitionsTests
     {
         public int LastRequestedCount { get; private set; }
 
-        public Task<List<Exhibition>> GetUpcomingAsync(int count, CancellationToken cancellationToken = default)
+        public Task<List<Exhibition>> GetUpcomingAsync(int count, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default)
         {
             LastRequestedCount = count;
 
@@ -59,13 +59,13 @@ public class UpcomingExhibitionsTests
         }
 
         public Task<PagedResult<Exhibition>> GetPublicPagedAsync(ExhibitionFilterParams filters, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<Exhibition?> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<Exhibition?> GetFeaturedAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<Exhibition?> GetPublicBySlugAsync(string slug, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<Exhibition?> GetFeaturedAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<PagedResult<Exhibition>> GetAdminPagedAsync(AdminExhibitionFilterParams filters, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Exhibition?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<bool> SlugExistsAsync(string locale, string slug, Guid? excludeExhibitionId = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task AddAsync(Exhibition exhibition, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<List<Exhibition>> GetPublishedForFiltersAsync(CancellationToken cancellationToken = default) => Task.FromResult(new List<Exhibition>());
+        public Task<List<Exhibition>> GetPublishedForFiltersAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default) => Task.FromResult(new List<Exhibition>());
         public void Update(Exhibition exhibition) => throw new NotImplementedException();
         public void Delete(Exhibition exhibition) => throw new NotImplementedException();
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();

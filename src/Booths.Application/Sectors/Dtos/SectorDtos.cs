@@ -11,7 +11,8 @@ public record SectorDto(
     string Name,
     string Slug,
     string? IconUrl,
-    IReadOnlyList<SectorTranslationDto> Translations
+    IReadOnlyList<SectorTranslationDto> Translations,
+    int EventCount = 0
 );
 
 public record CreateSectorRequest(

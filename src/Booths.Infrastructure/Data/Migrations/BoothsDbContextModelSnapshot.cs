@@ -351,18 +351,23 @@ namespace Booths.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasDefaultValue("Europe/Istanbul");
 
+                    b.Property<int>("Type")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<Guid>("VenueId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IsFeatured");
-
-                    b.HasIndex("Status");
-
                     b.HasIndex("VenueId");
 
                     b.HasIndex("StartDate", "EndDate");
+
+                    b.HasIndex("Type", "Status", "StartDate");
+
+                    b.HasIndex("Type", "IsFeatured", "Status", "EndDate");
 
                     b.ToTable("Exhibitions", (string)null);
                 });

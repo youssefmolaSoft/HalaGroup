@@ -15,12 +15,13 @@ interface Props {
   locale: string;
   visitorProgramTitle: string;
   visitorProgramSubtitle: string;
+  eventType?: number;
 }
 
-const labels = {
+const exhibitionLabels = {
   ar: {
     home: "الرئيسية",
-    exhibitions: "المعارض",
+    section: "المعارض",
     sectors: "القطاعات",
     aboutNav: "من نحن",
     contactUs: "تواصل معنا",
@@ -33,7 +34,7 @@ const labels = {
     openingHours: "ساعات العمل",
     venue: "المكان",
     organizer: "الجهة المنظمة",
-    aboutExpo: "عن المعرض",
+    aboutEvent: "عن المعرض",
     gallery: "معرض الصور",
     participatingSectors: "القطاعات المشاركة",
     venueLocation: "موقع المعرض",
@@ -41,7 +42,7 @@ const labels = {
     startsInDays: (d: number) => `يبدأ بعد ${d} يوم`,
     planVisitTitle: "خطط لزيارتك الآن",
     planVisitDesc: "تواصل معنا للاستفسار عن المعرض وتفاصيل الحضور وخدمات الزوار",
-    shareExpo: "مشاركة المعرض",
+    shareEvent: "مشاركة المعرض",
     copiedLink: "تم نسخ رابط المعرض!",
     discoverMore: "اكتشف المزيد من المعارض",
     discoverMoreSub: "معارض عالمية في قطاعات متعددة على مدار العام",
@@ -51,7 +52,7 @@ const labels = {
   },
   en: {
     home: "Home",
-    exhibitions: "Exhibitions",
+    section: "Exhibitions",
     sectors: "Sectors",
     aboutNav: "About Us",
     contactUs: "Contact Us",
@@ -64,7 +65,7 @@ const labels = {
     openingHours: "Opening Hours",
     venue: "Venue",
     organizer: "Organizer",
-    aboutExpo: "About the Exhibition",
+    aboutEvent: "About the Exhibition",
     gallery: "Photo Gallery",
     participatingSectors: "Participating Sectors",
     venueLocation: "Venue Location",
@@ -72,7 +73,7 @@ const labels = {
     startsInDays: (d: number) => `Starts in ${d} days`,
     planVisitTitle: "Plan Your Visit",
     planVisitDesc: "Contact us for exhibition inquiries, attendance details, and visitor services.",
-    shareExpo: "Share Exhibition",
+    shareEvent: "Share Exhibition",
     copiedLink: "Exhibition link copied!",
     discoverMore: "Discover More Exhibitions",
     discoverMoreSub: "Global exhibitions across multiple industries year-round",
@@ -82,7 +83,7 @@ const labels = {
   },
   tr: {
     home: "Anasayfa",
-    exhibitions: "Fuarlar",
+    section: "Fuarlar",
     sectors: "Sektörler",
     aboutNav: "Hakkımızda",
     contactUs: "İletişim",
@@ -95,7 +96,7 @@ const labels = {
     openingHours: "Ziyaret Saatleri",
     venue: "Fuar Alanı",
     organizer: "Organizatör",
-    aboutExpo: "Fuar Hakkında",
+    aboutEvent: "Fuar Hakkında",
     gallery: "Fotoğraf Galerisi",
     participatingSectors: "Katılımcı Sektörler",
     venueLocation: "Fuar Konumu",
@@ -103,7 +104,7 @@ const labels = {
     startsInDays: (d: number) => `${d} gün sonra başlıyor`,
     planVisitTitle: "Ziyaretinizi Planlayın",
     planVisitDesc: "Fuar hakkında bilgi ve ziyaretçi hizmetleri için bizimle iletişime geçin.",
-    shareExpo: "Fuarı Paylaş",
+    shareEvent: "Fuarı Paylaş",
     copiedLink: "Fuar bağlantısı kopyalandı!",
     discoverMore: "Daha Fazla Fuar Keşfedin",
     discoverMoreSub: "Yıl boyunca birçok sektörde uluslararası fuarlar",
@@ -113,22 +114,67 @@ const labels = {
   },
 };
 
+const conferenceLabels = {
+  ar: {
+    ...exhibitionLabels.ar,
+    section: "المؤتمرات",
+    aboutEvent: "عن المؤتمر",
+    venueLocation: "موقع المؤتمر",
+    planVisitDesc: "تواصل معنا للاستفسار عن المؤتمر وتفاصيل الحضور وخدمات الزوار",
+    shareEvent: "مشاركة المؤتمر",
+    copiedLink: "تم نسخ رابط المؤتمر!",
+    discoverMore: "اكتشف المزيد من المؤتمرات",
+    discoverMoreSub: "مؤتمرات ومنتديات دولية في قطاعات متعددة على مدار العام",
+    browseAll: "تصفح كل المؤتمرات",
+  },
+  en: {
+    ...exhibitionLabels.en,
+    section: "Conferences",
+    aboutEvent: "About the Conference",
+    venueLocation: "Conference Venue",
+    planVisitDesc: "Contact us for conference inquiries, attendance details, and visitor services.",
+    shareEvent: "Share Conference",
+    copiedLink: "Conference link copied!",
+    discoverMore: "Discover More Conferences",
+    discoverMoreSub: "International conferences and summits across multiple industries year-round",
+    browseAll: "Browse All Conferences",
+  },
+  tr: {
+    ...exhibitionLabels.tr,
+    section: "Konferanslar",
+    venue: "Konferans Alanı",
+    aboutEvent: "Konferans Hakkında",
+    venueLocation: "Konferans Konumu",
+    planVisitDesc: "Konferans hakkında bilgi ve ziyaretçi hizmetleri için bizimle iletişime geçin.",
+    shareEvent: "Konferansı Paylaş",
+    copiedLink: "Konferans bağlantısı kopyalandı!",
+    discoverMore: "Daha Fazla Konferans Keşfedin",
+    discoverMoreSub: "Yıl boyunca birçok sektörde uluslararası konferanslar ve zirveler",
+    browseAll: "Tüm Konferansları Gör",
+  },
+};
+
 export const PublicExhibitionDetailClient: React.FC<Props> = ({
   expo,
   locale,
   visitorProgramTitle,
   visitorProgramSubtitle,
+  eventType,
 }) => {
   const isAr = locale === "ar";
   const dir = isAr ? "rtl" : "ltr";
-  const t = labels[locale as keyof typeof labels] || labels.en;
+  const resolvedType = eventType ?? expo.type ?? 1;
+  const isConference = resolvedType === 2;
+  const basePath = isConference ? "/conferences" : "/exhibitions";
+  const palette = isConference ? conferenceLabels : exhibitionLabels;
+  const t = palette[locale as keyof typeof palette] || palette.en;
 
   const [shareToast, setShareToast] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const regMessages = useMemo(() => getRegistrationMessages(locale), [locale]);
+  const regMessages = useMemo(() => getRegistrationMessages(locale, resolvedType), [locale, resolvedType]);
   const canRegister = expo.temporalStatus !== 2 && Boolean(expo.registrationWhatsAppNumber);
 
   useEffect(() => {
@@ -204,7 +250,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
           <nav className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400 mb-6">
             <Link href="/" className="hover:text-brand-500 transition-colors">{t.home}</Link>
             <span>/</span>
-            <Link href="/exhibitions" className="hover:text-brand-500 transition-colors">{t.exhibitions}</Link>
+            <Link href={basePath} className="hover:text-brand-500 transition-colors">{t.section}</Link>
             <span>/</span>
             <span className="font-semibold text-gray-800 dark:text-gray-200 truncate">{expo.name}</span>
           </nav>
@@ -358,7 +404,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
               <section className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-7 shadow-sm dark:border-gray-800 dark:bg-[#141518]">
                 <div className="flex items-center gap-2.5 mb-4">
                   <span className="h-5 w-1 rounded-full bg-brand-600" />
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t.aboutExpo}</h2>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">{t.aboutEvent}</h2>
                 </div>
                 <div
                   className="text-sm sm:text-[15px] text-gray-700 dark:text-gray-300 leading-relaxed [&_p]:mb-3 [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:mb-3 [&_li]:mb-1.5 [&_h2]:text-base [&_h2]:font-bold [&_h2]:text-gray-900 dark:[&_h2]:text-white [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-gray-900 dark:[&_h3]:text-white [&_h3]:mt-3 [&_h3]:mb-1.5 [&_a]:text-brand-600 dark:[&_a]:text-brand-400 [&_a]:underline"
@@ -546,7 +592,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                 onClick={handleShare}
                 className="flex w-full items-center justify-between py-3 font-semibold text-gray-700 hover:text-brand-600 dark:text-gray-200 dark:hover:text-brand-400 transition-colors text-start"
               >
-                <span>{shareToast ? t.copiedLink : t.shareExpo}</span>
+                <span>{shareToast ? t.copiedLink : t.shareEvent}</span>
                 <span>🔗</span>
               </button>
             </div>
@@ -556,7 +602,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
               <h3 className="text-base font-bold text-white">{t.discoverMore}</h3>
               <p className="text-xs text-gray-400 mt-1.5 leading-relaxed">{t.discoverMoreSub}</p>
               <Link
-                href="/exhibitions"
+                href={basePath}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors"
               >
                 <span>{t.browseAll}</span>
@@ -623,6 +669,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
           dateRange={formatDateRange(expo.startDate, expo.endDate)}
           whatsAppDigits={expo.registrationWhatsAppNumber}
           locale={locale}
+          eventType={resolvedType}
         />
       )}
     </div>

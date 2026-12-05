@@ -22,8 +22,26 @@ export function resolveRegistrationLocale(locale?: string): RegistrationLocale {
   return "ar";
 }
 
-export function getRegistrationMessages(locale?: string): RegistrationMessages {
-  return LOCALE_MESSAGES[resolveRegistrationLocale(locale)];
+export function getRegistrationMessages(
+  locale?: string,
+  eventType?: number
+): RegistrationMessages {
+  const base = LOCALE_MESSAGES[resolveRegistrationLocale(locale)];
+  if (eventType !== 2) {
+    return base;
+  }
+
+  return {
+    ...base,
+    cta: base.ctaConference || base.cta,
+    modalTitle: base.modalTitleConference || base.modalTitle,
+    consentPrefix: base.consentPrefixConference || base.consentPrefix,
+    messageTemplate: {
+      ...base.messageTemplate,
+      header: base.messageTemplate.headerConference || base.messageTemplate.header,
+      exhibitionLabel: base.messageTemplate.conferenceLabel || base.messageTemplate.exhibitionLabel,
+    },
+  };
 }
 
 export type ServicesSectionMessages = typeof arMessages.servicesSection;
@@ -149,10 +167,11 @@ export function buildWhatsAppRegistrationUrl(
   targetWhatsAppDigits: string,
   exhibition: WhatsAppRegistrationExhibitionInfo,
   values: Omit<WhatsAppRegistrationFormValues, "consent">,
-  locale?: string
+  locale?: string,
+  eventType?: number
 ): WhatsAppUrlResult {
   const digits = targetWhatsAppDigits.replace(/\D/g, "");
-  const t = getRegistrationMessages(locale);
+  const t = getRegistrationMessages(locale, eventType);
   const tpl = t.messageTemplate;
 
   const expoName = sanitizeMessageField(exhibition.exhibitionName);

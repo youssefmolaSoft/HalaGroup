@@ -38,6 +38,12 @@ const navItems: NavItem[] = [
     labels: { ar: "إدارة المعارض", en: "Exhibitions", tr: "Fuarlar" },
   },
   {
+    icon: <CalenderIcon />,
+    name: "Conferences",
+    path: "/admin/conferences",
+    labels: { ar: "إدارة المؤتمرات", en: "Conferences", tr: "Konferanslar" },
+  },
+  {
     icon: <BoxIcon />,
     name: "Venues",
     path: "/admin/venues",

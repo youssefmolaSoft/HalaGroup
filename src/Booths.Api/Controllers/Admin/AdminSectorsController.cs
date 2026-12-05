@@ -3,6 +3,7 @@ using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -13,10 +14,12 @@ namespace Booths.Api.Controllers.Admin;
 public class AdminSectorsController : ControllerBase
 {
     private readonly ISectorService _sectorService;
+    private readonly IOutputCacheStore _outputCache;
 
-    public AdminSectorsController(ISectorService sectorService)
+    public AdminSectorsController(ISectorService sectorService, IOutputCacheStore outputCache)
     {
         _sectorService = sectorService;
+        _outputCache = outputCache;
     }
 
     [HttpGet]
@@ -24,7 +27,7 @@ public class AdminSectorsController : ControllerBase
     public async Task<IActionResult> GetSectors([FromQuery] string? lang, CancellationToken cancellationToken)
     {
         var locale = GetCurrentLocale(lang);
-        var sectors = await _sectorService.GetSectorsAsync(locale, cancellationToken);
+        var sectors = await _sectorService.GetSectorsAsync(locale, cancellationToken: cancellationToken);
         return Ok(sectors);
     }
 
@@ -48,6 +51,7 @@ public class AdminSectorsController : ControllerBase
     public async Task<IActionResult> CreateSector([FromBody] CreateSectorRequest request, CancellationToken cancellationToken)
     {
         var sector = await _sectorService.CreateSectorAsync(request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return CreatedAtAction(nameof(GetSectorById), new { id = sector.Id }, sector);
     }
 
@@ -57,6 +61,7 @@ public class AdminSectorsController : ControllerBase
     public async Task<IActionResult> UpdateSector(Guid id, [FromBody] UpdateSectorRequest request, CancellationToken cancellationToken)
     {
         var sector = await _sectorService.UpdateSectorAsync(id, request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return Ok(sector);
     }
 
@@ -66,7 +71,16 @@ public class AdminSectorsController : ControllerBase
     public async Task<IActionResult> DeleteSector(Guid id, CancellationToken cancellationToken)
     {
         await _sectorService.DeleteSectorAsync(id, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return NoContent();
+    }
+
+    private async Task EvictSharedCachesAsync(CancellationToken cancellationToken)
+    {
+        await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
+        await _outputCache.EvictByTagAsync("conferences", cancellationToken);
+        await _outputCache.EvictByTagAsync("sectors", cancellationToken);
+        await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
     }
 
     private string? GetCurrentLocale(string? queryLang)

@@ -19,8 +19,17 @@ export async function createVenueAction(
     });
 
     revalidateTag("venues");
+    revalidateTag("exhibitions");
+    revalidateTag("conferences");
+    revalidateTag("featured-exhibition");
+    revalidateTag("featured-conference");
+    revalidateTag("upcoming-exhibitions");
+    revalidateTag("upcoming-conferences");
     revalidatePath(`/${locale}/admin/venues`);
     revalidatePath(`/${locale}/admin/exhibitions`);
+    revalidatePath(`/${locale}/admin/conferences`);
+    revalidatePath(`/${locale}/exhibitions`);
+    revalidatePath(`/${locale}/conferences`);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -49,8 +58,17 @@ export async function updateVenueAction(
     });
 
     revalidateTag("venues");
+    revalidateTag("exhibitions");
+    revalidateTag("conferences");
+    revalidateTag("featured-exhibition");
+    revalidateTag("featured-conference");
+    revalidateTag("upcoming-exhibitions");
+    revalidateTag("upcoming-conferences");
     revalidatePath(`/${locale}/admin/venues`);
     revalidatePath(`/${locale}/admin/exhibitions`);
+    revalidatePath(`/${locale}/admin/conferences`);
+    revalidatePath(`/${locale}/exhibitions`);
+    revalidatePath(`/${locale}/conferences`);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -77,8 +95,17 @@ export async function deleteVenueAction(
     });
 
     revalidateTag("venues");
+    revalidateTag("exhibitions");
+    revalidateTag("conferences");
+    revalidateTag("featured-exhibition");
+    revalidateTag("featured-conference");
+    revalidateTag("upcoming-exhibitions");
+    revalidateTag("upcoming-conferences");
     revalidatePath(`/${locale}/admin/venues`);
     revalidatePath(`/${locale}/admin/exhibitions`);
+    revalidatePath(`/${locale}/admin/conferences`);
+    revalidatePath(`/${locale}/exhibitions`);
+    revalidatePath(`/${locale}/conferences`);
 
     return { success: true };
   } catch (err: unknown) {

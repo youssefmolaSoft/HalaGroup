@@ -1,6 +1,8 @@
 using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
+using Booths.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Public;
 
@@ -17,11 +19,16 @@ public class SectorsController : ControllerBase
     }
 
     [HttpGet]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(IReadOnlyList<SectorDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSectors([FromQuery] string? lang, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetSectors(
+        [FromQuery] string? lang,
+        [FromQuery] ExhibitionType? type = null,
+        [FromQuery] bool onlyWithEvents = false,
+        CancellationToken cancellationToken = default)
     {
         var locale = GetCurrentLocale(lang);
-        var sectors = await _sectorService.GetSectorsAsync(locale, cancellationToken);
+        var sectors = await _sectorService.GetSectorsAsync(locale, type, onlyWithEvents, cancellationToken);
         return Ok(sectors);
     }
 

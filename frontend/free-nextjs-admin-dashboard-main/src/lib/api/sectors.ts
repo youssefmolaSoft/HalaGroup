@@ -1,13 +1,35 @@
 import { apiFetch } from "./config";
+import { ExhibitionType } from "@/types/adminExhibitions";
 import { Sector } from "@/types/entities";
+
+export interface PublicSectorsQueryOptions {
+  type?: ExhibitionType;
+  onlyWithEvents?: boolean;
+}
 
 /**
  * Public Sectors Read Queries with ISR Caching and Tags
  */
-export async function getPublicSectors(locale: string = "ar"): Promise<Sector[]> {
+export async function getPublicSectors(
+  locale: string = "ar",
+  options?: PublicSectorsQueryOptions
+): Promise<Sector[]> {
+  const tags = ["sectors"];
+  if (options?.type === ExhibitionType.Conference) {
+    tags.push("conferences");
+  } else if (options?.type === ExhibitionType.Exhibition) {
+    tags.push("exhibitions");
+  }
+
   return apiFetch<Sector[]>("/api/v1/sectors", {
+    params: options
+      ? {
+          type: options.type,
+          onlyWithEvents: options.onlyWithEvents,
+        }
+      : undefined,
     lang: locale,
-    tags: ["sectors"],
+    tags,
     revalidate: 3600,
   });
 }

@@ -29,6 +29,13 @@ public class VenueRepository : IVenueRepository
             .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
     }
 
+    public async Task<bool> IsLinkedToAnyEventAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _context.Exhibitions
+            .AsNoTracking()
+            .AnyAsync(e => e.VenueId == id, cancellationToken);
+    }
+
     public async Task AddAsync(Venue venue, CancellationToken cancellationToken = default)
     {
         await _context.Venues.AddAsync(venue, cancellationToken);

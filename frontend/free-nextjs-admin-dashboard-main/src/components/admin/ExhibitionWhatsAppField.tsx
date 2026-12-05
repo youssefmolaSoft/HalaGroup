@@ -8,6 +8,7 @@ interface ExhibitionWhatsAppFieldProps {
   globalWhatsAppNumber: string | null;
   error?: string;
   isAr: boolean;
+  customLabel?: string;
 }
 
 /**
@@ -21,6 +22,7 @@ export function ExhibitionWhatsAppField({
   globalWhatsAppNumber,
   error,
   isAr,
+  customLabel,
 }: ExhibitionWhatsAppFieldProps) {
   const trimmedOverride = value.trim();
   const formattedGlobal = globalWhatsAppNumber
@@ -36,9 +38,10 @@ export function ExhibitionWhatsAppField({
           htmlFor="registrationWhatsAppNumber"
           className="text-xs font-medium text-gray-700 dark:text-gray-300"
         >
-          {isAr
-            ? "رقم واتساب التسجيل للمعرض (مخصص — اختياري)"
-            : "Exhibition Registration WhatsApp Override (Optional)"}
+          {customLabel ||
+            (isAr
+              ? "رقم واتساب التسجيل للمعرض (مخصص — اختياري)"
+              : "Exhibition Registration WhatsApp Override (Optional)")}
         </label>
         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60">
           {isAr ? "عام — يظهر للزوار على الموقع" : "PUBLIC — Visible to visitors"}

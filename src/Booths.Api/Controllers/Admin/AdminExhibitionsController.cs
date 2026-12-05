@@ -3,8 +3,10 @@ using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Admin;
 using Booths.Application.Exhibitions.Interfaces;
+using Booths.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -14,10 +16,14 @@ namespace Booths.Api.Controllers.Admin;
 public class AdminExhibitionsController : ControllerBase
 {
     private readonly IExhibitionService _exhibitionService;
+    private readonly IOutputCacheStore _outputCache;
 
-    public AdminExhibitionsController(IExhibitionService exhibitionService)
+    public AdminExhibitionsController(
+        IExhibitionService exhibitionService,
+        IOutputCacheStore outputCache)
     {
         _exhibitionService = exhibitionService;
+        _outputCache = outputCache;
     }
 
     /// <summary>
@@ -87,6 +93,8 @@ public class AdminExhibitionsController : ControllerBase
         var (userId, email, ip, ua) = GetAuditContext();
         var id = await _exhibitionService.CreateExhibitionAsync(
             request, userId, email, ip, ua, cancellationToken);
+        var createdType = Enum.IsDefined(request.Type) ? request.Type : ExhibitionType.Exhibition;
+        await EvictTypeCacheAsync(createdType, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, new { id });
     }
 
@@ -104,8 +112,9 @@ public class AdminExhibitionsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var (userId, email, ip, ua) = GetAuditContext();
-        await _exhibitionService.UpdateExhibitionAsync(
+        var updatedType = await _exhibitionService.UpdateExhibitionAsync(
             id, request, userId, email, ip, ua, cancellationToken);
+        await EvictTypeCacheAsync(updatedType, cancellationToken);
         return NoContent();
     }
 
@@ -131,7 +140,9 @@ public class AdminExhibitionsController : ControllerBase
         [FromRoute] Guid id, 
         CancellationToken cancellationToken)
     {
-        await _exhibitionService.DeleteExhibitionAsync(id, cancellationToken);
+        var (userId, email, ip, ua) = GetAuditContext();
+        var deletedType = await _exhibitionService.DeleteExhibitionAsync(id, userId, email, ip, ua, cancellationToken);
+        await EvictTypeCacheAsync(deletedType, cancellationToken);
         return NoContent();
     }
 
@@ -147,7 +158,9 @@ public class AdminExhibitionsController : ControllerBase
         [FromRoute] Guid id, 
         CancellationToken cancellationToken)
     {
-        await _exhibitionService.PublishExhibitionAsync(id, cancellationToken);
+        var (userId, email, ip, ua) = GetAuditContext();
+        var publishedType = await _exhibitionService.PublishExhibitionAsync(id, userId, email, ip, ua, cancellationToken);
+        await EvictTypeCacheAsync(publishedType, cancellationToken);
         return Ok(new { message = "Exhibition published successfully." });
     }
 
@@ -162,8 +175,17 @@ public class AdminExhibitionsController : ControllerBase
         [FromRoute] Guid id, 
         CancellationToken cancellationToken)
     {
-        await _exhibitionService.ArchiveExhibitionAsync(id, cancellationToken);
+        var (userId, email, ip, ua) = GetAuditContext();
+        var archivedType = await _exhibitionService.ArchiveExhibitionAsync(id, userId, email, ip, ua, cancellationToken);
+        await EvictTypeCacheAsync(archivedType, cancellationToken);
         return Ok(new { message = "Exhibition archived successfully." });
+    }
+
+    private async Task EvictTypeCacheAsync(ExhibitionType type, CancellationToken cancellationToken)
+    {
+        var tag = type == ExhibitionType.Conference ? "conferences" : "exhibitions";
+        await _outputCache.EvictByTagAsync(tag, cancellationToken);
+        await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
     }
 
     /// <summary>

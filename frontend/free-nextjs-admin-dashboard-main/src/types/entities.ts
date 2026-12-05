@@ -36,6 +36,7 @@ export interface Sector {
   name: string;
   slug: string;
   iconUrl?: string;
+  eventCount?: number;
   translations: SectorTranslation[];
 }
 
@@ -46,6 +47,7 @@ export interface CreateSectorPayload {
 
 export interface PublicExhibitionListItem {
   id: string;
+  type?: number;
   slug: string;
   name: string;
   shortDescription?: string;
@@ -73,6 +75,7 @@ export interface PublicExhibitionListItem {
 
 export interface PublicExhibitionDetail {
   id: string;
+  type?: number;
   slug: string;
   name: string;
   shortDescription?: string;

@@ -124,3 +124,24 @@ test("buildServiceInquiryWhatsAppUrl builds encoded WhatsApp link or returns nul
   assert.ok(url && url.startsWith("https://wa.me/905551234567?text="));
   assert.equal(decodeURIComponent(url).includes("معارض الـ B2B"), true);
 });
+
+test("buildWhatsAppRegistrationUrl adapts header and label for Conferences across ar/en/tr", () => {
+  const baseValues = {
+    type: "visitor" as const,
+    fullName: "Test User",
+    phone: "+905551234567",
+  };
+  const info = { exhibitionName: "Global Summit 2027", dateRange: "2027-06-01" };
+
+  const arConf = buildWhatsAppRegistrationUrl("+905550001122", info, baseValues, "ar", 2);
+  assert.equal(arConf.message.includes("المؤتمر التالي"), true);
+  assert.equal(arConf.message.includes("المؤتمر: Global Summit 2027"), true);
+
+  const enConf = buildWhatsAppRegistrationUrl("+905550001122", info, baseValues, "en", 2);
+  assert.equal(enConf.message.includes("following conference"), true);
+  assert.equal(enConf.message.includes("Conference: Global Summit 2027"), true);
+
+  const trConf = buildWhatsAppRegistrationUrl("+905550001122", info, baseValues, "tr", 2);
+  assert.equal(trConf.message.includes("konferansa"), true);
+  assert.equal(trConf.message.includes("Konferans: Global Summit 2027"), true);
+});

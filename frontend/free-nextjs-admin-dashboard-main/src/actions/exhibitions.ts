@@ -5,6 +5,7 @@ import { apiFetch, ApiError } from "@/lib/api/config";
 import {
   AdminExhibitionDetail,
   CreateExhibitionPayload,
+  ExhibitionType,
 } from "@/types/adminExhibitions";
 
 export interface ActionResult<T = unknown> {
@@ -12,6 +13,42 @@ export interface ActionResult<T = unknown> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string[]>;
+}
+
+function resolveType(rawType?: ExhibitionType | number): ExhibitionType {
+  return rawType === ExhibitionType.Conference
+    ? ExhibitionType.Conference
+    : ExhibitionType.Exhibition;
+}
+
+function revalidateEventCaches(
+  type: ExhibitionType,
+  locale: string,
+  id?: string
+) {
+  if (type === ExhibitionType.Conference) {
+    revalidateTag("conferences");
+    revalidateTag("featured-conference");
+    revalidateTag("upcoming-conferences");
+    revalidatePath(`/${locale}/admin/conferences`);
+    revalidatePath(`/${locale}/conferences`);
+    if (id) {
+      revalidatePath(`/${locale}/admin/conferences/${id}`);
+      revalidatePath(`/${locale}/admin/conferences/${id}/edit`);
+    }
+    return;
+  }
+
+  revalidateTag("exhibitions");
+  revalidateTag("featured-exhibition");
+  revalidateTag("featured-exhibitions");
+  revalidateTag("upcoming-exhibitions");
+  revalidatePath(`/${locale}/admin/exhibitions`);
+  revalidatePath(`/${locale}/exhibitions`);
+  if (id) {
+    revalidatePath(`/${locale}/admin/exhibitions/${id}`);
+    revalidatePath(`/${locale}/admin/exhibitions/${id}/edit`);
+  }
 }
 
 export async function createExhibitionAction(
@@ -27,13 +64,7 @@ export async function createExhibitionAction(
       token,
     });
 
-    // Invalidate public and admin caches
-    revalidateTag("exhibitions");
-    revalidateTag("featured-exhibition");
-    revalidateTag("featured-exhibitions");
-    revalidateTag("upcoming-exhibitions");
-    revalidatePath(`/${locale}/admin/exhibitions`);
-    revalidatePath(`/${locale}/exhibitions`);
+    revalidateEventCaches(resolveType(data?.type ?? payload.type), locale);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -46,7 +77,7 @@ export async function createExhibitionAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to create exhibition",
+      error: err instanceof Error ? err.message : "Failed to create event",
     };
   }
 }
@@ -65,13 +96,7 @@ export async function updateExhibitionAction(
       token,
     });
 
-    revalidateTag("exhibitions");
-    revalidateTag("featured-exhibition");
-    revalidateTag("featured-exhibitions");
-    revalidateTag("upcoming-exhibitions");
-    revalidatePath(`/${locale}/admin/exhibitions`);
-    revalidatePath(`/${locale}/admin/exhibitions/${id}/edit`);
-    revalidatePath(`/${locale}/exhibitions`);
+    revalidateEventCaches(resolveType(data?.type ?? payload.type), locale, id);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -84,7 +109,7 @@ export async function updateExhibitionAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to update exhibition",
+      error: err instanceof Error ? err.message : "Failed to update event",
     };
   }
 }
@@ -92,10 +117,11 @@ export async function updateExhibitionAction(
 export async function publishExhibitionAction(
   id: string,
   locale: string = "ar",
-  token?: string
-): Promise<ActionResult<{ message: string }>> {
+  token?: string,
+  eventType?: ExhibitionType
+): Promise<ActionResult<{ message: string; type?: ExhibitionType }>> {
   try {
-    const data = await apiFetch<{ message: string }>(
+    const data = await apiFetch<{ message: string; type?: ExhibitionType }>(
       `/api/v1/admin/exhibitions/${id}/publish`,
       {
         method: "POST",
@@ -104,12 +130,7 @@ export async function publishExhibitionAction(
       }
     );
 
-    revalidateTag("exhibitions");
-    revalidateTag("featured-exhibition");
-    revalidateTag("featured-exhibitions");
-    revalidateTag("upcoming-exhibitions");
-    revalidatePath(`/${locale}/admin/exhibitions`);
-    revalidatePath(`/${locale}/exhibitions`);
+    revalidateEventCaches(resolveType(data?.type ?? eventType), locale, id);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -118,7 +139,7 @@ export async function publishExhibitionAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to publish exhibition",
+      error: err instanceof Error ? err.message : "Failed to publish event",
     };
   }
 }
@@ -126,10 +147,11 @@ export async function publishExhibitionAction(
 export async function archiveExhibitionAction(
   id: string,
   locale: string = "ar",
-  token?: string
-): Promise<ActionResult<{ message: string }>> {
+  token?: string,
+  eventType?: ExhibitionType
+): Promise<ActionResult<{ message: string; type?: ExhibitionType }>> {
   try {
-    const data = await apiFetch<{ message: string }>(
+    const data = await apiFetch<{ message: string; type?: ExhibitionType }>(
       `/api/v1/admin/exhibitions/${id}/archive`,
       {
         method: "POST",
@@ -138,12 +160,7 @@ export async function archiveExhibitionAction(
       }
     );
 
-    revalidateTag("exhibitions");
-    revalidateTag("featured-exhibition");
-    revalidateTag("featured-exhibitions");
-    revalidateTag("upcoming-exhibitions");
-    revalidatePath(`/${locale}/admin/exhibitions`);
-    revalidatePath(`/${locale}/exhibitions`);
+    revalidateEventCaches(resolveType(data?.type ?? eventType), locale, id);
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -152,7 +169,7 @@ export async function archiveExhibitionAction(
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to archive exhibition",
+      error: err instanceof Error ? err.message : "Failed to archive event",
     };
   }
 }
@@ -160,30 +177,29 @@ export async function archiveExhibitionAction(
 export async function deleteExhibitionAction(
   id: string,
   locale: string = "ar",
-  token?: string
-): Promise<ActionResult<{ message?: string }>> {
+  token?: string,
+  eventType?: ExhibitionType
+): Promise<ActionResult<{ message?: string; type?: ExhibitionType }>> {
   try {
-    await apiFetch(`/api/v1/admin/exhibitions/${id}`, {
-      method: "DELETE",
-      lang: locale,
-      token,
-    });
+    const data = await apiFetch<{ message?: string; type?: ExhibitionType }>(
+      `/api/v1/admin/exhibitions/${id}`,
+      {
+        method: "DELETE",
+        lang: locale,
+        token,
+      }
+    );
 
-    revalidateTag("exhibitions");
-    revalidateTag("featured-exhibition");
-    revalidateTag("featured-exhibitions");
-    revalidateTag("upcoming-exhibitions");
-    revalidatePath(`/${locale}/admin/exhibitions`);
-    revalidatePath(`/${locale}/exhibitions`);
+    revalidateEventCaches(resolveType(data?.type ?? eventType), locale, id);
 
-    return { success: true };
+    return { success: true, data };
   } catch (err: unknown) {
     if (err instanceof ApiError) {
       return { success: false, error: err.message };
     }
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to delete exhibition",
+      error: err instanceof Error ? err.message : "Failed to delete event",
     };
   }
 }

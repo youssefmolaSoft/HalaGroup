@@ -1,0 +1,204 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Booths.Application.Auth.Dtos;
+using Booths.Application.Common.Models;
+using Booths.Application.Exhibitions.Dtos.Admin;
+using Booths.Application.Exhibitions.Dtos.Public;
+using Booths.Domain.Enums;
+using Booths.Infrastructure.Data;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Booths.IntegrationTests;
+
+public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly CustomWebApplicationFactory _factory;
+    private readonly HttpClient _client;
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    public ConferencesIntegrationTests(CustomWebApplicationFactory factory)
+    {
+        _factory = factory;
+        _client = factory.CreateClient();
+    }
+
+    private async Task<string> LoginAdminAsync()
+    {
+        var res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("superadmin@halagroup.com", "SuperAdmin@Hala2026!"));
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var auth = await res.Content.ReadFromJsonAsync<AuthResponse>(JsonOptions);
+        return auth!.AccessToken;
+    }
+
+    [Fact]
+    public async Task Conferences_EndToEnd_WrongType404_CacheIsolation_SharedInvalidation_Permissions_AndAudit()
+    {
+        var token = await LoginAdminAsync();
+
+        // 1. Permission check on admin conferences list
+        var viewerLogin = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("viewer@halagroup.com", "Viewer@Hala2026!"));
+        var viewerToken = (await viewerLogin.Content.ReadFromJsonAsync<AuthResponse>(JsonOptions))!.AccessToken;
+        var forbiddenReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions")
+        {
+            Content = JsonContent.Create(new CreateExhibitionRequest())
+        };
+        forbiddenReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", viewerToken);
+        (await _client.SendAsync(forbiddenReq)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // 2. Create shared Sector and Venue
+        var sectorSuffix = Guid.NewGuid().ToString("N")[..6];
+        var secCreate = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        secCreate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        secCreate.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "en", name = $"SharedTech-{sectorSuffix}", slug = $"shared-tech-{sectorSuffix}" },
+                new { locale = "ar", name = $"تقنية-{sectorSuffix}", slug = $"shared-tech-ar-{sectorSuffix}" }
+            }
+        });
+        var secRes = await _client.SendAsync(secCreate);
+        secRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var sectorId = (await secRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var venueCreate = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        venueCreate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        venueCreate.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "en", name = "Ankara Congress", country = "Turkey", city = "Ankara", address = "Center" }
+            }
+        });
+        var venueRes = await _client.SendAsync(venueCreate);
+        venueRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var venueId = (await venueRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var expoSlug = $"e2e-expo-{Guid.NewGuid():N}";
+        var confSlug = $"e2e-conf-{Guid.NewGuid():N}";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // Create & publish Exhibition
+        var createExpo = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        createExpo.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        createExpo.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Exhibition,
+            StartDate = today.AddDays(10),
+            EndDate = today.AddDays(12),
+            VenueId = venueId,
+            SectorIds = new List<Guid> { sectorId },
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض تجريبي", Slug = $"{expoSlug}-ar", ShortDescription = "وصف" },
+                new() { Locale = "en", Name = "E2E Expo", Slug = expoSlug, ShortDescription = "E2E exhibition" }
+            }
+        });
+        var expoId = (await (await _client.SendAsync(createExpo)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var pubExpo = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/exhibitions/{expoId}/publish");
+        pubExpo.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await _client.SendAsync(pubExpo)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Prime exhibition cache BEFORE creating conference
+        var initialExpos = await _client.GetFromJsonAsync<PagedResult<ExhibitionListDto>>("/api/v1/exhibitions?lang=en", JsonOptions);
+        initialExpos!.Items.Should().Contain(e => e.Slug == expoSlug);
+        initialExpos.Items.Should().OnlyContain(e => e.Type == ExhibitionType.Exhibition);
+
+        // Create & publish Conference
+        var createConf = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        createConf.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        createConf.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Conference,
+            StartDate = today.AddDays(14),
+            EndDate = today.AddDays(15),
+            IsFeatured = true,
+            VenueId = venueId,
+            SectorIds = new List<Guid> { sectorId },
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "مؤتمر تجريبي", Slug = $"{confSlug}-ar", ShortDescription = "وصف" },
+                new() { Locale = "en", Name = "E2E Conf", Slug = confSlug, ShortDescription = "E2E conference" }
+            }
+        });
+        var createConfRes = await _client.SendAsync(createConf);
+        createConfRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var confId = (await createConfRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var pubConf = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/exhibitions/{confId}/publish");
+        pubConf.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await _client.SendAsync(pubConf)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Wrong-type slug returns 404; right type returns 200 with Type = Conference
+        (await _client.GetAsync($"/api/v1/exhibitions/{confSlug}?lang=en")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await _client.GetAsync($"/api/v1/exhibitions/{confSlug}?lang=en&type=Exhibition")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var confDetailRes = await _client.GetAsync($"/api/v1/exhibitions/{confSlug}?lang=en&type=Conference");
+        confDetailRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var confDetail = await confDetailRes.Content.ReadFromJsonAsync<ExhibitionDetailDto>(JsonOptions);
+        confDetail!.Type.Should().Be(ExhibitionType.Conference);
+
+        // Omitting type defaults to Exhibition and excludes conference
+        var expoListAfter = await _client.GetFromJsonAsync<PagedResult<ExhibitionListDto>>("/api/v1/exhibitions?lang=en", JsonOptions);
+        expoListAfter!.Items.Should().NotContain(e => e.Slug == confSlug);
+
+        // Conference filters cache priming
+        var filtersBefore = await _client.GetFromJsonAsync<PublicExhibitionFiltersDto>("/api/v1/exhibitions/filters?lang=en&type=Conference", JsonOptions);
+        filtersBefore!.Sectors.Should().Contain(s => s.Id == sectorId && s.Name == $"SharedTech-{sectorSuffix}");
+
+        // Shared entity mutation MUST evict BOTH Exhibition and Conference caches
+        var secUpdate = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/sectors/{sectorId}");
+        secUpdate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        secUpdate.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "en", name = $"RenamedTech-{sectorSuffix}", slug = $"shared-tech-{sectorSuffix}" },
+                new { locale = "ar", name = $"تقنية-{sectorSuffix}", slug = $"shared-tech-ar-{sectorSuffix}" }
+            }
+        });
+        (await _client.SendAsync(secUpdate)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var filtersAfter = await _client.GetFromJsonAsync<PublicExhibitionFiltersDto>("/api/v1/exhibitions/filters?lang=en&type=Conference", JsonOptions);
+        filtersAfter!.Sectors.Should().Contain(s => s.Id == sectorId && s.Name == $"RenamedTech-{sectorSuffix}");
+
+        var expoAfterSectorRename = await _client.GetFromJsonAsync<ExhibitionDetailDto>($"/api/v1/exhibitions/{expoSlug}?lang=en&type=Exhibition", JsonOptions);
+        expoAfterSectorRename!.Sectors.Should().Contain(s => s.Name == $"RenamedTech-{sectorSuffix}");
+
+        // Deleting sector/venue while linked to conference/exhibition returns 422
+        var delSec = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/admin/sectors/{sectorId}");
+        delSec.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await _client.SendAsync(delSec)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // Changing type on update returns 422 EventTypeImmutable
+        var mutateTypeReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/exhibitions/{confId}");
+        mutateTypeReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        mutateTypeReq.Content = JsonContent.Create(new UpdateExhibitionRequest
+        {
+            Type = ExhibitionType.Exhibition,
+            StartDate = today.AddDays(14),
+            EndDate = today.AddDays(15),
+            VenueId = venueId,
+            SectorIds = new List<Guid> { sectorId },
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "مؤتمر تجريبي", Slug = $"{confSlug}-ar", ShortDescription = "وصف" },
+                new() { Locale = "en", Name = "E2E Conf", Slug = confSlug, ShortDescription = "E2E conference" }
+            }
+        });
+        (await _client.SendAsync(mutateTypeReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // Audit log records [Conference]
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BoothsDbContext>();
+        var auditLogs = await db.SecurityAuditLogs
+            .Where(l => l.EventType == SecurityEventType.ExhibitionCreated || l.EventType == SecurityEventType.ExhibitionPublished)
+            .Select(l => l.Details)
+            .ToListAsync();
+        auditLogs.Should().Contain(d => d != null && d.Contains("[Conference]"));
+    }
+}

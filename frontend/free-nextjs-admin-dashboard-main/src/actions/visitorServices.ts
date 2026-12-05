@@ -12,9 +12,16 @@ import { ActionResult } from "./exhibitions";
 export async function revalidateVisitorServicesCache(locale: string = "ar") {
   revalidateTag("visitor-services");
   revalidateTag("exhibitions");
+  revalidateTag("conferences");
   revalidateTag("featured-exhibition");
+  revalidateTag("featured-conference");
+  revalidateTag("upcoming-exhibitions");
+  revalidateTag("upcoming-conferences");
   revalidatePath(`/${locale}/admin/visitor-services`);
+  revalidatePath(`/${locale}/admin/exhibitions`);
+  revalidatePath(`/${locale}/admin/conferences`);
   revalidatePath(`/${locale}/exhibitions`);
+  revalidatePath(`/${locale}/conferences`);
   revalidatePath("/", "layout");
 }
 

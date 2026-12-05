@@ -1,3 +1,8 @@
+export enum ExhibitionType {
+  Exhibition = 1,
+  Conference = 2
+}
+
 export enum ExhibitionStatus {
   Draft = 0,
   Published = 1,
@@ -22,6 +27,7 @@ export interface AdminExhibitionTranslation {
 
 export interface AdminExhibitionListItem {
   id: string;
+  type?: ExhibitionType;
   defaultName: string;
   startDate: string; // YYYY-MM-DD
   endDate: string;   // YYYY-MM-DD
@@ -38,6 +44,7 @@ export interface AdminExhibitionListItem {
 
 export interface AdminExhibitionDetail {
   id: string;
+  type?: ExhibitionType;
   startDate: string;
   endDate: string;
   timeZoneId: string;
@@ -63,6 +70,7 @@ export interface AdminExhibitionDetail {
 }
 
 export interface CreateExhibitionPayload {
+  type?: ExhibitionType;
   startDate: string;
   endDate: string;
   timeZoneId: string;

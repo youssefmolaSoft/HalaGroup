@@ -85,14 +85,15 @@ export const SiteFooter: React.FC<{
             )}
           </div>
 
-          {/* Exhibitions Column */}
+          {/* Exhibitions & Conferences Column */}
           <div>
             <h4 className="font-bold text-gray-900 dark:text-white text-sm mb-3">
-              {isAr ? "المعارض" : currentLocale === "tr" ? "Fuarlar" : "Exhibitions"}
+              {isAr ? "المعارض والمؤتمرات" : currentLocale === "tr" ? "Fuarlar ve Konferanslar" : "Events"}
             </h4>
             <ul className="space-y-2">
               <li><Link href="/exhibitions" className="hover:text-brand-500">{isAr ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Expos"}</Link></li>
               <li><Link href="/exhibitions" className="hover:text-brand-500">{isAr ? "كل المعارض" : currentLocale === "tr" ? "Tüm Fuarlar" : "All Exhibitions"}</Link></li>
+              <li><Link href="/conferences" className="hover:text-brand-500">{isAr ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}</Link></li>
               <li><Link href="/#sectors" className="hover:text-brand-500">{isAr ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}</Link></li>
             </ul>
           </div>

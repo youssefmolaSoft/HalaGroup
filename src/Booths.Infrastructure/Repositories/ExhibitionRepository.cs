@@ -20,9 +20,10 @@ public class ExhibitionRepository : IExhibitionRepository
         ExhibitionFilterParams filters, 
         CancellationToken cancellationToken = default)
     {
+        var eventType = filters.Type ?? ExhibitionType.Exhibition;
         var query = _context.Exhibitions
             .AsNoTracking()
-            .Where(e => e.Status == ExhibitionStatus.Published);
+            .Where(e => e.Status == ExhibitionStatus.Published && e.Type == eventType);
 
         if (filters.SectorId.HasValue)
         {
@@ -77,10 +78,12 @@ public class ExhibitionRepository : IExhibitionRepository
                 e.Translations.Any(t => t.Name.Contains(search) || (t.ShortDescription != null && t.ShortDescription.Contains(search))));
         }
 
+        var isDesc = string.Equals(filters.SortDirection?.Trim(), "desc", StringComparison.OrdinalIgnoreCase);
+
         if (filters.TemporalStatus.HasValue)
         {
-            var allCandidates = await query
-                .OrderBy(e => e.StartDate)
+            var orderedQuery = isDesc ? query.OrderByDescending(e => e.StartDate) : query.OrderBy(e => e.StartDate);
+            var allCandidates = await orderedQuery
                 .Include(e => e.Translations)
                 .Include(e => e.Venue)
                     .ThenInclude(v => v.Translations)
@@ -104,8 +107,8 @@ public class ExhibitionRepository : IExhibitionRepository
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var items = await query
-            .OrderBy(e => e.StartDate)
+        var itemsQuery = isDesc ? query.OrderByDescending(e => e.StartDate) : query.OrderBy(e => e.StartDate);
+        var items = await itemsQuery
             .Skip((filters.PageNumber - 1) * filters.PageSize)
             .Take(filters.PageSize)
             .Include(e => e.Translations)
@@ -119,25 +122,34 @@ public class ExhibitionRepository : IExhibitionRepository
         return new PagedResult<Exhibition>(items, totalCount, filters.PageNumber, filters.PageSize);
     }
 
-    public async Task<List<Exhibition>> GetPublishedForFiltersAsync(CancellationToken cancellationToken = default)
+    public async Task<List<Exhibition>> GetPublishedForFiltersAsync(
+        ExhibitionType type = ExhibitionType.Exhibition,
+        CancellationToken cancellationToken = default)
     {
         return await _context.Exhibitions
             .AsNoTracking()
-            .Where(e => e.Status == ExhibitionStatus.Published)
+            .Where(e => e.Status == ExhibitionStatus.Published && e.Type == type)
             .Include(e => e.Venue)
                 .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .AsSplitQuery()
             .ToListAsync(cancellationToken);
     }
 
     public async Task<Exhibition?> GetPublicBySlugAsync(
         string slug, 
+        ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
         var normalizedSlug = slug.Trim().ToLowerInvariant();
 
         return await _context.Exhibitions
             .AsNoTracking()
-            .Where(e => e.Status == ExhibitionStatus.Published && e.Translations.Any(t => t.Slug == normalizedSlug))
+            .Where(e => e.Status == ExhibitionStatus.Published
+                     && e.Type == type
+                     && e.Translations.Any(t => t.Slug == normalizedSlug))
             .Include(e => e.Translations)
             .Include(e => e.Venue)
                 .ThenInclude(v => v.Translations)
@@ -151,7 +163,9 @@ public class ExhibitionRepository : IExhibitionRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public async Task<Exhibition?> GetFeaturedAsync(CancellationToken cancellationToken = default)
+    public async Task<Exhibition?> GetFeaturedAsync(
+        ExhibitionType type = ExhibitionType.Exhibition,
+        CancellationToken cancellationToken = default)
     {
         // Pre-filter in SQL with a 1-day UTC buffer covering all timezones (UTC-12 to UTC+14),
         // then evaluate exact EndDate in each exhibition's own TimeZoneId.
@@ -160,6 +174,7 @@ public class ExhibitionRepository : IExhibitionRepository
         var candidates = await _context.Exhibitions
             .AsNoTracking()
             .Where(e => e.Status == ExhibitionStatus.Published
+                     && e.Type == type
                      && e.IsFeatured
                      && e.EndDate >= minPossibleEndDate)
             .OrderBy(e => e.StartDate)
@@ -178,13 +193,16 @@ public class ExhibitionRepository : IExhibitionRepository
         return candidates.FirstOrDefault(e => e.CalculateTemporalStatus() != TemporalStatus.Past);
     }
 
-    public async Task<List<Exhibition>> GetUpcomingAsync(int count, CancellationToken cancellationToken = default)
+    public async Task<List<Exhibition>> GetUpcomingAsync(
+        int count,
+        ExhibitionType type = ExhibitionType.Exhibition,
+        CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         return await _context.Exhibitions
             .AsNoTracking()
-            .Where(e => e.Status == ExhibitionStatus.Published && e.EndDate >= today)
+            .Where(e => e.Status == ExhibitionStatus.Published && e.Type == type && e.EndDate >= today)
             .OrderBy(e => e.StartDate)
             .Take(count)
             .Include(e => e.Translations)
@@ -202,9 +220,19 @@ public class ExhibitionRepository : IExhibitionRepository
     {
         var query = _context.Exhibitions.AsNoTracking();
 
+        if (filters.Type.HasValue)
+        {
+            query = query.Where(e => e.Type == filters.Type.Value);
+        }
+
         if (filters.Status.HasValue)
         {
             query = query.Where(e => e.Status == filters.Status.Value);
+        }
+
+        if (filters.SectorId.HasValue)
+        {
+            query = query.Where(e => e.ExhibitionSectors.Any(es => es.SectorId == filters.SectorId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(filters.Search))

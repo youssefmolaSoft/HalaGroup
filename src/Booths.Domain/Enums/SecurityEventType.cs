@@ -33,5 +33,10 @@ public enum SecurityEventType
     ServicePageUpdated = 29,
     ServicePagePublished = 30,
     ServicePageUnpublished = 31,
-    ServicePageDeleted = 32
+    ServicePageDeleted = 32,
+    ExhibitionCreated = 33,
+    ExhibitionUpdated = 34,
+    ExhibitionPublished = 35,
+    ExhibitionArchived = 36,
+    ExhibitionDeleted = 37
 }

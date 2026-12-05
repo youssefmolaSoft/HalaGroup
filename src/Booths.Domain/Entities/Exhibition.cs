@@ -5,6 +5,7 @@ namespace Booths.Domain.Entities;
 
 public class Exhibition : AuditableEntity
 {
+    public ExhibitionType Type { get; set; } = ExhibitionType.Exhibition;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public string TimeZoneId { get; set; } = "Europe/Istanbul";

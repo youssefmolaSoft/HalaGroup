@@ -1,4 +1,5 @@
 using Booths.Domain.Entities;
+using Booths.Domain.Enums;
 
 namespace Booths.Application.Sectors.Interfaces;
 
@@ -6,6 +7,8 @@ public interface ISectorRepository
 {
     Task<List<Sector>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Sector?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<bool> IsLinkedToAnyEventAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Dictionary<Guid, int>> GetPublishedEventCountsAsync(ExhibitionType type, CancellationToken cancellationToken = default);
     Task AddAsync(Sector sector, CancellationToken cancellationToken = default);
     void Update(Sector sector);
     void Delete(Sector sector);

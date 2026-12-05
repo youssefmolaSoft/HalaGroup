@@ -1,3 +1,4 @@
+using Booths.Api.Caching;
 using Booths.Api.Extensions;
 using Booths.Api.Middleware;
 using Booths.Application;
@@ -52,6 +53,8 @@ builder.Services.AddOutputCache(options =>
         .SetVaryByQuery("lang")
         .SetVaryByHeader("Accept-Language")
         .Tag("service-pages"));
+
+    options.AddPolicy("TypeScopedEventsPolicy", TypeScopedEventsOutputCachePolicy.Instance);
 });
 
 // 7. CORS for Frontend (Next.js with Credentials for Cookies)

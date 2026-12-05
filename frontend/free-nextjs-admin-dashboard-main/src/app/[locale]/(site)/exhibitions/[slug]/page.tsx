@@ -1,34 +1,32 @@
+import type { Metadata } from "next";
 import React from "react";
-import { getPublicExhibitionBySlug } from "@/lib/api/exhibitions";
-import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
-import { PublicExhibitionDetailClient } from "@/components/exhibitions/PublicExhibitionDetailClient";
+import { EventDetailPageServer } from "@/components/exhibitions/EventDetailPageServer";
+import { generateEventDetailMetadata } from "@/lib/seo/eventSeo";
+import { ExhibitionType } from "@/types/adminExhibitions";
 
-export default async function PublicExhibitionDetailPage({
+export const revalidate = 60;
+
+export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ locale: string; slug: string }>;
+  params: Promise<{ slug: string; locale: string }>;
+}): Promise<Metadata> {
+  const { slug, locale } = await params;
+  return generateEventDetailMetadata(slug, locale || "ar", ExhibitionType.Exhibition);
+}
+
+export default async function ExhibitionDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
 }) {
-  const { locale, slug } = await params;
-  const tVisitorProgram = await getTranslations({ locale, namespace: "visitorProgram" });
-
-  let expo = null;
-  try {
-    expo = await getPublicExhibitionBySlug(slug, locale);
-  } catch {
-    notFound();
-  }
-
-  if (!expo) {
-    notFound();
-  }
+  const { slug, locale } = await params;
 
   return (
-    <PublicExhibitionDetailClient
-      expo={expo}
-      locale={locale}
-      visitorProgramTitle={tVisitorProgram("title")}
-      visitorProgramSubtitle={tVisitorProgram("subtitle")}
+    <EventDetailPageServer
+      slug={slug}
+      locale={locale || "ar"}
+      eventType={ExhibitionType.Exhibition}
     />
   );
 }

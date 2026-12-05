@@ -10,9 +10,18 @@ import { getRegistrationMessages } from "@/lib/utils/whatsappRegistration";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicExhibitionDetail, PublicExhibitionListItem, Sector, VisitorServiceBrief } from "@/types/entities";
 import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
-import { getFeaturedExhibition, getUpcomingExhibitions } from "@/lib/api/exhibitions";
+import {
+  getFeaturedExhibition,
+  getPublicExhibitionFilters,
+  getUpcomingExhibitions,
+} from "@/lib/api/exhibitions";
+import { ExhibitionType } from "@/types/adminExhibitions";
 import { getPublicSectors } from "@/lib/api/sectors";
 import { getPublicHero, PublicHeroDto } from "@/lib/api/siteContent";
+import {
+  formatEventDates,
+  UpcomingEventsCarouselSection,
+} from "./UpcomingEventsCarouselSection";
 
 // Swiper for sleek horizontal carousels
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -25,68 +34,16 @@ import "swiper/css/free-mode";
 interface HalaExpoLandingPageProps {
   initialFeatured?: PublicExhibitionDetail | null;
   initialUpcoming?: PublicExhibitionListItem[];
+  initialUpcomingConferences?: PublicExhibitionListItem[];
   initialSectors?: Sector[];
+  initialCities?: string[];
   initialHero?: PublicHeroDto | null;
   sectionsSlot?: React.ReactNode;
   locale?: string;
 }
 
-// Helper: Format exhibition date range (e.g. 18 – 22 فبراير 2027 or 28 أكتوبر – 2 نوفمبر 2026)
-function formatExhibitionDates(startDateStr?: string, endDateStr?: string, locale: string = "ar") {
-  if (!startDateStr) return "";
-  try {
-    const intlLocale = locale === "ar" ? "ar-EG" : locale === "tr" ? "tr-TR" : "en-US";
-    const start = new Date(startDateStr);
-    if (!endDateStr) {
-      return new Intl.DateTimeFormat(intlLocale, { day: "numeric", month: "long", year: "numeric" }).format(start);
-    }
-    const end = new Date(endDateStr);
-    const startYear = start.getFullYear();
-    const endYear = end.getFullYear();
-    const startMonth = start.getMonth();
-    const endMonth = end.getMonth();
-    const startDay = start.getDate();
-    const endDay = end.getDate();
-
-    if (startYear === endYear && startMonth === endMonth && startDay === endDay) {
-      return new Intl.DateTimeFormat(intlLocale, { day: "numeric", month: "long", year: "numeric" }).format(start);
-    }
-
-    const monthFmt = new Intl.DateTimeFormat(intlLocale, { month: "long" });
-    const sMonth = monthFmt.format(start);
-    const eMonth = monthFmt.format(end);
-
-    if (startYear === endYear && startMonth === endMonth) {
-      // Same month & year: 18 – 22 فبراير 2027
-      return `${startDay} – ${endDay} ${sMonth} ${startYear}`;
-    }
-
-    if (startYear === endYear) {
-      // Different months, same year: 28 أكتوبر – 2 نوفمبر 2026 / 28 Ekim – 2 Kasım 2026
-      return `${startDay} ${sMonth} – ${endDay} ${eMonth} ${startYear}`;
-    }
-
-    // Different years: 28 ديسمبر 2026 – 4 يناير 2027
-    return `${startDay} ${sMonth} ${startYear} – ${endDay} ${eMonth} ${endYear}`;
-  } catch {
-    return startDateStr || "";
-  }
-}
-
-// Helper: Extract Day & Month for card corner badge (e.g. Day: 18, Month: فبراير)
-function getExhibitionDateBadge(dateStr?: string, locale: string = "ar") {
-  if (!dateStr) return { day: "01", month: "---" };
-  try {
-    const d = new Date(dateStr);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = d.toLocaleDateString(locale === "ar" ? "ar-EG" : locale === "tr" ? "tr-TR" : "en-US", {
-      month: "short",
-    });
-    return { day, month };
-  } catch {
-    return { day: "01", month: "---" };
-  }
-}
+// Use shared formatEventDates from UpcomingEventsCarouselSection
+const formatExhibitionDates = formatEventDates;
 
 // Helper: Calculate remaining time until target date
 function calculateTimeLeft(targetDateStr?: string) {
@@ -106,11 +63,14 @@ function calculateTimeLeft(targetDateStr?: string) {
 
 const EMPTY_UPCOMING: PublicExhibitionListItem[] = [];
 const EMPTY_SECTORS: Sector[] = [];
+const EMPTY_CITIES: string[] = [];
 
 export default function HalaExpoLandingPage({
   initialFeatured,
   initialUpcoming = EMPTY_UPCOMING,
+  initialUpcomingConferences = EMPTY_UPCOMING,
   initialSectors = EMPTY_SECTORS,
+  initialCities = EMPTY_CITIES,
   initialHero,
   sectionsSlot = null,
   locale: propLocale,
@@ -123,7 +83,11 @@ export default function HalaExpoLandingPage({
   // Data states
   const [featured, setFeatured] = useState<PublicExhibitionDetail | null>(initialFeatured || null);
   const [upcoming, setUpcoming] = useState<PublicExhibitionListItem[]>(initialUpcoming);
+  const [upcomingConferences, setUpcomingConferences] = useState<PublicExhibitionListItem[]>(
+    initialUpcomingConferences
+  );
   const [sectors, setSectors] = useState<Sector[]>(initialSectors);
+  const [backendCities, setBackendCities] = useState<string[]>(initialCities);
   const [heroContent, setHeroContent] = useState<PublicHeroDto | null>(initialHero || null);
 
   useEffect(() => {
@@ -248,20 +212,42 @@ export default function HalaExpoLandingPage({
   // Client-side fetch fallback if props were empty or locale changed
   useEffect(() => {
     let isMounted = true;
-    const needsFetch = !initialFeatured || initialUpcoming.length === 0 || initialSectors.length === 0 || currentLocale !== propLocale;
+    const needsFetch =
+      !initialFeatured ||
+      initialUpcoming.length === 0 ||
+      initialSectors.length === 0 ||
+      initialCities.length === 0 ||
+      currentLocale !== propLocale;
     if (!needsFetch) return;
 
     async function loadData() {
       try {
-        const [fRes, uRes, sRes] = await Promise.allSettled([
-          getFeaturedExhibition(currentLocale),
-          getUpcomingExhibitions(6, currentLocale),
+        const [fRes, uRes, ucRes, sRes, fltRes] = await Promise.allSettled([
+          getFeaturedExhibition(currentLocale, ExhibitionType.Exhibition),
+          getUpcomingExhibitions(6, currentLocale, ExhibitionType.Exhibition),
+          getUpcomingExhibitions(6, currentLocale, ExhibitionType.Conference),
           getPublicSectors(currentLocale),
+          getPublicExhibitionFilters(currentLocale, ExhibitionType.Exhibition),
         ]);
         if (!isMounted) return;
         if (fRes.status === "fulfilled" && fRes.value) setFeatured(fRes.value);
         if (uRes.status === "fulfilled" && uRes.value?.length > 0) setUpcoming(uRes.value);
+        if (ucRes.status === "fulfilled") setUpcomingConferences(ucRes.value || []);
         if (sRes.status === "fulfilled" && sRes.value?.length > 0) setSectors(sRes.value);
+        if (fltRes.status === "fulfilled" && fltRes.value) {
+          const seen = new Set<string>();
+          const citiesList: string[] = [];
+          const fromCounts = fltRes.value.cities?.map((c) => c.city) || [];
+          const fromMap = Object.values(fltRes.value.citiesByCountry || {}).flat();
+          for (const city of [...fromCounts, ...fromMap]) {
+            const trimmed = city?.trim();
+            if (trimmed && !seen.has(trimmed.toLowerCase())) {
+              seen.add(trimmed.toLowerCase());
+              citiesList.push(trimmed);
+            }
+          }
+          if (citiesList.length > 0) setBackendCities(citiesList);
+        }
       } catch {
         // Fallback silently if offline
       }
@@ -273,19 +259,19 @@ export default function HalaExpoLandingPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentLocale]);
 
-  // Extract cities for quick search filter
+  // Extract cities for quick search filter (prefer backend /filters, fallback to upcoming)
   const availableCities = useMemo(() => {
+    if (backendCities.length > 0) {
+      return backendCities;
+    }
     const set = new Set<string>();
     upcoming.forEach((u) => {
       const c = u.city || u.venueCity;
       if (c && c.trim()) set.add(c.trim());
     });
     if (featured?.venue?.city) set.add(featured.venue.city.trim());
-    if (set.size === 0) {
-      return isAr ? ["إسطنبول", "الرياض", "دبي", "أنطاليا", "بورصة"] : ["Istanbul", "Riyadh", "Dubai", "Antalya"];
-    }
     return Array.from(set);
-  }, [upcoming, featured, isAr]);
+  }, [backendCities, upcoming, featured]);
 
   // Memoized Options for Search Filter CustomDropdowns
   const sectorOptions = useMemo(() => {
@@ -380,7 +366,7 @@ export default function HalaExpoLandingPage({
       {/* ========================================================
           3. HERO SECTION (2-COLUMNS: HEADLINE & FILTER + FEATURED CARD)
       ======================================================== */}
-      <section className="relative overflow-hidden flex items-center min-h-[calc(100svh-117px)] py-6 sm:py-8 lg:py-10 bg-dot-pattern">
+      <section className="relative z-30 flex items-center min-h-[calc(100svh-117px)] py-6 sm:py-8 lg:py-10 bg-dot-pattern">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
           <div className={`grid grid-cols-1 ${heroExpo ? "lg:grid-cols-12 gap-6 lg:gap-10 items-center" : "items-center"}`}>
             
@@ -825,174 +811,47 @@ export default function HalaExpoLandingPage({
       </section>
 
       {/* ========================================================
-          5. UPCOMING EXHIBITIONS SLIDER (4 PER ROW WITH ARROWS)
+          5. UPCOMING EXHIBITIONS & CONFERENCES SLIDERS
       ======================================================== */}
-      <section className="py-12 sm:py-16 border-t border-gray-200 dark:border-gray-800/80 bg-gray-50/50 dark:bg-[#0f1012] overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          {/* Section Header */}
-          <div className="flex items-center justify-between mb-8 sm:mb-10">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white">
-                {currentLocale === "ar" ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Exhibitions"}
-              </h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                {currentLocale === "ar"
-                  ? "مرتبة من الأقرب للأبعد"
-                  : currentLocale === "tr"
-                  ? "En Yakından En Uzağa Sıralı"
-                  : "Sorted Soonest First"}
-              </p>
-            </div>
+      <UpcomingEventsCarouselSection
+        testId="home-upcoming-exhibitions"
+        items={upcoming}
+        basePath="/exhibitions"
+        title={currentLocale === "ar" ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Exhibitions"}
+        subtitle={
+          currentLocale === "ar"
+            ? "مرتبة من الأقرب للأبعد"
+            : currentLocale === "tr"
+            ? "En Yakından En Uzağa Sıralı"
+            : "Sorted Soonest First"
+        }
+        allLabel={currentLocale === "ar" ? "كل المعارض" : currentLocale === "tr" ? "Tüm Fuarlar" : "All Exhibitions"}
+        detailsLabel={currentLocale === "ar" ? "التفاصيل" : currentLocale === "tr" ? "Detaylar" : "Details"}
+        currentLocale={currentLocale}
+        dir={dir}
+        bgVariant="tinted"
+      />
 
-            <div>
-              <Link
-                href="/exhibitions"
-                className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors flex items-center gap-1"
-              >
-                <span>{currentLocale === "ar" ? "كل المعارض" : currentLocale === "tr" ? "Tüm Fuarlar" : "All Exhibitions"}</span>
-                <span className={dir === "rtl" ? "" : "rotate-180"}>&larr;</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Cards Slider - 3 per row on laptop/desktop with smooth drag/swipe scroll */}
-          <Swiper
-            dir={dir}
-            grabCursor={true}
-            modules={[FreeMode]}
-            freeMode={{ enabled: true, momentum: true }}
-            spaceBetween={24}
-            slidesPerView={1.15}
-            breakpoints={{
-              640: { slidesPerView: 2, spaceBetween: 20 },
-              1024: { slidesPerView: 3, spaceBetween: 24 },
-              1280: { slidesPerView: 3, spaceBetween: 28 },
-            }}
-            className="!pb-4 cursor-grab active:cursor-grabbing"
-          >
-            {upcoming.map((expo) => {
-              const dateBadge = getExhibitionDateBadge(expo.startDate, currentLocale);
-              const sectorObj = expo.sectors && expo.sectors.length > 0 ? expo.sectors[0] : null;
-              const sectorName = typeof sectorObj === "string" ? sectorObj : sectorObj?.name;
-
-              return (
-                <SwiperSlide key={expo.id} className="!h-auto">
-                  <div
-                    className="rounded-3xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-[#141518] overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between h-full group"
-                  >
-                    {/* Cover Image Container with Date Badge */}
-                    <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                      {expo.coverImageUrl ? (() => {
-                        const expoCoverSrc = resolveMediaUrl(expo.coverImageUrl);
-                        return (
-                          <Image
-                            src={expoCoverSrc}
-                            alt={expo.name}
-                            fill
-                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                            unoptimized={isLocalMediaUrl(expoCoverSrc)}
-                            className="object-cover group-hover:scale-105 transition-transform duration-500"
-                          />
-                        );
-                      })() : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand-500/10 to-brand-500/5 text-brand-500">
-                          <svg className="w-10 h-10 mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                          </svg>
-                          <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 text-center px-2">{expo.name}</span>
-                        </div>
-                      )}
-
-                      {/* Date Badge in Top Corner (Red Top + Box Bottom) */}
-                      <div className="absolute top-3 start-3 flex flex-col rounded-xl overflow-hidden shadow-md text-center min-w-[48px] z-10">
-                        <span className="bg-brand-500 text-white text-[10px] font-bold py-0.5 px-2">
-                          {dateBadge.month}
-                        </span>
-                        <span className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md text-gray-900 dark:text-white font-black text-base py-0.5 px-2 border-x border-b border-gray-200/50 dark:border-gray-700/50">
-                          {dateBadge.day}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Body */}
-                    <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        {/* Title */}
-                        <Link href={`/exhibitions/${expo.slug}`}>
-                          <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-white group-hover:text-brand-500 transition-colors leading-snug line-clamp-2">
-                            {expo.name}
-                          </h3>
-                        </Link>
-
-                        {/* Short Description */}
-                        {expo.shortDescription && (
-                          <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-2 mt-2 leading-relaxed">
-                            {expo.shortDescription}
-                          </p>
-                        )}
-
-                        {/* Date & Venue Info */}
-                        <div className="mt-3 space-y-1 text-xs text-gray-500 dark:text-gray-400">
-                          <div className="flex items-center gap-1.5">
-                            <svg className="w-3.5 h-3.5 text-brand-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            <span className="truncate">{formatExhibitionDates(expo.startDate, expo.endDate, currentLocale)}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <svg className="w-3.5 h-3.5 text-brand-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            <span className="truncate">
-                              {expo.venueName || ""} - {expo.city || expo.venueCity || ""}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Card Footer (Sector & Arrow Link) */}
-                      <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-2">
-                        {sectorName ? (
-                          <span className="text-[10px] font-semibold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-md truncate max-w-[130px]">
-                            {sectorName}
-                          </span>
-                        ) : (
-                          <span></span>
-                        )}
-
-                        <Link
-                          href={`/exhibitions/${expo.slug}`}
-                          className="text-xs font-bold text-gray-700 dark:text-gray-200 hover:text-brand-500 transition-colors flex items-center gap-1.5 group/btn shrink-0"
-                        >
-                          <span>{currentLocale === "ar" ? "التفاصيل" : currentLocale === "tr" ? "Detaylar" : "Details"}</span>
-                          <svg
-                            className={`w-3.5 h-3.5 text-brand-500 transition-transform ${
-                              dir === "rtl" ? "group-hover/btn:-translate-x-1" : "group-hover/btn:translate-x-1"
-                            }`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2.5}
-                              d={dir === "rtl" ? "M15 19l-7-7 7-7" : "M9 5l7 7-7 7"}
-                            />
-                          </svg>
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </SwiperSlide>
-              );
-            })}
-          </Swiper>
-
-        </div>
-      </section>
+      {upcomingConferences.length > 0 && (
+        <UpcomingEventsCarouselSection
+          testId="home-upcoming-conferences"
+          items={upcomingConferences}
+          basePath="/conferences"
+          title={currentLocale === "ar" ? "المؤتمرات القادمة" : currentLocale === "tr" ? "Gelecek Konferanslar" : "Upcoming Conferences"}
+          subtitle={
+            currentLocale === "ar"
+              ? "مرتبة من الأقرب للأبعد"
+              : currentLocale === "tr"
+              ? "En Yakından En Uzağa Sıralı"
+              : "Sorted Soonest First"
+          }
+          allLabel={currentLocale === "ar" ? "كل المؤتمرات" : currentLocale === "tr" ? "Tüm Konferanslar" : "All Conferences"}
+          detailsLabel={currentLocale === "ar" ? "التفاصيل" : currentLocale === "tr" ? "Detaylar" : "Details"}
+          currentLocale={currentLocale}
+          dir={dir}
+          bgVariant="plain"
+        />
+      )}
 
       {/* ========================================================
           6–10. STREAMED HOME SECTIONS (SUSPENSE)

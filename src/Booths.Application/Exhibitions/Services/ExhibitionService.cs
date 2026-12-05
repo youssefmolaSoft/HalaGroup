@@ -55,17 +55,20 @@ public class ExhibitionService : IExhibitionService
 
     public async Task<PublicExhibitionFiltersDto> GetPublicFiltersAsync(
         string locale,
+        ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
-        var exhibitions = await _repository.GetPublishedForFiltersAsync(cancellationToken);
+        var events = await _repository.GetPublishedForFiltersAsync(type, cancellationToken);
 
-        var countries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var countryCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var citiesByCountry = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
-        var years = new HashSet<int>();
+        var cityCounts = new Dictionary<string, (string City, string? Country, int Count)>(StringComparer.OrdinalIgnoreCase);
+        var yearCounts = new Dictionary<int, int>();
+        var sectorMap = new Dictionary<Guid, (string Name, string Slug, string? IconUrl, int Count)>();
 
-        foreach (var e in exhibitions)
+        foreach (var e in events)
         {
-            years.Add(e.StartDate.Year);
+            yearCounts[e.StartDate.Year] = yearCounts.GetValueOrDefault(e.StartDate.Year) + 1;
 
             if (e.Venue?.Translations != null && e.Venue.Translations.Any())
             {
@@ -75,7 +78,7 @@ public class ExhibitionService : IExhibitionService
 
                 if (!string.IsNullOrWhiteSpace(country))
                 {
-                    countries.Add(country);
+                    countryCounts[country] = countryCounts.GetValueOrDefault(country) + 1;
                     if (!citiesByCountry.TryGetValue(country, out var citySet))
                     {
                         citySet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -85,6 +88,10 @@ public class ExhibitionService : IExhibitionService
                     if (!string.IsNullOrWhiteSpace(city))
                     {
                         citySet.Add(city);
+                        var cityKey = $"{country}||{city}";
+                        cityCounts[cityKey] = cityCounts.TryGetValue(cityKey, out var existingCity)
+                            ? (existingCity.City, existingCity.Country, existingCity.Count + 1)
+                            : (city, country, 1);
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(city))
@@ -96,26 +103,64 @@ public class ExhibitionService : IExhibitionService
                     }
 
                     citySet.Add(city);
+                    var cityKey = $"||{city}";
+                    cityCounts[cityKey] = cityCounts.TryGetValue(cityKey, out var existingCity)
+                        ? (existingCity.City, existingCity.Country, existingCity.Count + 1)
+                        : (city, null, 1);
                 }
+            }
+
+            foreach (var es in e.ExhibitionSectors)
+            {
+                if (es.Sector?.Translations == null || !es.Sector.Translations.Any()) continue;
+                var sTrans = LocaleHelper.ResolveSectorTranslation(es.Sector.Translations, locale).Translation;
+                sectorMap[es.SectorId] = sectorMap.TryGetValue(es.SectorId, out var existingSector)
+                    ? (existingSector.Name, existingSector.Slug, existingSector.IconUrl, existingSector.Count + 1)
+                    : (sTrans.Name, sTrans.Slug, es.Sector.IconUrl, 1);
             }
         }
 
         return new PublicExhibitionFiltersDto
         {
-            Countries = countries.OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
+            Countries = countryCounts.Where(kv => kv.Value > 0).Select(kv => kv.Key).OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList(),
             CitiesByCountry = citiesByCountry.ToDictionary(
                 kv => kv.Key,
                 kv => kv.Value.OrderBy(c => c, StringComparer.OrdinalIgnoreCase).ToList()),
-            Years = years.OrderByDescending(y => y).ToList()
+            Years = yearCounts.Where(kv => kv.Value > 0).Select(kv => kv.Key).OrderByDescending(y => y).ToList(),
+            Sectors = sectorMap
+                .Where(kv => kv.Value.Count > 0)
+                .Select(kv => new FilterSectorOptionDto
+                {
+                    Id = kv.Key,
+                    Name = kv.Value.Name,
+                    Slug = kv.Value.Slug,
+                    IconUrl = kv.Value.IconUrl,
+                    Count = kv.Value.Count
+                })
+                .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            Cities = cityCounts.Values
+                .Where(c => c.Count > 0)
+                .Select(c => new FilterCityOptionDto
+                {
+                    City = c.City,
+                    Country = c.Country,
+                    Count = c.Count
+                })
+                .OrderBy(c => c.City, StringComparer.OrdinalIgnoreCase)
+                .ToList(),
+            CountryCounts = countryCounts.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase),
+            YearCounts = yearCounts.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value)
         };
     }
 
     public async Task<ExhibitionDetailDto?> GetPublicExhibitionBySlugAsync(
         string slug, 
         string locale, 
+        ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
-        var exhibition = await _repository.GetPublicBySlugAsync(slug, cancellationToken);
+        var exhibition = await _repository.GetPublicBySlugAsync(slug, type, cancellationToken);
         if (exhibition == null) return null;
 
         var registrationWhatsApp = await _siteSettingsService.GetEffectiveWhatsAppNumberAsync(
@@ -127,9 +172,10 @@ public class ExhibitionService : IExhibitionService
 
     public async Task<ExhibitionDetailDto?> GetFeaturedExhibitionAsync(
         string locale, 
+        ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
-        var exhibition = await _repository.GetFeaturedAsync(cancellationToken);
+        var exhibition = await _repository.GetFeaturedAsync(type, cancellationToken);
         if (exhibition == null) return null;
 
         var registrationWhatsApp = await _siteSettingsService.GetEffectiveWhatsAppNumberAsync(
@@ -142,6 +188,7 @@ public class ExhibitionService : IExhibitionService
     public async Task<List<ExhibitionListDto>> GetUpcomingExhibitionsAsync(
         int count, 
         string locale, 
+        ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
         var safeCount = count switch
@@ -151,7 +198,7 @@ public class ExhibitionService : IExhibitionService
             _ => count
         };
 
-        var exhibitions = await _repository.GetUpcomingAsync(safeCount, cancellationToken);
+        var exhibitions = await _repository.GetUpcomingAsync(safeCount, type, cancellationToken);
         return exhibitions.Select(e => MapToListDto(e, locale)).ToList();
     }
 
@@ -175,6 +222,7 @@ public class ExhibitionService : IExhibitionService
             return new AdminExhibitionListDto
             {
                 Id = e.Id,
+                Type = e.Type,
                 DefaultName = defaultTrans?.Name ?? "Unnamed",
                 StartDate = e.StartDate,
                 EndDate = e.EndDate,
@@ -203,6 +251,7 @@ public class ExhibitionService : IExhibitionService
         return new AdminExhibitionDetailDto
         {
             Id = exhibition.Id,
+            Type = exhibition.Type,
             StartDate = exhibition.StartDate,
             EndDate = exhibition.EndDate,
             TimeZoneId = exhibition.TimeZoneId,
@@ -270,8 +319,10 @@ public class ExhibitionService : IExhibitionService
         // Validate visitor service IDs exist and are active
         var validVisitorServiceIds = await ValidateVisitorServiceIdsAsync(request.VisitorServiceIds, null, cancellationToken);
 
+        var eventType = Enum.IsDefined(request.Type) ? request.Type : ExhibitionType.Exhibition;
         var exhibition = new Exhibition
         {
+            Type = eventType,
             StartDate = request.StartDate,
             EndDate = request.EndDate,
             TimeZoneId = request.TimeZoneId,
@@ -311,6 +362,15 @@ public class ExhibitionService : IExhibitionService
         await _repository.AddAsync(exhibition, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
 
+        await _auditService.LogAsync(
+            SecurityEventType.ExhibitionCreated,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"[{exhibition.Type}] Created '{exhibition.Id}' (Featured={exhibition.IsFeatured})",
+            cancellationToken);
+
         if (!string.IsNullOrWhiteSpace(exhibition.RegistrationWhatsAppNumber))
         {
             await _auditService.LogAsync(
@@ -319,14 +379,14 @@ public class ExhibitionService : IExhibitionService
                 adminEmail,
                 ipAddress,
                 userAgent,
-                $"Created exhibition '{exhibition.Id}' with RegistrationWhatsAppNumber: 'null' -> '{exhibition.RegistrationWhatsAppNumber}'",
+                $"[{exhibition.Type}] Created '{exhibition.Id}' with RegistrationWhatsAppNumber: 'null' -> '{exhibition.RegistrationWhatsAppNumber}'",
                 cancellationToken);
         }
 
         return exhibition.Id;
     }
 
-    public async Task UpdateExhibitionAsync(
+    public async Task<ExhibitionType> UpdateExhibitionAsync(
         Guid id, 
         UpdateExhibitionRequest request,
         Guid? adminUserId = null,
@@ -351,6 +411,13 @@ public class ExhibitionService : IExhibitionService
         if (exhibition == null)
         {
             throw new NotFoundException(nameof(Exhibition), id);
+        }
+
+        if (request.Type.HasValue && (!Enum.IsDefined(request.Type.Value) || request.Type.Value != exhibition.Type))
+        {
+            throw new BusinessRuleException(
+                "لا يمكن تغيير نوع الفعالية (معرض / مؤتمر) بعد الإنشاء.",
+                "EventTypeImmutable");
         }
 
         // Validate slug uniqueness against other exhibitions
@@ -452,6 +519,15 @@ public class ExhibitionService : IExhibitionService
         _repository.Update(exhibition);
         await _repository.SaveChangesAsync(cancellationToken);
 
+        await _auditService.LogAsync(
+            SecurityEventType.ExhibitionUpdated,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"[{exhibition.Type}] Updated '{exhibition.Id}' (Status={exhibition.Status}, Featured={exhibition.IsFeatured})",
+            cancellationToken);
+
         if (!string.Equals(previousRegistrationWhatsApp, exhibition.RegistrationWhatsAppNumber, StringComparison.Ordinal))
         {
             await _auditService.LogAsync(
@@ -460,12 +536,20 @@ public class ExhibitionService : IExhibitionService
                 adminEmail,
                 ipAddress,
                 userAgent,
-                $"Updated exhibition '{exhibition.Id}' RegistrationWhatsAppNumber: '{previousRegistrationWhatsApp ?? "null"}' -> '{exhibition.RegistrationWhatsAppNumber ?? "null"}'",
+                $"[{exhibition.Type}] Updated '{exhibition.Id}' RegistrationWhatsAppNumber: '{previousRegistrationWhatsApp ?? "null"}' -> '{exhibition.RegistrationWhatsAppNumber ?? "null"}'",
                 cancellationToken);
         }
+
+        return exhibition.Type;
     }
 
-    public async Task DeleteExhibitionAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ExhibitionType> DeleteExhibitionAsync(
+        Guid id,
+        Guid? adminUserId = null,
+        string? adminEmail = null,
+        string ipAddress = "system",
+        string userAgent = "system",
+        CancellationToken cancellationToken = default)
     {
         var exhibition = await _repository.GetByIdWithDetailsAsync(id, cancellationToken);
         if (exhibition == null)
@@ -473,11 +557,29 @@ public class ExhibitionService : IExhibitionService
             throw new NotFoundException(nameof(Exhibition), id);
         }
 
+        var eventType = exhibition.Type;
         _repository.Delete(exhibition);
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _auditService.LogAsync(
+            SecurityEventType.ExhibitionDeleted,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"[{eventType}] Deleted '{id}'",
+            cancellationToken);
+
+        return eventType;
     }
 
-    public async Task PublishExhibitionAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ExhibitionType> PublishExhibitionAsync(
+        Guid id,
+        Guid? adminUserId = null,
+        string? adminEmail = null,
+        string ipAddress = "system",
+        string userAgent = "system",
+        CancellationToken cancellationToken = default)
     {
         var exhibition = await _repository.GetByIdWithDetailsAsync(id, cancellationToken);
         if (exhibition == null)
@@ -497,9 +599,26 @@ public class ExhibitionService : IExhibitionService
         exhibition.Status = ExhibitionStatus.Published;
         _repository.Update(exhibition);
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _auditService.LogAsync(
+            SecurityEventType.ExhibitionPublished,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"[{exhibition.Type}] Published '{exhibition.Id}'",
+            cancellationToken);
+
+        return exhibition.Type;
     }
 
-    public async Task ArchiveExhibitionAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<ExhibitionType> ArchiveExhibitionAsync(
+        Guid id,
+        Guid? adminUserId = null,
+        string? adminEmail = null,
+        string ipAddress = "system",
+        string userAgent = "system",
+        CancellationToken cancellationToken = default)
     {
         var exhibition = await _repository.GetByIdWithDetailsAsync(id, cancellationToken);
         if (exhibition == null)
@@ -510,6 +629,17 @@ public class ExhibitionService : IExhibitionService
         exhibition.Status = ExhibitionStatus.Archived;
         _repository.Update(exhibition);
         await _repository.SaveChangesAsync(cancellationToken);
+
+        await _auditService.LogAsync(
+            SecurityEventType.ExhibitionArchived,
+            adminUserId,
+            adminEmail,
+            ipAddress,
+            userAgent,
+            $"[{exhibition.Type}] Archived '{exhibition.Id}'",
+            cancellationToken);
+
+        return exhibition.Type;
     }
 
     private static ExhibitionListDto MapToListDto(Exhibition e, string requestedLocale)
@@ -536,6 +666,7 @@ public class ExhibitionService : IExhibitionService
         return new ExhibitionListDto
         {
             Id = e.Id,
+            Type = e.Type,
             Name = trans.Name,
             Slug = trans.Slug,
             ShortDescription = trans.ShortDescription,
@@ -607,6 +738,7 @@ public class ExhibitionService : IExhibitionService
         return new ExhibitionDetailDto
         {
             Id = e.Id,
+            Type = e.Type,
             Name = trans.Name,
             Slug = trans.Slug,
             ShortDescription = trans.ShortDescription,

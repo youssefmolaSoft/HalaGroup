@@ -3,6 +3,7 @@ using Booths.Application.VisitorServices.Dtos;
 using Booths.Application.VisitorServices.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -13,10 +14,12 @@ namespace Booths.Api.Controllers.Admin;
 public class AdminVisitorServicesController : ControllerBase
 {
     private readonly IVisitorServiceService _visitorServiceService;
+    private readonly IOutputCacheStore _outputCache;
 
-    public AdminVisitorServicesController(IVisitorServiceService visitorServiceService)
+    public AdminVisitorServicesController(IVisitorServiceService visitorServiceService, IOutputCacheStore outputCache)
     {
         _visitorServiceService = visitorServiceService;
+        _outputCache = outputCache;
     }
 
     [HttpGet]
@@ -48,6 +51,7 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateVisitorServiceRequest request, CancellationToken cancellationToken)
     {
         var created = await _visitorServiceService.CreateAsync(request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -58,6 +62,7 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateVisitorServiceRequest request, CancellationToken cancellationToken)
     {
         var updated = await _visitorServiceService.UpdateAsync(id, request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return Ok(updated);
     }
 
@@ -68,6 +73,7 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
     {
         var activated = await _visitorServiceService.ActivateAsync(id, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return Ok(activated);
     }
 
@@ -77,6 +83,7 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         var deactivated = await _visitorServiceService.DeactivateAsync(id, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return Ok(deactivated);
     }
 
@@ -86,6 +93,7 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Reorder([FromBody] ReorderVisitorServicesRequest request, CancellationToken cancellationToken)
     {
         await _visitorServiceService.ReorderAsync(request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return NoContent();
     }
 
@@ -96,7 +104,14 @@ public class AdminVisitorServicesController : ControllerBase
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _visitorServiceService.DeleteAsync(id, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return NoContent();
+    }
+
+    private async Task EvictSharedCachesAsync(CancellationToken cancellationToken)
+    {
+        await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
+        await _outputCache.EvictByTagAsync("conferences", cancellationToken);
     }
 
     private string? GetCurrentLocale(string? queryLang)

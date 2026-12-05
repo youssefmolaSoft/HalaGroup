@@ -2,7 +2,9 @@ using System.Globalization;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Public;
 using Booths.Application.Exhibitions.Interfaces;
+using Booths.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Public;
 
@@ -19,9 +21,10 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a paged list of published exhibitions with optional filtering by sector, city, date, and status.
+    /// Gets a paged list of published events (exhibitions or conferences) with filtering and sorting.
     /// </summary>
     [HttpGet]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(PagedResult<ExhibitionListDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<ExhibitionListDto>>> GetExhibitions(
         [FromQuery] ExhibitionFilterParams filters, 
@@ -33,27 +36,39 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all distinct filter options (countries, cities by country, and years) across all published exhibitions.
+    /// Gets all distinct non-zero filter options (sectors, countries, cities, and years) for published items of the given type.
     /// </summary>
     [HttpGet("filters")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(PublicExhibitionFiltersDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<PublicExhibitionFiltersDto>> GetFilters(CancellationToken cancellationToken)
+    public async Task<ActionResult<PublicExhibitionFiltersDto>> GetFilters(
+        [FromQuery] ExhibitionType? type = null,
+        CancellationToken cancellationToken = default)
     {
         var locale = GetCurrentLocale();
-        var result = await _exhibitionService.GetPublicFiltersAsync(locale, cancellationToken);
+        var result = await _exhibitionService.GetPublicFiltersAsync(
+            locale,
+            type ?? ExhibitionType.Exhibition,
+            cancellationToken);
         return Ok(result);
     }
 
     /// <summary>
-    /// Gets the featured exhibition for the hero section.
+    /// Gets the featured event for the given type (default Exhibition).
     /// </summary>
     [HttpGet("featured")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult<ExhibitionDetailDto>> GetFeatured(CancellationToken cancellationToken)
+    public async Task<ActionResult<ExhibitionDetailDto>> GetFeatured(
+        [FromQuery] ExhibitionType? type = null,
+        CancellationToken cancellationToken = default)
     {
         var locale = GetCurrentLocale();
-        var result = await _exhibitionService.GetFeaturedExhibitionAsync(locale, cancellationToken);
+        var result = await _exhibitionService.GetFeaturedExhibitionAsync(
+            locale,
+            type ?? ExhibitionType.Exhibition,
+            cancellationToken);
         if (result == null)
         {
             return NoContent();
@@ -63,37 +78,50 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets upcoming and ongoing exhibitions for the home page section (soonest first).
+    /// Gets upcoming and ongoing events for the given type (soonest first).
     /// </summary>
     [HttpGet("upcoming")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(List<ExhibitionListDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<ExhibitionListDto>>> GetUpcoming(
-        [FromQuery] int limit = 6, 
+        [FromQuery] int limit = 6,
+        [FromQuery] ExhibitionType? type = null,
         CancellationToken cancellationToken = default)
     {
         var locale = GetCurrentLocale();
-        var result = await _exhibitionService.GetUpcomingExhibitionsAsync(limit, locale, cancellationToken);
+        var result = await _exhibitionService.GetUpcomingExhibitionsAsync(
+            limit,
+            locale,
+            type ?? ExhibitionType.Exhibition,
+            cancellationToken);
         return Ok(result);
     }
 
     /// <summary>
-    /// Gets an exhibition by slug in the requested locale (with fallback).
+    /// Gets an exhibition or conference by slug in the requested locale and type (default Exhibition).
     /// </summary>
     [HttpGet("{slug}")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ExhibitionDetailDto>> GetBySlug(
-        [FromRoute] string slug, 
-        CancellationToken cancellationToken)
+        [FromRoute] string slug,
+        [FromQuery] ExhibitionType? type = null,
+        CancellationToken cancellationToken = default)
     {
         var locale = GetCurrentLocale();
-        var result = await _exhibitionService.GetPublicExhibitionBySlugAsync(slug, locale, cancellationToken);
+        var resolvedType = type ?? ExhibitionType.Exhibition;
+        var result = await _exhibitionService.GetPublicExhibitionBySlugAsync(
+            slug,
+            locale,
+            resolvedType,
+            cancellationToken);
         if (result == null)
         {
             return NotFound(new ProblemDetails
             {
-                Title = "Exhibition Not Found",
-                Detail = $"No published exhibition found matching slug '{slug}'.",
+                Title = "Not Found",
+                Detail = $"No published {resolvedType} found matching slug '{slug}'.",
                 Status = StatusCodes.Status404NotFound,
                 Instance = HttpContext.Request.Path
             });

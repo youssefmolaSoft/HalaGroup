@@ -265,7 +265,7 @@ public class VisitorServiceService : IVisitorServiceService
         if (await _repository.IsLinkedToAnyExhibitionAsync(id, cancellationToken))
         {
             throw new BusinessRuleException(
-                "Cannot delete visitor service because it is linked to one or more exhibitions. Deactivate it instead.",
+                "Cannot delete visitor service because it is linked to one or more exhibitions or conferences. Deactivate it instead.",
                 "VisitorServiceLinkedToExhibitions");
         }
 

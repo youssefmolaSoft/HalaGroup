@@ -15,6 +15,7 @@ public class ExhibitionFilterParams
         set => _pageSize = value > MaxPageSize ? MaxPageSize : (value < 1 ? 1 : value);
     }
 
+    public ExhibitionType? Type { get; set; }
     public Guid? SectorId { get; set; }
     public string? SectorSlug { get; set; }
     public string? Country { get; set; }
@@ -25,6 +26,7 @@ public class ExhibitionFilterParams
     public TemporalStatus? TemporalStatus { get; set; }
     public bool? IsFeatured { get; set; }
     public string? Search { get; set; }
+    public string? SortDirection { get; set; } // "asc" (default) | "desc"
 }
 
 public class AdminExhibitionFilterParams
@@ -40,7 +42,9 @@ public class AdminExhibitionFilterParams
         set => _pageSize = value > MaxPageSize ? MaxPageSize : (value < 1 ? 1 : value);
     }
 
+    public ExhibitionType? Type { get; set; }
     public ExhibitionStatus? Status { get; set; }
+    public Guid? SectorId { get; set; }
     public string? Search { get; set; }
     public string? Country { get; set; }
     public string? City { get; set; }

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Booths.Domain.Entities;
+using Booths.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -13,6 +14,11 @@ public class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibition>
         builder.ToTable("Exhibitions");
 
         builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.Type)
+            .HasConversion<int>()
+            .HasDefaultValue(ExhibitionType.Exhibition)
+            .IsRequired();
 
         builder.Property(e => e.TimeZoneId)
             .IsRequired()
@@ -61,8 +67,8 @@ public class ExhibitionConfiguration : IEntityTypeConfiguration<Exhibition>
             .HasForeignKey(e => e.VenueId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasIndex(e => e.Status);
-        builder.HasIndex(e => e.IsFeatured);
+        builder.HasIndex(e => new { e.Type, e.Status, e.StartDate });
+        builder.HasIndex(e => new { e.Type, e.IsFeatured, e.Status, e.EndDate });
         builder.HasIndex(e => new { e.StartDate, e.EndDate });
     }
 }

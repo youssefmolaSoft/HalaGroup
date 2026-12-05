@@ -1,5 +1,6 @@
 using Booths.Application.Sectors.Interfaces;
 using Booths.Domain.Entities;
+using Booths.Domain.Enums;
 using Booths.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,6 +28,23 @@ public class SectorRepository : ISectorRepository
         return await _context.Sectors
             .Include(s => s.Translations)
             .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> IsLinkedToAnyEventAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _context.ExhibitionSectors
+            .AsNoTracking()
+            .AnyAsync(es => es.SectorId == id, cancellationToken);
+    }
+
+    public async Task<Dictionary<Guid, int>> GetPublishedEventCountsAsync(ExhibitionType type, CancellationToken cancellationToken = default)
+    {
+        return await _context.ExhibitionSectors
+            .AsNoTracking()
+            .Where(es => es.Exhibition.Status == ExhibitionStatus.Published && es.Exhibition.Type == type)
+            .GroupBy(es => es.SectorId)
+            .Select(g => new { SectorId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SectorId, x => x.Count, cancellationToken);
     }
 
     public async Task AddAsync(Sector sector, CancellationToken cancellationToken = default)

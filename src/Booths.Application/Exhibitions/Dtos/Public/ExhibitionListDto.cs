@@ -5,6 +5,7 @@ namespace Booths.Application.Exhibitions.Dtos.Public;
 public class ExhibitionListDto
 {
     public Guid Id { get; set; }
+    public ExhibitionType Type { get; set; } = ExhibitionType.Exhibition;
     public string Name { get; set; } = null!;
     public string Slug { get; set; } = null!;
     public string? ShortDescription { get; set; }

@@ -5,17 +5,27 @@ import { Link, useRouter, usePathname } from "@/i18n/routing";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicExhibitionListItem, Sector } from "@/types/entities";
-import { PagedResult } from "@/types/adminExhibitions";
-import { getPublicExhibitions, PublicExhibitionFilterParams } from "@/lib/api/exhibitions";
+import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
+import {
+  FilterCityOption,
+  FilterSectorOption,
+  getPublicExhibitions,
+  PublicExhibitionFilterParams,
+} from "@/lib/api/exhibitions";
 import { resolveMediaUrl } from "@/lib/api/config";
 import { CustomDropdown, DropdownOption } from "@/components/common/CustomDropdown";
 
 interface PublicExhibitionsClientProps {
+  eventType?: ExhibitionType;
   initialData: PagedResult<PublicExhibitionListItem>;
   sectors: Sector[];
   availableCountries: string[];
   availableCitiesByCountry: Record<string, string[]>;
   availableYears: number[];
+  sectorOptionsWithCounts?: FilterSectorOption[];
+  cityOptionsWithCounts?: FilterCityOption[];
+  countryCounts?: Record<string, number>;
+  yearCounts?: Record<number, number>;
   initialFilters: {
     search?: string;
     sectorSlug?: string;
@@ -24,6 +34,7 @@ interface PublicExhibitionsClientProps {
     year?: number;
     temporalStatus?: number;
     isFeatured?: boolean;
+    sortDirection?: "asc" | "desc";
     pageNumber?: number;
   };
   locale: string;
@@ -33,11 +44,15 @@ const LABELS = {
   ar: {
     home: "الرئيسية",
     exhibitions: "المعارض",
+    conferences: "المؤتمرات",
     titlePrefix: "كل",
     titleHighlight: "المعارض",
+    conferencesHighlight: "المؤتمرات",
     subtitle: "اكتشف المعارض العالمية وصفّي حسب القطاع أو الدولة أو الحالة.",
+    conferencesSubtitle: "اكتشف المؤتمرات والمنتديات الدولية وصفّي حسب القطاع أو الدولة أو الحالة.",
     searchLabel: "بحث",
     searchPlaceholder: "اسم المعرض أو الجهة المنظمة...",
+    conferencesSearchPlaceholder: "اسم المؤتمر أو الجهة المنظمة...",
     sectorLabel: "القطاع",
     allSectors: "كل القطاعات",
     countryLabel: "الدولة",
@@ -46,6 +61,9 @@ const LABELS = {
     allCities: "كل المدن",
     yearLabel: "السنة",
     allYears: "الكل",
+    sortLabel: "الترتيب",
+    sortAsc: "الأقرب أولاً",
+    sortDesc: "الأحدث أولاً",
     allStatus: "الكل",
     upcoming: "قادم قريباً",
     ongoing: "جاري الآن",
@@ -55,13 +73,16 @@ const LABELS = {
     applyFilter: "تطبيق الفلتر",
     clearAll: "مسح الكل",
     countLabel: (n: number) => (n === 1 ? "معرض واحد" : n === 2 ? "معرضان" : `${n} معارض`),
+    conferencesCountLabel: (n: number) => (n === 1 ? "مؤتمر واحد" : n === 2 ? "مؤتمران" : `${n} مؤتمرات`),
     pageOf: (p: number, t: number) => `صفحة ${p} من ${t}`,
     edition: (n?: number, y?: number) => (n && y ? `النسخة ${n} · ${y}` : y ? `${y}` : ""),
     noCover: "لا توجد صورة غلاف",
     noDescription: "لا يوجد وصف مختصر.",
     details: "التفاصيل",
     emptyTitle: "لا توجد معارض مطابقة للبحث",
+    conferencesEmptyTitle: "لا توجد مؤتمرات مطابقة للبحث",
     emptyDesc: "جرّب تغيير الفلاتر أو مسحها لعرض جميع المعارض المتاحة.",
+    conferencesEmptyDesc: "جرّب تغيير الفلاتر أو مسحها لعرض جميع المؤتمرات المتاحة.",
     chipCountry: "الدولة",
     chipCity: "المدينة",
     chipSector: "القطاع",
@@ -69,15 +90,20 @@ const LABELS = {
     chipSearch: "بحث",
     chipFeatured: "المميزة فقط",
     errorLoad: "تعذر تحميل المعارض حالياً. يرجى المحاولة لاحقاً.",
+    conferencesErrorLoad: "تعذر تحميل المؤتمرات حالياً. يرجى المحاولة لاحقاً.",
   },
   en: {
     home: "Home",
     exhibitions: "Exhibitions",
+    conferences: "Conferences",
     titlePrefix: "All",
     titleHighlight: "Exhibitions",
+    conferencesHighlight: "Conferences",
     subtitle: "Discover global exhibitions and filter by sector, country, or status.",
+    conferencesSubtitle: "Discover international conferences and filter by sector, country, or status.",
     searchLabel: "Search",
     searchPlaceholder: "Exhibition name or organizer...",
+    conferencesSearchPlaceholder: "Conference name or organizer...",
     sectorLabel: "Sector",
     allSectors: "All Sectors",
     countryLabel: "Country",
@@ -86,6 +112,9 @@ const LABELS = {
     allCities: "All Cities",
     yearLabel: "Year",
     allYears: "All",
+    sortLabel: "Sort",
+    sortAsc: "Earliest First",
+    sortDesc: "Latest First",
     allStatus: "All",
     upcoming: "Upcoming",
     ongoing: "Ongoing",
@@ -95,13 +124,16 @@ const LABELS = {
     applyFilter: "Apply Filters",
     clearAll: "Clear All",
     countLabel: (n: number) => (n === 1 ? "1 Exhibition" : `${n} Exhibitions`),
+    conferencesCountLabel: (n: number) => (n === 1 ? "1 Conference" : `${n} Conferences`),
     pageOf: (p: number, t: number) => `Page ${p} of ${t}`,
     edition: (n?: number, y?: number) => (n && y ? `Edition ${n} · ${y}` : y ? `${y}` : ""),
     noCover: "No cover image",
     noDescription: "No short description available.",
     details: "Details",
     emptyTitle: "No matching exhibitions found",
+    conferencesEmptyTitle: "No matching conferences found",
     emptyDesc: "Try adjusting or clearing your filters to view all available exhibitions.",
+    conferencesEmptyDesc: "Try adjusting or clearing your filters to view all available conferences.",
     chipCountry: "Country",
     chipCity: "City",
     chipSector: "Sector",
@@ -109,15 +141,20 @@ const LABELS = {
     chipSearch: "Search",
     chipFeatured: "Featured Only",
     errorLoad: "Unable to load exhibitions right now. Please try again later.",
+    conferencesErrorLoad: "Unable to load conferences right now. Please try again later.",
   },
   tr: {
     home: "Anasayfa",
     exhibitions: "Fuarlar",
+    conferences: "Konferanslar",
     titlePrefix: "Tüm",
     titleHighlight: "Fuarlar",
+    conferencesHighlight: "Konferanslar",
     subtitle: "Uluslararası fuarları keşfedin; sektör, ülke veya duruma göre filtreleyin.",
+    conferencesSubtitle: "Uluslararası konferansları keşfedin; sektör, ülke veya duruma göre filtreleyin.",
     searchLabel: "Arama",
     searchPlaceholder: "Fuar adı veya organizatör...",
+    conferencesSearchPlaceholder: "Konferans adı veya organizatör...",
     sectorLabel: "Sektör",
     allSectors: "Tüm Sektörler",
     countryLabel: "Ülke",
@@ -126,6 +163,9 @@ const LABELS = {
     allCities: "Tüm Şehirler",
     yearLabel: "Yıl",
     allYears: "Tümü",
+    sortLabel: "Sıralama",
+    sortAsc: "En Yakın Tarih",
+    sortDesc: "En Son Tarih",
     allStatus: "Tümü",
     upcoming: "Yakında",
     ongoing: "Devam Ediyor",
@@ -135,13 +175,16 @@ const LABELS = {
     applyFilter: "Filtrele",
     clearAll: "Tümünü Temizle",
     countLabel: (n: number) => `${n} Fuar`,
+    conferencesCountLabel: (n: number) => `${n} Konferans`,
     pageOf: (p: number, t: number) => `Sayfa ${p} / ${t}`,
     edition: (n?: number, y?: number) => (n && y ? `${n}. Edisyon · ${y}` : y ? `${y}` : ""),
     noCover: "Kapak görseli yok",
     noDescription: "Kısa açıklama bulunmuyor.",
     details: "Detaylar",
     emptyTitle: "Eşleşen fuar bulunamadı",
+    conferencesEmptyTitle: "Eşleşen konferans bulunamadı",
     emptyDesc: "Tüm fuarları görmek için filtreleri değiştirmeyi veya temizlemeyi deneyin.",
+    conferencesEmptyDesc: "Tüm konferansları görmek için filtreleri değiştirmeyi veya temizlemeyi deneyin.",
     chipCountry: "Ülke",
     chipCity: "Şehir",
     chipSector: "Sektör",
@@ -149,6 +192,7 @@ const LABELS = {
     chipSearch: "Arama",
     chipFeatured: "Öne Çıkanlar",
     errorLoad: "Fuarlar şu anda yüklenemiyor. Lütfen daha sonra tekrar deneyin.",
+    conferencesErrorLoad: "Konferanslar şu anda yüklenemiyor. Lütfen daha sonra tekrar deneyin.",
   },
 };
 
@@ -177,11 +221,16 @@ function formatDateRange(startStr?: string, endStr?: string, locale: string = "a
 }
 
 export function PublicExhibitionsClient({
+  eventType = ExhibitionType.Exhibition,
   initialData,
   sectors,
   availableCountries,
   availableCitiesByCountry,
   availableYears,
+  sectorOptionsWithCounts,
+  cityOptionsWithCounts,
+  countryCounts,
+  yearCounts,
   initialFilters,
   locale: propLocale,
 }: PublicExhibitionsClientProps) {
@@ -226,28 +275,72 @@ export function PublicExhibitionsClient({
     [sectors, t.allSectors]
   );
 
+  const isConference = eventType === ExhibitionType.Conference;
+  const basePath = isConference ? "/conferences" : "/exhibitions";
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(
+    initialFilters.sortDirection || "asc"
+  );
+
+  const effectiveSectorDropdownOptions: DropdownOption[] = useMemo(() => {
+    if (sectorOptionsWithCounts && sectorOptionsWithCounts.length > 0) {
+      return [
+        { value: "", label: t.allSectors },
+        ...sectorOptionsWithCounts.map((s) => ({
+          value: s.slug,
+          label: `${s.name} (${s.count})`,
+        })),
+      ];
+    }
+    return sectorDropdownOptions;
+  }, [sectorOptionsWithCounts, sectorDropdownOptions, t.allSectors]);
+
+  const sortDropdownOptions: DropdownOption[] = useMemo(
+    () => [
+      { value: "asc", label: t.sortAsc },
+      { value: "desc", label: t.sortDesc },
+    ],
+    [t.sortAsc, t.sortDesc]
+  );
+
+  const cityCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    (cityOptionsWithCounts || []).forEach((c) => {
+      map.set(c.city.toLowerCase(), c.count);
+    });
+    return map;
+  }, [cityOptionsWithCounts]);
+
   const countryDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allCountries },
-      ...availableCountries.map((c) => ({ value: c, label: c })),
+      ...availableCountries.map((c) => {
+        const cnt = countryCounts?.[c];
+        return { value: c, label: cnt ? `${c} (${cnt})` : c };
+      }),
     ],
-    [availableCountries, t.allCountries]
+    [availableCountries, countryCounts, t.allCountries]
   );
 
   const cityDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allCities },
-      ...cityOptions.map((c) => ({ value: c, label: c })),
+      ...cityOptions.map((c) => {
+        const cnt = cityCountMap.get(c.toLowerCase());
+        return { value: c, label: cnt ? `${c} (${cnt})` : c };
+      }),
     ],
-    [cityOptions, t.allCities]
+    [cityOptions, cityCountMap, t.allCities]
   );
 
   const yearDropdownOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t.allYears },
-      ...availableYears.map((y) => ({ value: String(y), label: String(y) })),
+      ...availableYears.map((y) => {
+        const cnt = yearCounts?.[y];
+        return { value: String(y), label: cnt ? `${y} (${cnt})` : String(y) };
+      }),
     ],
-    [availableYears, t.allYears]
+    [availableYears, yearCounts, t.allYears]
   );
 
   const syncUrlAndFetch = useCallback(
@@ -259,11 +352,13 @@ export function PublicExhibitionsClient({
       year?: string;
       temporalStatus?: number;
       isFeatured?: boolean;
+      sortDirection?: "asc" | "desc";
       pageNumber?: number;
     }) => {
       setLoading(true);
       setErrorMsg(null);
 
+      const activeSort = next.sortDirection ?? sortDirection;
       const query = new URLSearchParams();
       if (next.search?.trim()) query.set("search", next.search.trim());
       if (next.sectorSlug) query.set("sector", next.sectorSlug);
@@ -272,12 +367,14 @@ export function PublicExhibitionsClient({
       if (next.year) query.set("year", next.year);
       if (next.temporalStatus !== undefined) query.set("temporalStatus", String(next.temporalStatus));
       if (next.isFeatured) query.set("isFeatured", "true");
+      if (activeSort === "desc") query.set("sort", "desc");
       if (next.pageNumber && next.pageNumber > 1) query.set("page", String(next.pageNumber));
 
       const qs = query.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
 
       const apiParams: PublicExhibitionFilterParams = {
+        type: eventType,
         pageNumber: next.pageNumber || 1,
         pageSize: 9,
         search: next.search?.trim() || undefined,
@@ -287,18 +384,19 @@ export function PublicExhibitionsClient({
         year: next.year ? Number(next.year) : undefined,
         temporalStatus: next.temporalStatus,
         isFeatured: next.isFeatured ? true : undefined,
+        sortDirection: activeSort,
       };
 
       try {
         const res = await getPublicExhibitions(apiParams, currentLocale);
         setData(res);
       } catch {
-        setErrorMsg(t.errorLoad);
+        setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad);
       } finally {
         setLoading(false);
       }
     },
-    [currentLocale, pathname, router, t.errorLoad]
+    [currentLocale, eventType, isConference, pathname, router, sortDirection, t.conferencesErrorLoad, t.errorLoad]
   );
 
   // Re-fetch when locale switches client-side
@@ -331,8 +429,9 @@ export function PublicExhibitionsClient({
     setYear("");
     setTemporalStatus(undefined);
     setIsFeatured(false);
+    setSortDirection("asc");
     setPageNumber(1);
-    syncUrlAndFetch({ pageNumber: 1 });
+    syncUrlAndFetch({ sortDirection: "asc", pageNumber: 1 });
   };
 
   const handleStatusClick = (nextStatus: number | undefined) => {
@@ -424,16 +523,22 @@ export function PublicExhibitionsClient({
               {t.home}
             </Link>
             <span>/</span>
-            <span className="font-semibold text-gray-800 dark:text-gray-200">{t.exhibitions}</span>
+            <span className="font-semibold text-gray-800 dark:text-gray-200">
+              {isConference ? t.conferences : t.exhibitions}
+            </span>
           </nav>
 
           {/* Heading */}
           <div className="mb-6">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
               {t.titlePrefix}{" "}
-              <span className="text-brand-600 dark:text-brand-500">{t.titleHighlight}</span>
+              <span className="text-brand-600 dark:text-brand-500">
+                {isConference ? t.conferencesHighlight : t.titleHighlight}
+              </span>
             </h1>
-            <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400">{t.subtitle}</p>
+            <p className="mt-1.5 text-sm text-gray-600 dark:text-gray-400">
+              {isConference ? t.conferencesSubtitle : t.subtitle}
+            </p>
           </div>
 
           {/* Filter Card */}
@@ -471,7 +576,7 @@ export function PublicExhibitionsClient({
                       type="text"
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
-                      placeholder={t.searchPlaceholder}
+                      placeholder={isConference ? t.conferencesSearchPlaceholder : t.searchPlaceholder}
                       className="w-full bg-transparent text-xs font-bold text-gray-800 dark:text-gray-100 placeholder:font-medium placeholder:text-gray-400 focus:outline-none leading-snug"
                     />
                   </div>
@@ -497,7 +602,7 @@ export function PublicExhibitionsClient({
                       pageNumber: 1,
                     });
                   }}
-                  options={sectorDropdownOptions}
+                  options={effectiveSectorDropdownOptions}
                   placeholder={t.allSectors}
                   dir={dir as "rtl" | "ltr"}
                 />
@@ -648,13 +753,39 @@ export function PublicExhibitionsClient({
                 </button>
               </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 px-5 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
-              >
-                {t.applyFilter}
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="w-44">
+                  <CustomDropdown
+                    label={t.sortLabel}
+                    value={sortDirection}
+                    onChange={(val) => {
+                      const nextSort = val === "desc" ? "desc" : "asc";
+                      setSortDirection(nextSort);
+                      setPageNumber(1);
+                      syncUrlAndFetch({
+                        search: searchInput,
+                        sectorSlug,
+                        country,
+                        city,
+                        year,
+                        temporalStatus,
+                        isFeatured,
+                        sortDirection: nextSort,
+                        pageNumber: 1,
+                      });
+                    }}
+                    options={sortDropdownOptions}
+                    dir={dir as "rtl" | "ltr"}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="inline-flex items-center justify-center rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
+                >
+                  {t.applyFilter}
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -666,7 +797,7 @@ export function PublicExhibitionsClient({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-gray-900 dark:text-white">
-              {t.countLabel(data.totalCount)}
+              {isConference ? t.conferencesCountLabel(data.totalCount) : t.countLabel(data.totalCount)}
             </span>
 
             {appliedSearch && (
@@ -812,8 +943,12 @@ export function PublicExhibitionsClient({
           </div>
         ) : data.items.length === 0 ? (
           <div className="rounded-2xl border border-gray-200 bg-white p-12 text-center shadow-sm dark:border-gray-800 dark:bg-[#141518]">
-            <p className="text-base font-bold text-gray-900 dark:text-white">{t.emptyTitle}</p>
-            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{t.emptyDesc}</p>
+            <p className="text-base font-bold text-gray-900 dark:text-white">
+              {isConference ? t.conferencesEmptyTitle : t.emptyTitle}
+            </p>
+            <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">
+              {isConference ? t.conferencesEmptyDesc : t.emptyDesc}
+            </p>
             {hasActiveFilters && (
               <button
                 type="button"
@@ -846,7 +981,7 @@ export function PublicExhibitionsClient({
                 >
                   {/* Cover Image */}
                   <Link
-                    href={`/exhibitions/${expo.slug}`}
+                    href={`${basePath}/${expo.slug}`}
                     className="relative h-48 w-full bg-gray-100 dark:bg-gray-800 overflow-hidden block"
                   >
                     {expo.coverImageUrl ? (
@@ -889,7 +1024,7 @@ export function PublicExhibitionsClient({
                         </p>
                       )}
 
-                      <Link href={`/exhibitions/${expo.slug}`} className="block">
+                      <Link href={`${basePath}/${expo.slug}`} className="block">
                         <h2 className="text-base sm:text-lg font-extrabold text-gray-900 group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
                           {expo.name}
                         </h2>
@@ -930,7 +1065,7 @@ export function PublicExhibitionsClient({
                       )}
 
                       <Link
-                        href={`/exhibitions/${expo.slug}`}
+                        href={`${basePath}/${expo.slug}`}
                         className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400 shrink-0"
                       >
                         <span>{t.details}</span>

@@ -116,6 +116,13 @@ public class VenueService : IVenueService
             throw new NotFoundException(nameof(Venue), id);
         }
 
+        if (await _repository.IsLinkedToAnyEventAsync(id, cancellationToken))
+        {
+            throw new BusinessRuleException(
+                "لا يمكن حذف المكان لأنه مرتبط بمعارض أو مؤتمرات.",
+                "VenueLinkedToEvents");
+        }
+
         _repository.Delete(venue);
         await _repository.SaveChangesAsync(cancellationToken);
     }

@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import React from "react";
+import { EventDetailPageServer } from "@/components/exhibitions/EventDetailPageServer";
+import { generateEventDetailMetadata } from "@/lib/seo/eventSeo";
+import { ExhibitionType } from "@/types/adminExhibitions";
+
+export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
+}): Promise<Metadata> {
+  const { slug, locale } = await params;
+  return generateEventDetailMetadata(slug, locale || "ar", ExhibitionType.Conference);
+}
+
+export default async function ConferenceDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string; locale: string }>;
+}) {
+  const { slug, locale } = await params;
+
+  return (
+    <EventDetailPageServer
+      slug={slug}
+      locale={locale || "ar"}
+      eventType={ExhibitionType.Conference}
+    />
+  );
+}

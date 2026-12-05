@@ -2,10 +2,13 @@ import { apiFetch } from "../config";
 import {
   AdminExhibitionDetail,
   AdminExhibitionListItem,
+  ExhibitionType,
   PagedResult,
 } from "@/types/adminExhibitions";
 
 export interface AdminExhibitionFilterParams {
+  type?: ExhibitionType;
+  sectorId?: string;
   pageNumber?: number;
   pageSize?: number;
   status?: number;
@@ -31,6 +34,8 @@ export async function getAdminExhibitions(
     "/api/v1/admin/exhibitions",
     {
       params: {
+        type: params.type,
+        sectorId: params.sectorId,
         pageNumber: params.pageNumber,
         pageSize: params.pageSize,
         status: params.status,

@@ -5,6 +5,7 @@ namespace Booths.Application.Exhibitions.Dtos.Admin;
 public class AdminExhibitionListDto
 {
     public Guid Id { get; set; }
+    public ExhibitionType Type { get; set; } = ExhibitionType.Exhibition;
     public string DefaultName { get; set; } = null!;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
@@ -22,6 +23,7 @@ public class AdminExhibitionListDto
 public class AdminExhibitionDetailDto
 {
     public Guid Id { get; set; }
+    public ExhibitionType Type { get; set; } = ExhibitionType.Exhibition;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public string TimeZoneId { get; set; } = null!;
@@ -64,6 +66,7 @@ public class AdminExhibitionTranslationDto
 
 public class CreateExhibitionRequest
 {
+    public ExhibitionType Type { get; set; } = ExhibitionType.Exhibition;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public string TimeZoneId { get; set; } = "Europe/Istanbul";
@@ -90,4 +93,7 @@ public class CreateExhibitionRequest
 
 public class UpdateExhibitionRequest : CreateExhibitionRequest
 {
+    // Nullable on update so omitting `type` preserves the existing event type,
+    // while explicitly passing a mismatched type still triggers EventTypeImmutable.
+    public new ExhibitionType? Type { get; set; }
 }

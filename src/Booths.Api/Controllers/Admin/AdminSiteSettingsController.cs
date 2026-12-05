@@ -77,6 +77,8 @@ public class AdminSiteSettingsController : ControllerBase
 
         await _outputCache.EvictByTagAsync("home-cta", cancellationToken);
         await _outputCache.EvictByTagAsync("home-sections", cancellationToken);
+        await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
+        await _outputCache.EvictByTagAsync("conferences", cancellationToken);
         Response.Headers.ETag = $"\"{updated.RowVersion}\"";
         return Ok(updated);
     }

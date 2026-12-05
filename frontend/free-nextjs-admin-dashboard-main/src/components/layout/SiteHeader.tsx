@@ -21,6 +21,7 @@ export const SiteHeader: React.FC<{
 
   const isHome = pathname === "/";
   const isExhibitions = pathname.startsWith("/exhibitions");
+  const isConferences = pathname.startsWith("/conferences");
   const isServices = pathname.startsWith("/services");
   const isAbout = pathname.startsWith("/about");
   const navServices = servicePages.filter((sp) => sp.showInNavigation);
@@ -149,20 +150,26 @@ export const SiteHeader: React.FC<{
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 text-[14px] font-medium text-gray-700 dark:text-gray-300">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-[13.5px] xl:text-[14px] font-medium text-gray-700 dark:text-gray-300">
             <Link
               href="/"
-              className={`hover:text-brand-500 transition-colors ${isHome ? "text-brand-500 font-bold" : ""}`}
+              className={`whitespace-nowrap hover:text-brand-500 transition-colors ${isHome ? "text-brand-500 font-bold" : ""}`}
             >
               {currentLocale === "ar" ? "الرئيسية" : currentLocale === "tr" ? "Anasayfa" : "Home"}
             </Link>
             <Link
               href="/exhibitions"
-              className={`hover:text-brand-500 transition-colors ${isExhibitions ? "text-brand-500 font-bold" : ""}`}
+              className={`whitespace-nowrap hover:text-brand-500 transition-colors ${isExhibitions ? "text-brand-500 font-bold" : ""}`}
             >
               {currentLocale === "ar" ? "المعارض" : currentLocale === "tr" ? "Fuarlar" : "Exhibitions"}
             </Link>
-            <Link href="/#sectors" className="hover:text-brand-500 transition-colors">
+            <Link
+              href="/conferences"
+              className={`whitespace-nowrap hover:text-brand-500 transition-colors ${isConferences ? "text-brand-500 font-bold" : ""}`}
+            >
+              {currentLocale === "ar" ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}
+            </Link>
+            <Link href="/#sectors" className="whitespace-nowrap hover:text-brand-500 transition-colors">
               {currentLocale === "ar" ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
             </Link>
             {navServices.length > 0 && (
@@ -176,7 +183,7 @@ export const SiteHeader: React.FC<{
                   aria-expanded={servicesMenuOpen}
                   aria-haspopup="menu"
                   onClick={() => setServicesMenuOpen((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 hover:text-brand-500 transition-colors ${isServices ? "text-brand-500 font-bold" : ""}`}
+                  className={`whitespace-nowrap inline-flex items-center gap-1 hover:text-brand-500 transition-colors ${isServices ? "text-brand-500 font-bold" : ""}`}
                 >
                   <span>{currentLocale === "ar" ? "خدماتنا" : currentLocale === "tr" ? "Hizmetlerimiz" : "Services"}</span>
                   <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -207,27 +214,30 @@ export const SiteHeader: React.FC<{
             )}
             <Link
               href="/about"
-              className={`hover:text-brand-500 transition-colors ${isAbout ? "text-brand-500 font-bold" : ""}`}
+              className={`whitespace-nowrap hover:text-brand-500 transition-colors ${isAbout ? "text-brand-500 font-bold" : ""}`}
             >
               {currentLocale === "ar" ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
             </Link>
-            <Link href="/#newsletter" className="hover:text-brand-500 transition-colors">
+            <Link href="/#newsletter" className="whitespace-nowrap hover:text-brand-500 transition-colors">
               {currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/exhibitions"
-              className="hidden sm:flex w-10 h-10 rounded-full border border-gray-200 dark:border-gray-800 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
+              className="flex w-10 h-10 rounded-full border border-gray-200 dark:border-gray-800 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-brand-500 hover:border-brand-500 transition-colors"
               title={currentLocale === "ar" ? "بحث في المعارض" : currentLocale === "tr" ? "Fuarlarda Ara" : "Search Exhibitions"}
+              aria-label={currentLocale === "ar" ? "بحث" : currentLocale === "tr" ? "Ara" : "Search"}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </Link>
 
-            <ThemeToggleButton />
+            <div className="hidden lg:flex">
+              <ThemeToggleButton />
+            </div>
 
             <Link
               href="/#newsletter"
@@ -255,47 +265,92 @@ export const SiteHeader: React.FC<{
           </div>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white dark:bg-[#111214] border-b border-gray-200 dark:border-gray-800 px-6 py-4 space-y-3 text-sm font-semibold">
-            <Link href="/" onClick={() => setMobileMenuOpen(false)} className={`block py-2 ${isHome ? "text-brand-500 font-bold" : "text-gray-700 dark:text-gray-200"}`}>
-              {currentLocale === "ar" ? "الرئيسية" : currentLocale === "tr" ? "Anasayfa" : "Home"}
-            </Link>
-            <Link href="/exhibitions" onClick={() => setMobileMenuOpen(false)} className={`block py-2 ${isExhibitions ? "text-brand-500 font-bold" : "text-gray-700 dark:text-gray-200"}`}>
-              {currentLocale === "ar" ? "المعارض" : currentLocale === "tr" ? "Fuarlar" : "Exhibitions"}
-            </Link>
-            <Link href="/#sectors" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 dark:text-gray-200 hover:text-brand-500">
-              {currentLocale === "ar" ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
-            </Link>
-            {navServices.length > 0 && (
-              <div className="py-1 space-y-1">
-                <div className="text-xs font-bold text-gray-400 uppercase">
-                  {currentLocale === "ar" ? "خدماتنا" : currentLocale === "tr" ? "Hizmetlerimiz" : "Services"}
-                </div>
-                {navServices.map((sp) => (
-                  <Link
-                    key={sp.id}
-                    href={sp.href || `/services/${sp.slug}`}
+      </header>
+
+      {mobileMenuOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
+            {/* Backdrop */}
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+
+            {/* Slide-out Side Drawer */}
+            <aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={currentLocale === "ar" ? "القائمة الجانبية" : currentLocale === "tr" ? "Yan Menü" : "Navigation Menu"}
+              className="relative z-10 w-72 max-w-[85vw] h-full bg-white dark:bg-[#111214] border-s border-gray-200 dark:border-gray-800 shadow-2xl flex flex-col justify-between overflow-y-auto"
+            >
+              <div>
+                {/* Drawer Header */}
+                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
+                  <span className="text-sm font-black text-gray-900 dark:text-white tracking-tight">
+                    {currentLocale === "ar" ? "هلا جروب" : "HALA GROUP"}
+                  </span>
+                  <button
+                    type="button"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block py-1.5 ps-3 text-gray-700 dark:text-gray-200 hover:text-brand-500"
+                    aria-label={currentLocale === "ar" ? "إغلاق القائمة" : currentLocale === "tr" ? "Menüyü Kapat" : "Close Menu"}
+                    className="w-9 h-9 rounded-lg border border-gray-200 dark:border-gray-800 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
                   >
-                    {sp.title}
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* Drawer Links */}
+                <nav className="px-5 py-4 space-y-1.5 text-sm font-semibold">
+                  <Link href="/" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isHome ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
+                    {currentLocale === "ar" ? "الرئيسية" : currentLocale === "tr" ? "Anasayfa" : "Home"}
                   </Link>
-                ))}
+                  <Link href="/exhibitions" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isExhibitions ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
+                    {currentLocale === "ar" ? "المعارض" : currentLocale === "tr" ? "Fuarlar" : "Exhibitions"}
+                  </Link>
+                  <Link href="/conferences" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isConferences ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
+                    {currentLocale === "ar" ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}
+                  </Link>
+                  <Link href="/#sectors" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                    {currentLocale === "ar" ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
+                  </Link>
+                  {navServices.length > 0 && (
+                    <div className="py-2 space-y-1">
+                      <div className="px-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                        {currentLocale === "ar" ? "خدماتنا" : currentLocale === "tr" ? "Hizmetlerimiz" : "Services"}
+                      </div>
+                      {navServices.map((sp) => (
+                        <Link
+                          key={sp.id}
+                          href={sp.href || `/services/${sp.slug}`}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="block py-1.5 ps-4 pe-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                        >
+                          {sp.title}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <Link href="/about" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isAbout ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
+                    {currentLocale === "ar" ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
+                  </Link>
+                  <Link href="/#newsletter" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                    {currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}
+                  </Link>
+                </nav>
               </div>
-            )}
-            <Link href="/about" onClick={() => setMobileMenuOpen(false)} className={`block py-2 ${isAbout ? "text-brand-500 font-bold" : "text-gray-700 dark:text-gray-200 hover:text-brand-500"}`}>
-              {currentLocale === "ar" ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
-            </Link>
-            <Link href="/#newsletter" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-700 dark:text-gray-200 hover:text-brand-500">
-              {currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}
-            </Link>
-            <div className="pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
-              <span className="text-xs text-gray-400">Language:</span>
-              <LanguageSwitcher />
-            </div>
+
+              {/* Drawer Footer: Theme Toggle */}
+              <div className="px-5 py-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                  {currentLocale === "ar" ? "المظهر" : currentLocale === "tr" ? "Tema" : "Theme"}
+                </span>
+                <ThemeToggleButton />
+              </div>
+            </aside>
           </div>
         )}
-      </header>
     </>
   );
 };

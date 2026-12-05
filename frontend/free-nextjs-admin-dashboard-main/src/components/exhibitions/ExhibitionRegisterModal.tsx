@@ -20,6 +20,7 @@ interface ExhibitionRegisterModalProps {
   dateRange?: string;
   whatsAppDigits: string;
   locale: string;
+  eventType?: number;
 }
 
 const INITIAL_VALUES: WhatsAppRegistrationFormValues = {
@@ -40,8 +41,9 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
   dateRange,
   whatsAppDigits,
   locale,
+  eventType,
 }) => {
-  const t = getRegistrationMessages(locale);
+  const t = getRegistrationMessages(locale, eventType);
   const isAr = locale === "ar";
   const dir: "rtl" | "ltr" = isAr ? "rtl" : "ltr";
 
@@ -192,7 +194,8 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
       whatsAppDigits,
       { exhibitionName, dateRange },
       values,
-      locale
+      locale,
+      eventType
     );
 
     // Open synchronously inside click/submit call stack to avoid popup blockers

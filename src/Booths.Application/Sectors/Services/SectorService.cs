@@ -3,6 +3,7 @@ using Booths.Application.Common.Helpers;
 using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
 using Booths.Domain.Entities;
+using Booths.Domain.Enums;
 
 namespace Booths.Application.Sectors.Services;
 
@@ -15,10 +16,31 @@ public class SectorService : ISectorService
         _repository = repository;
     }
 
-    public async Task<IReadOnlyList<SectorDto>> GetSectorsAsync(string? locale = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SectorDto>> GetSectorsAsync(
+        string? locale = null,
+        ExhibitionType? type = null,
+        bool onlyWithEvents = false,
+        CancellationToken cancellationToken = default)
     {
         var sectors = await _repository.GetAllAsync(cancellationToken);
-        return sectors.Select(s => MapToDto(s, locale)).ToList();
+        Dictionary<Guid, int>? counts = null;
+        if (type.HasValue)
+        {
+            counts = await _repository.GetPublishedEventCountsAsync(type.Value, cancellationToken);
+        }
+
+        var dtos = sectors.Select(s =>
+        {
+            var count = counts != null && counts.TryGetValue(s.Id, out var c) ? c : 0;
+            return MapToDto(s, locale, count);
+        });
+
+        if (onlyWithEvents && type.HasValue)
+        {
+            dtos = dtos.Where(d => d.EventCount > 0);
+        }
+
+        return dtos.ToList();
     }
 
     public async Task<SectorDto?> GetSectorByIdAsync(Guid id, string? locale = null, CancellationToken cancellationToken = default)
@@ -106,11 +128,18 @@ public class SectorService : ISectorService
             throw new NotFoundException(nameof(Sector), id);
         }
 
+        if (await _repository.IsLinkedToAnyEventAsync(id, cancellationToken))
+        {
+            throw new BusinessRuleException(
+                "لا يمكن حذف القطاع لأنه مرتبط بمعارض أو مؤتمرات.",
+                "SectorLinkedToEvents");
+        }
+
         _repository.Delete(sector);
         await _repository.SaveChangesAsync(cancellationToken);
     }
 
-    private static SectorDto MapToDto(Sector sector, string? locale)
+    private static SectorDto MapToDto(Sector sector, string? locale, int eventCount = 0)
     {
         string name = string.Empty;
         string slug = string.Empty;
@@ -127,7 +156,8 @@ public class SectorService : ISectorService
             name,
             slug,
             sector.IconUrl,
-            sector.Translations.Select(t => new SectorTranslationDto(t.Locale, t.Name, t.Slug)).ToList()
+            sector.Translations.Select(t => new SectorTranslationDto(t.Locale, t.Name, t.Slug)).ToList(),
+            eventCount
         );
     }
 }

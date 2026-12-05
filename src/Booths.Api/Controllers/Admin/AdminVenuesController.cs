@@ -3,6 +3,7 @@ using Booths.Application.Venues.Dtos;
 using Booths.Application.Venues.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -13,10 +14,12 @@ namespace Booths.Api.Controllers.Admin;
 public class AdminVenuesController : ControllerBase
 {
     private readonly IVenueService _venueService;
+    private readonly IOutputCacheStore _outputCache;
 
-    public AdminVenuesController(IVenueService venueService)
+    public AdminVenuesController(IVenueService venueService, IOutputCacheStore outputCache)
     {
         _venueService = venueService;
+        _outputCache = outputCache;
     }
 
     [HttpGet]
@@ -48,6 +51,7 @@ public class AdminVenuesController : ControllerBase
     public async Task<IActionResult> CreateVenue([FromBody] CreateVenueRequest request, CancellationToken cancellationToken)
     {
         var venue = await _venueService.CreateVenueAsync(request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return CreatedAtAction(nameof(GetVenueById), new { id = venue.Id }, venue);
     }
 
@@ -57,6 +61,7 @@ public class AdminVenuesController : ControllerBase
     public async Task<IActionResult> UpdateVenue(Guid id, [FromBody] UpdateVenueRequest request, CancellationToken cancellationToken)
     {
         var venue = await _venueService.UpdateVenueAsync(id, request, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return Ok(venue);
     }
 
@@ -66,7 +71,15 @@ public class AdminVenuesController : ControllerBase
     public async Task<IActionResult> DeleteVenue(Guid id, CancellationToken cancellationToken)
     {
         await _venueService.DeleteVenueAsync(id, cancellationToken);
+        await EvictSharedCachesAsync(cancellationToken);
         return NoContent();
+    }
+
+    private async Task EvictSharedCachesAsync(CancellationToken cancellationToken)
+    {
+        await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
+        await _outputCache.EvictByTagAsync("conferences", cancellationToken);
+        await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
     }
 
     private string? GetCurrentLocale(string? queryLang)
