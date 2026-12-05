@@ -1,11 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 
 @custom-variant dark (&:is(.dark *));
 
 @theme {
   --font-*: initial;
-  --font-outfit: var(--font-outfit), Outfit, sans-serif;
-  --font-cairo: var(--font-cairo), Cairo, sans-serif;
+  --font-outfit: 'Outfit', sans-serif;
+  --font-cairo: 'Cairo', sans-serif;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;

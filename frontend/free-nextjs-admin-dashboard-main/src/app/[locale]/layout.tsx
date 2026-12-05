@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Outfit, Cairo } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -10,19 +9,6 @@ import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-  display: "swap",
-});
-
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-cairo",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "هلا جروب - إكسبو | بوابتك إلى أهم المعارض الدولية في تركيا",
@@ -60,17 +46,16 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   const dir = locale === "ar" ? "rtl" : "ltr";
   const isArabic = locale === "ar";
-  const activeFont = isArabic ? cairo : outfit;
 
   return (
     <html
       lang={locale}
       dir={dir}
-      className={`${outfit.variable} ${cairo.variable} overflow-x-clip`}
+      className="overflow-x-clip"
       suppressHydrationWarning
     >
       <body
-        className={`${activeFont.className} ${
+        className={`${
           isArabic ? "font-cairo text-[15px] leading-relaxed" : "font-outfit"
         } dark:bg-gray-900 antialiased overflow-x-clip min-h-screen`}
       >
