@@ -231,3 +231,8 @@ export function resolveMediaUrl(url: string | null | undefined): string {
   const cleanPath = url.startsWith("/") ? url : `/${url}`;
   return `${API_BASE_URL}${cleanPath}`;
 }
+
+export function isLocalMediaUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return url.startsWith("http://localhost") || url.startsWith("http://127.0.0.1");
+}

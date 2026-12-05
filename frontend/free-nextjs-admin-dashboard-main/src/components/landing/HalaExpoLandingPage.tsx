@@ -9,7 +9,7 @@ import { ExhibitionRegisterModal } from "@/components/exhibitions/ExhibitionRegi
 import { getRegistrationMessages } from "@/lib/utils/whatsappRegistration";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicExhibitionDetail, PublicExhibitionListItem, Sector, VisitorServiceBrief } from "@/types/entities";
-import { resolveMediaUrl } from "@/lib/api/config";
+import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
 import { getFeaturedExhibition, getUpcomingExhibitions } from "@/lib/api/exhibitions";
 import { getPublicSectors } from "@/lib/api/sectors";
 import { getPublicHero, PublicHeroDto } from "@/lib/api/siteContent";
@@ -504,15 +504,21 @@ export default function HalaExpoLandingPage({
 
                   {/* Cover Image Container (16/9 Aspect Ratio, max-h-40) */}
                   <div className="relative w-full aspect-[16/9] max-h-40 rounded-xl overflow-hidden mb-2 bg-gray-100 dark:bg-gray-800 border border-gray-100 dark:border-gray-700/60 group">
-                    {heroExpo.coverImageUrl ? (
-                      <Image
-                        src={resolveMediaUrl(heroExpo.coverImageUrl)}
-                        alt={heroExpo.name}
-                        fill
-                        unoptimized
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    ) : (
+                    {heroExpo.coverImageUrl ? (() => {
+                      const heroCoverSrc = resolveMediaUrl(heroExpo.coverImageUrl);
+                      return (
+                        <Image
+                          src={heroCoverSrc}
+                          alt={heroExpo.name}
+                          fill
+                          priority
+                          fetchPriority="high"
+                          sizes="(max-width: 1024px) 100vw, 480px"
+                          unoptimized={isLocalMediaUrl(heroCoverSrc)}
+                          className="object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      );
+                    })() : (
                       <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand-500/10 to-brand-500/5 text-brand-500">
                         <svg className="w-9 h-9 mb-1 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -789,16 +795,19 @@ export default function HalaExpoLandingPage({
                 >
                   {/* Circle Container */}
                   <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-50 dark:bg-[#18191c] border border-gray-200 dark:border-gray-700/80 flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:border-brand-500 group-hover:shadow-md shrink-0">
-                    {s.iconUrl ? (
-                      <Image
-                        src={resolveMediaUrl(s.iconUrl)}
-                        alt={s.name}
-                        width={36}
-                        height={36}
-                        unoptimized
-                        className="object-contain w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-110 transition-transform"
-                      />
-                    ) : (
+                    {s.iconUrl ? (() => {
+                      const sectorIconSrc = resolveMediaUrl(s.iconUrl);
+                      return (
+                        <Image
+                          src={sectorIconSrc}
+                          alt={s.name}
+                          width={36}
+                          height={36}
+                          unoptimized={isLocalMediaUrl(sectorIconSrc)}
+                          className="object-contain w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-110 transition-transform"
+                        />
+                      );
+                    })() : (
                       <span className="text-2xl">📁</span>
                     )}
                   </div>
@@ -874,15 +883,19 @@ export default function HalaExpoLandingPage({
                   >
                     {/* Cover Image Container with Date Badge */}
                     <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                      {expo.coverImageUrl ? (
-                        <Image
-                          src={resolveMediaUrl(expo.coverImageUrl)}
-                          alt={expo.name}
-                          fill
-                          unoptimized
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
+                      {expo.coverImageUrl ? (() => {
+                        const expoCoverSrc = resolveMediaUrl(expo.coverImageUrl);
+                        return (
+                          <Image
+                            src={expoCoverSrc}
+                            alt={expo.name}
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            unoptimized={isLocalMediaUrl(expoCoverSrc)}
+                            className="object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                        );
+                      })() : (
                         <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-brand-500/10 to-brand-500/5 text-brand-500">
                           <svg className="w-10 h-10 mb-1 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
