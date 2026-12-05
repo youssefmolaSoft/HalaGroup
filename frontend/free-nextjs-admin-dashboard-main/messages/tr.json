@@ -1,0 +1,302 @@
+{
+  "topBar": {
+    "phone": "+90 000 000 00 00",
+    "whatsapp": "WhatsApp",
+    "email": "info@halaexpo.com.tr",
+    "admin": "Yönetim Paneli (/admin)",
+    "language": "Türkçe"
+  },
+  "nav": {
+    "calendar": "Fuar Takvimi",
+    "services": "Hizmetlerimiz",
+    "exhibitors": "Katılımcılar İçin",
+    "visitors": "Ziyaretçiler İçin",
+    "b2b": "B2B Görüşmeleri",
+    "news": "Haberler",
+    "about": "Hakkımızda",
+    "registerVisitor": "Ziyaretçi Kaydı",
+    "bookBooth": "Standını Ayırt"
+  },
+  "hero": {
+    "badge": "Fuar ve Ticaret Heyetleri Organizasyonu • Türkiye ve Arap Bölgesi",
+    "title1": "Türkiye'deki En Önemli",
+    "titleHighlight": "Uluslararası Fuarlara",
+    "title2": "Açılan Kapınız",
+    "description": "Katılımınızı fikirden uygulamaya kadar yönetiyoruz: stand rezervasyonu ve özel tasarımı, ziyaretçi davetiyeleri, ticari heyetler ve Türk üreticilerle B2B görüşmeleri.",
+    "exhibitorBtn": "Katılımcıyım — Standını Ayırt",
+    "visitorBtn": "Ziyaretçiyim — Davetiye Al"
+  },
+  "filter": {
+    "sector": "Sektör",
+    "allSectors": "Tüm Sektörler",
+    "sectorsList": {
+      "industry": "Sanayi ve Makine",
+      "food": "Gıda ve Tarım",
+      "textile": "Tekstil ve Moda",
+      "building": "İnşaat ve Dekorasyon"
+    },
+    "city": "Şehir",
+    "allCities": "Tüm Şehirler",
+    "citiesList": {
+      "istanbul": "İstanbul",
+      "bursa": "Bursa",
+      "izmir": "İzmir",
+      "antalya": "Antalya"
+    },
+    "date": "Tarih",
+    "anyTime": "Herhangi Bir Zaman",
+    "datesList": {
+      "thisMonth": "Bu Ay İçinde",
+      "q1": "2027 1. Çeyrek",
+      "q2": "2027 2. Çeyrek"
+    },
+    "searchBtn": "Ara"
+  },
+  "card": {
+    "badge": "Gelecek Fuar",
+    "allExpos": "Tüm Fuarlar",
+    "title": "İstanbul Uluslararası Sanayi ve Teknoloji Fuarı [Fuar Adı]",
+    "date": "[15 - 18 Ekim 2027]",
+    "venue": "[İstanbul Fuar Merkezi - İFM]"
+  },
+  "countdown": {
+    "days": "Gün",
+    "hours": "Saat",
+    "minutes": "Dakika",
+    "seconds": "Saniye"
+  },
+  "floorPlan": {
+    "title": "Salon Planı — Standınızı Seçin",
+    "available": "Müsait",
+    "booked": "Dolu",
+    "selected": "Seçiminiz",
+    "corridor": "Koridor",
+    "continueBooking": "Rezervasyona Devam Et",
+    "selectHint": "Ön rezervasyon için müsait bir standa tıklayın",
+    "selectedPrefix": "✓ Stand Seçildi",
+    "areaSize": "(Ölçü 3×3 m)",
+    "alertConfirmed": "Stand seçildi! Rezervasyon onay sayfasına yönlendiriliyorsunuz."
+  },
+  "stats": {
+    "exhibitionsCount": "+[120]",
+    "exhibitions": "Organize Edilen Fuar",
+    "exhibitorsCount": "+[850]",
+    "exhibitors": "Katılımcı Firma",
+    "visitorsCount": "+[45000]",
+    "visitors": "Ticaret Heyeti Ziyaretçisi",
+    "countriesCount": "[32]",
+    "countries": "Ülke"
+  },
+  "newsletter": {
+    "title": "Gelecek Fuarlar İçin Davetiye Alın",
+    "description": "E-postanızı bırakın, fuar takvimi ve özel VIP davetiyeleri ilk siz alın.",
+    "placeholder": "E-posta Adresiniz",
+    "button": "Abone Ol",
+    "success": "✓ Teşekkürler! E-postanız kaydedildi, gelecek fuar davetiyeleri gönderilecektir."
+  },
+  "footer": {
+    "description": "Türkiye ve Arap bölgesinde fuar ve etkinlik organizasyonunda uzman, planlamadan uygulamaya kadar uçtan uca hizmet sunan şirket.",
+    "exhibitionsTitle": "Fuarlar",
+    "exhibitionsList": [
+      "Fuar Takvimi",
+      "Gelecek Fuarlar",
+      "Geçmiş Fuarlar",
+      "Sektörler",
+      "Fuar Merkezleri"
+    ],
+    "servicesTitle": "Hizmetlerimiz",
+    "servicesList": [
+      "Stand Tasarımı & Kiralama",
+      "Ticari Heyetler",
+      "B2B Eşleştirme",
+      "Etkinlik Yönetimi",
+      "Seyahat ve Konaklama"
+    ],
+    "companyTitle": "Şirket",
+    "companyList": [
+      "Hakkımızda",
+      "Haberler",
+      "Fotoğraf Galerisi",
+      "İş Ortaklarımız",
+      "İletişim"
+    ],
+    "officesTitle": "Ofislerimiz",
+    "istanbulHeadquarters": "İstanbul - Merkez Ofis",
+    "istanbulAddress": "[Detaylı Adres] - İstanbul",
+    "regionalOfficeTitle": "[Bölge Ofisi]",
+    "regionalOfficeDetail": "[Şehir - Telefon]",
+    "partners": "Üyelikler ve Akreditasyonlar:",
+    "rights": "Hala Group. Tüm hakları saklıdır.",
+    "privacy": "Gizlilik Politikası",
+    "kvkk": "KVKK",
+    "cookies": "Çerez Politikası",
+    "terms": "Kullanım Şartları"
+  },
+  "visitorProgram": {
+    "title": "Uluslararası Ziyaretçi Programı",
+    "subtitle": "Bu fuar kapsamında uluslararası heyetler ve ziyaretçiler için sunulan hizmetler",
+    "heroLabel": "Uluslararası Ziyaretçi Programı",
+    "moreServices": "+{count} diğer hizmet"
+  },
+  "registration": {
+    "cta": "Kayıt ol",
+    "modalTitle": "Fuar Kaydı",
+    "modalSubtitle": "WhatsApp üzerinden kayıt talebinizi göndermek için bilgilerinizi doldurun.",
+    "close": "Kapat",
+    "types": {
+      "label": "Kayıt Türü",
+      "visitor": "Ziyaretçi",
+      "exhibitor": "Katılımcı"
+    },
+    "fields": {
+      "fullName": "Ad Soyad",
+      "fullNamePlaceholder": "Örn. Ahmet Yılmaz",
+      "phone": "Telefon Numarası (ülke kodu ile)",
+      "phonePlaceholder": "+90 555 123 4567",
+      "phoneHelper": "Ülke kodu ile birlikte girin (örn. +90, +49)",
+      "email": "E-posta Adresi (isteğe bağlı)",
+      "emailPlaceholder": "ad@sirket.com",
+      "companyRequired": "Şirket / Kurum Adı",
+      "companyOptional": "Şirket Adı (isteğe bağlı)",
+      "companyPlaceholder": "Şirket adı",
+      "country": "Ülke (isteğe bağlı)",
+      "countryPlaceholder": "Örn. Türkiye",
+      "notes": "Notlar (isteğe bağlı)",
+      "notesPlaceholder": "Stand alanı talebi veya ek sorularınız..."
+    },
+    "consentPrefix": "Bu fuar kapsamında bilgilerimin WhatsApp üzerinden paylaşılmasını kabul ediyorum: ",
+    "privacyLink": "Gizlilik Politikası / KVKK",
+    "privacySummary": "Bilgileriniz yalnızca organizatör ekibine WhatsApp mesajı olarak iletilir ve web sitesi veritabanında saklanmaz.",
+    "submit": "WhatsApp ile Devam Et",
+    "cancel": "İptal",
+    "errors": {
+      "fullNameRequired": "Ad soyad zorunludur.",
+      "phoneRequired": "Telefon numarası zorunludur.",
+      "phoneInvalid": "Lütfen ülke kodunu içeren geçerli bir telefon numarası girin (örn. +905551234567).",
+      "emailInvalid": "Geçerli bir e-posta adresi girin.",
+      "companyRequired": "Katılımcı kaydı için şirket adı zorunludur.",
+      "notesMax": "Notlar en fazla {max} karakter olabilir.",
+      "consentRequired": "Devam etmek için veri paylaşım onayını işaretlemeniz gerekmektedir."
+    },
+    "success": {
+      "title": "Kayıt Mesajınız Hazır",
+      "subtitle": "WhatsApp yeni sekmede açıldı. Talebinizi tamamlamak için WhatsApp içinde Gönder'e dokunun.",
+      "openFallback": "WhatsApp Bağlantısını Aç",
+      "copyMessage": "Mesaj Metnini Kopyala",
+      "copied": "Mesaj kopyalandı!",
+      "editDetails": "Bilgileri Düzenle"
+    },
+    "messageTemplate": {
+      "header": "Merhaba, aşağıdaki fuara kayıt olmak istiyorum:",
+      "exhibitionLabel": "Fuar",
+      "datesLabel": "Tarih",
+      "typeLabel": "Kayıt Türü",
+      "fullNameLabel": "Ad Soyad",
+      "phoneLabel": "Telefon",
+      "emailLabel": "E-posta",
+      "companyLabel": "Şirket",
+      "countryLabel": "Ülke",
+      "notesLabel": "Notlar"
+    }
+  },
+  "servicesSection": {
+    "title": "Hizmetlerimiz",
+    "subtitle": "Fuar ve etkinlik organizasyonu için uçtan uca çözümler",
+    "learnMore": "Daha Fazla Bilgi",
+    "whatsappPromptPrefix": "Merhaba, şu hizmetiniz hakkında detaylı bilgi almak istiyorum:",
+    "items": [
+      {
+        "key": "b2b",
+        "title": "B2B Fuarlar",
+        "description": "Ticari iş birlikleri ve stratejik ortaklıklara odaklanan sektörel fuarlar"
+      },
+      {
+        "key": "booths",
+        "title": "Stand Tasarımı ve Kiralama",
+        "description": "Marka kimliğinizi yansıtan özel stand tasarımı ve anahtar teslim uygulama"
+      },
+      {
+        "key": "delegations",
+        "title": "Ticari Heyetler",
+        "description": "Uluslararası alım heyetleri ve lider üreticiler arasında B2B eşleştirme"
+      },
+      {
+        "key": "travel",
+        "title": "Seyahat ve Konaklama",
+        "description": "Otel rezervasyonları, havalimanı transferi ve kapsamlı lojistik destek"
+      }
+    ]
+  },
+  "testimonialsSection": {
+    "title": "Müşteri Yorumları",
+    "subtitle": "İş ortaklarımız bizimle olan deneyimlerini anlatıyor",
+    "items": [
+      {
+        "id": "t1",
+        "quote": "[TODO: Müşteri yorumu — Hala Group ile olan deneyimi hakkında iki veya üç cümle.]",
+        "name": "[Müşteri Adı]",
+        "role": "[Unvan - Şirket]"
+      },
+      {
+        "id": "t2",
+        "quote": "[TODO: Müşteri yorumu — Hala Group ile olan deneyimi hakkında iki veya üç cümle.]",
+        "name": "[Müşteri Adı]",
+        "role": "[Unvan - Şirket]"
+      },
+      {
+        "id": "t3",
+        "quote": "[TODO: Müşteri yorumu — Hala Group ile olan deneyimi hakkında iki veya üç cümle.]",
+        "name": "[Müşteri Adı]",
+        "role": "[Unvan - Şirket]"
+      }
+    ]
+  },
+  "galleryMarqueeSection": {
+    "title": "Fuarlarımızdan",
+    "subtitle": "Geçmiş etkinliklerden kareler",
+    "pauseMotion": "Hareketi Durdur",
+    "playMotion": "Hareketi Başlat",
+    "photoAlt": "Hala Group fuar etkinliklerinden bir kare"
+  },
+  "organizeCtaSection": {
+    "title": "Bir Sonraki Fuarınızı Bizimle Düzenlemek İster misiniz?",
+    "subtitle": "Fuarlarını başarıyla gerçekleştirmek için uzmanlığımıza güvenen 500+ şirkete katılın",
+    "benefits": [
+      {
+        "key": "sales",
+        "title": "Satışlarınızı Artırın",
+        "description": "Binlerce potansiyel müşteriye doğrudan erişim"
+      },
+      {
+        "key": "network",
+        "title": "İş Ağı Kurun",
+        "description": "Yeni iş ortaklarıyla doğrudan bağlantı"
+      },
+      {
+        "key": "fullService",
+        "title": "Uçtan Uca Hizmet",
+        "description": "Planlamadan uygulamaya ve takibe kadar"
+      }
+    ],
+    "channelsHeading": "İletişim Kanallarımız:",
+    "directCall": "Doğrudan Arama",
+    "emailLabel": "E-posta Adresi",
+    "whatsappLabel": "WhatsApp",
+    "whatsappSub": "7/24 Aktif",
+    "whatsappGreeting": "Merhaba, bir sonraki fuarımızı Hala Group ile düzenlemek hakkında bilgi almak istiyorum.",
+    "quoteText": "\"Hala Expo ekibiyle çalışmak her anlamda son derece profesyoneldi. Fuarımız beklentileri aştı ve pazarlama ile satış hedeflerimize ulaştı.\"",
+    "quoteAuthor": "Ahmet Muhammed",
+    "quoteRole": "CEO, Gelişmiş Teknolojiler A.Ş."
+  },
+  "servicePage": {
+    "home": "Anasayfa",
+    "services": "Hizmetlerimiz",
+    "backToHome": "Ana sayfaya dön",
+    "ourServicesChip": "Hizmetlerimiz",
+    "showMore": "Daha fazla göster",
+    "ongoing": "Devam ediyor",
+    "upcoming": "Yaklaşan",
+    "exhibitionDetails": "Fuar Detayları",
+    "whatsappInquiryTemplate": "Merhaba, şu hizmet hakkında bilgi almak istiyorum: {serviceTitle}"
+  }
+}

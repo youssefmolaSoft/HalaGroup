@@ -1,0 +1,152 @@
+using Booths.Api.Extensions;
+using Booths.Api.Middleware;
+using Booths.Application;
+using Booths.Infrastructure;
+using Booths.Infrastructure.Data;
+using Booths.Infrastructure.Data.Seed;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Ensure wwwroot exists and is set as WebRootPath
+if (string.IsNullOrEmpty(builder.Environment.WebRootPath))
+{
+    builder.Environment.WebRootPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+}
+if (!Directory.Exists(builder.Environment.WebRootPath))
+{
+    Directory.CreateDirectory(builder.Environment.WebRootPath);
+}
+
+// 1. Controllers & API Explorer
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+
+// 2. Swagger with JWT Support
+builder.Services.AddAppSwaggerWithJwt();
+
+// 3. Localization
+builder.Services.AddAppLocalization();
+
+// 4. Application & Infrastructure Layers
+builder.Services.AddApplicationServices();
+builder.Services.AddInfrastructureServices(builder.Configuration);
+
+// 5. Authentication & Authorization Policies
+builder.Services.AddAppAuthentication(builder.Configuration);
+builder.Services.AddAppAuthorization();
+
+// 6. Built-in ASP.NET Core Rate Limiting & Output Cache
+builder.Services.AddAppRateLimiting(builder.Configuration);
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("HomeSectionsPolicy", policy => policy
+        .Expire(TimeSpan.FromMinutes(5))
+        .SetVaryByQuery("lang")
+        .SetVaryByHeader("Accept-Language")
+        .Tag("home-sections", "home-services", "home-testimonials", "home-gallery", "home-cta"));
+
+    options.AddPolicy("ServicePagesPolicy", policy => policy
+        .Expire(TimeSpan.FromMinutes(5))
+        .SetVaryByQuery("lang")
+        .SetVaryByHeader("Accept-Language")
+        .Tag("service-pages"));
+});
+
+// 7. CORS for Frontend (Next.js with Credentials for Cookies)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "http://127.0.0.1:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+var app = builder.Build();
+
+// 8. Global Exception Handler (ProblemDetails)
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// 9. Rate Limiter Middleware
+app.UseRateLimiter();
+
+// 10. CORS Middleware
+app.UseCors("AllowFrontend");
+app.UseOutputCache();
+
+// 11. Static Files (Serve uploaded images from wwwroot)
+var webRootPath = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+if (!Directory.Exists(webRootPath))
+{
+    Directory.CreateDirectory(webRootPath);
+}
+app.UseStaticFiles();
+
+// 12. Localization Middleware
+var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
+app.UseRequestLocalization(locOptions.Value);
+
+// 13. Authentication & Authorization
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 14. Swagger in Development
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Booths API v1");
+    });
+
+    // Optional: Seed Database if accessible
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<BoothsDbContext>();
+        if (context.Database.CanConnect())
+        {
+            await context.Database.MigrateAsync();
+            await DbInitializer.SeedAsync(context);
+            await DbInitializer.SeedDevelopmentVisitorServicesAsync(context);
+            await DbInitializer.SeedIdentityAsync(services, builder.Configuration);
+        }
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogWarning(ex, "Could not apply automatic database migrations or seed data at startup.");
+    }
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+    app.UseHsts();
+}
+
+app.MapControllers();
+
+try
+{
+    app.Run();
+}
+catch (Exception ex)
+{
+    Console.ForegroundColor = ConsoleColor.Red;
+    Console.Error.WriteLine($"[CRITICAL] Application terminated unexpectedly: {ex}");
+    Console.ResetColor();
+    throw;
+}
+finally
+{
+    Console.WriteLine("[INFO] Application has stopped cleanly.");
+}
+
+// Allow WebApplicationFactory to access Program for Integration Tests
+public partial class Program { }

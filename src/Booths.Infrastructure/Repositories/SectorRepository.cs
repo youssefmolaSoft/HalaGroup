@@ -1,0 +1,51 @@
+using Booths.Application.Sectors.Interfaces;
+using Booths.Domain.Entities;
+using Booths.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Booths.Infrastructure.Repositories;
+
+public class SectorRepository : ISectorRepository
+{
+    private readonly BoothsDbContext _context;
+
+    public SectorRepository(BoothsDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<Sector>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Sectors
+            .Include(s => s.Translations)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Sector?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _context.Sectors
+            .Include(s => s.Translations)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+    }
+
+    public async Task AddAsync(Sector sector, CancellationToken cancellationToken = default)
+    {
+        await _context.Sectors.AddAsync(sector, cancellationToken);
+    }
+
+    public void Update(Sector sector)
+    {
+        _context.Sectors.Update(sector);
+    }
+
+    public void Delete(Sector sector)
+    {
+        _context.Sectors.Remove(sector);
+    }
+
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.SaveChangesAsync(cancellationToken);
+    }
+}

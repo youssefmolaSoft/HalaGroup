@@ -1,0 +1,133 @@
+using Booths.Application.Common.Exceptions;
+using Booths.Application.Common.Helpers;
+using Booths.Application.Sectors.Dtos;
+using Booths.Application.Sectors.Interfaces;
+using Booths.Domain.Entities;
+
+namespace Booths.Application.Sectors.Services;
+
+public class SectorService : ISectorService
+{
+    private readonly ISectorRepository _repository;
+
+    public SectorService(ISectorRepository repository)
+    {
+        _repository = repository;
+    }
+
+    public async Task<IReadOnlyList<SectorDto>> GetSectorsAsync(string? locale = null, CancellationToken cancellationToken = default)
+    {
+        var sectors = await _repository.GetAllAsync(cancellationToken);
+        return sectors.Select(s => MapToDto(s, locale)).ToList();
+    }
+
+    public async Task<SectorDto?> GetSectorByIdAsync(Guid id, string? locale = null, CancellationToken cancellationToken = default)
+    {
+        var sector = await _repository.GetByIdAsync(id, cancellationToken);
+        return sector == null ? null : MapToDto(sector, locale);
+    }
+
+    public async Task<SectorDto> CreateSectorAsync(CreateSectorRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request.Translations == null || !request.Translations.Any())
+        {
+            throw new ValidationException("At least one translation is required.");
+        }
+
+        var sector = new Sector
+        {
+            IconUrl = request.IconUrl,
+            Translations = request.Translations.Select(t => new SectorTranslation
+            {
+                Locale = t.Locale.Trim().ToLowerInvariant(),
+                Name = t.Name.Trim(),
+                Slug = t.Slug.Trim().ToLowerInvariant()
+            }).ToList()
+        };
+
+        await _repository.AddAsync(sector, cancellationToken);
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        return MapToDto(sector, null);
+    }
+
+    public async Task<SectorDto> UpdateSectorAsync(Guid id, UpdateSectorRequest request, CancellationToken cancellationToken = default)
+    {
+        var sector = await _repository.GetByIdAsync(id, cancellationToken);
+        if (sector == null)
+        {
+            throw new NotFoundException(nameof(Sector), id);
+        }
+
+        sector.IconUrl = request.IconUrl;
+
+        // Upsert translations
+        var updatedLocales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in request.Translations)
+        {
+            var locale = t.Locale.Trim().ToLowerInvariant();
+            updatedLocales.Add(locale);
+
+            var existing = sector.Translations.FirstOrDefault(x => x.Locale.Equals(locale, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                existing.Name = t.Name.Trim();
+                existing.Slug = t.Slug.Trim().ToLowerInvariant();
+            }
+            else
+            {
+                sector.Translations.Add(new SectorTranslation
+                {
+                    SectorId = sector.Id,
+                    Locale = locale,
+                    Name = t.Name.Trim(),
+                    Slug = t.Slug.Trim().ToLowerInvariant()
+                });
+            }
+        }
+
+        var toRemove = sector.Translations.Where(x => !updatedLocales.Contains(x.Locale)).ToList();
+        foreach (var r in toRemove)
+        {
+            sector.Translations.Remove(r);
+        }
+
+        _repository.Update(sector);
+        await _repository.SaveChangesAsync(cancellationToken);
+
+        return MapToDto(sector, null);
+    }
+
+    public async Task DeleteSectorAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var sector = await _repository.GetByIdAsync(id, cancellationToken);
+        if (sector == null)
+        {
+            throw new NotFoundException(nameof(Sector), id);
+        }
+
+        _repository.Delete(sector);
+        await _repository.SaveChangesAsync(cancellationToken);
+    }
+
+    private static SectorDto MapToDto(Sector sector, string? locale)
+    {
+        string name = string.Empty;
+        string slug = string.Empty;
+
+        if (sector.Translations.Any())
+        {
+            var (resolved, _) = LocaleHelper.ResolveSectorTranslation(sector.Translations, locale);
+            name = resolved.Name;
+            slug = resolved.Slug;
+        }
+
+        return new SectorDto(
+            sector.Id,
+            name,
+            slug,
+            sector.IconUrl,
+            sector.Translations.Select(t => new SectorTranslationDto(t.Locale, t.Name, t.Slug)).ToList()
+        );
+    }
+}

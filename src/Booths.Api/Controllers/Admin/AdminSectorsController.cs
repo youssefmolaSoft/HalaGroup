@@ -1,0 +1,87 @@
+using Booths.Application.Auth.Constants;
+using Booths.Application.Sectors.Dtos;
+using Booths.Application.Sectors.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Booths.Api.Controllers.Admin;
+
+[ApiController]
+[Route("api/v1/admin/sectors")]
+[Authorize(Policy = Permissions.Sectors.Manage)]
+[Produces("application/json")]
+public class AdminSectorsController : ControllerBase
+{
+    private readonly ISectorService _sectorService;
+
+    public AdminSectorsController(ISectorService sectorService)
+    {
+        _sectorService = sectorService;
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<SectorDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSectors([FromQuery] string? lang, CancellationToken cancellationToken)
+    {
+        var locale = GetCurrentLocale(lang);
+        var sectors = await _sectorService.GetSectorsAsync(locale, cancellationToken);
+        return Ok(sectors);
+    }
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(SectorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSectorById(Guid id, [FromQuery] string? lang, CancellationToken cancellationToken)
+    {
+        var locale = GetCurrentLocale(lang);
+        var sector = await _sectorService.GetSectorByIdAsync(id, locale, cancellationToken);
+        if (sector == null)
+        {
+            return NotFound();
+        }
+        return Ok(sector);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(SectorDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateSector([FromBody] CreateSectorRequest request, CancellationToken cancellationToken)
+    {
+        var sector = await _sectorService.CreateSectorAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetSectorById), new { id = sector.Id }, sector);
+    }
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(SectorDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateSector(Guid id, [FromBody] UpdateSectorRequest request, CancellationToken cancellationToken)
+    {
+        var sector = await _sectorService.UpdateSectorAsync(id, request, cancellationToken);
+        return Ok(sector);
+    }
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteSector(Guid id, CancellationToken cancellationToken)
+    {
+        await _sectorService.DeleteSectorAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    private string? GetCurrentLocale(string? queryLang)
+    {
+        if (!string.IsNullOrWhiteSpace(queryLang))
+        {
+            return queryLang;
+        }
+
+        var headerLang = Request.Headers.AcceptLanguage.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(headerLang))
+        {
+            return headerLang.Split(',')[0].Split(';')[0].Trim();
+        }
+
+        return "ar";
+    }
+}

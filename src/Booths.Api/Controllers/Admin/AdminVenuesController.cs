@@ -1,0 +1,87 @@
+using Booths.Application.Auth.Constants;
+using Booths.Application.Venues.Dtos;
+using Booths.Application.Venues.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Booths.Api.Controllers.Admin;
+
+[ApiController]
+[Route("api/v1/admin/venues")]
+[Authorize(Policy = Permissions.Venues.Manage)]
+[Produces("application/json")]
+public class AdminVenuesController : ControllerBase
+{
+    private readonly IVenueService _venueService;
+
+    public AdminVenuesController(IVenueService venueService)
+    {
+        _venueService = venueService;
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<VenueDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetVenues([FromQuery] string? lang, CancellationToken cancellationToken)
+    {
+        var locale = GetCurrentLocale(lang);
+        var venues = await _venueService.GetVenuesAsync(locale, cancellationToken);
+        return Ok(venues);
+    }
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType(typeof(VenueDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetVenueById(Guid id, [FromQuery] string? lang, CancellationToken cancellationToken)
+    {
+        var locale = GetCurrentLocale(lang);
+        var venue = await _venueService.GetVenueByIdAsync(id, locale, cancellationToken);
+        if (venue == null)
+        {
+            return NotFound();
+        }
+        return Ok(venue);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(VenueDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> CreateVenue([FromBody] CreateVenueRequest request, CancellationToken cancellationToken)
+    {
+        var venue = await _venueService.CreateVenueAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetVenueById), new { id = venue.Id }, venue);
+    }
+
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType(typeof(VenueDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateVenue(Guid id, [FromBody] UpdateVenueRequest request, CancellationToken cancellationToken)
+    {
+        var venue = await _venueService.UpdateVenueAsync(id, request, cancellationToken);
+        return Ok(venue);
+    }
+
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteVenue(Guid id, CancellationToken cancellationToken)
+    {
+        await _venueService.DeleteVenueAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    private string? GetCurrentLocale(string? queryLang)
+    {
+        if (!string.IsNullOrWhiteSpace(queryLang))
+        {
+            return queryLang;
+        }
+
+        var headerLang = Request.Headers.AcceptLanguage.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(headerLang))
+        {
+            return headerLang.Split(',')[0].Split(';')[0].Trim();
+        }
+
+        return "ar";
+    }
+}

@@ -1,0 +1,302 @@
+{
+  "topBar": {
+    "phone": "+90 000 000 00 00",
+    "whatsapp": "WhatsApp",
+    "email": "info@halaexpo.com.tr",
+    "admin": "Admin Panel (/admin)",
+    "language": "English"
+  },
+  "nav": {
+    "calendar": "Expo Calendar",
+    "services": "Our Services",
+    "exhibitors": "For Exhibitors",
+    "visitors": "For Visitors",
+    "b2b": "B2B Meetings",
+    "news": "News",
+    "about": "About Us",
+    "registerVisitor": "Register as Visitor",
+    "bookBooth": "Book Your Booth"
+  },
+  "hero": {
+    "badge": "Trade Exhibitions & Delegations • Turkey & Arab Region",
+    "title1": "Your Gateway to Premier",
+    "titleHighlight": "International Exhibitions",
+    "title2": "in Turkey",
+    "description": "We organize your participation from concept to execution: booth booking and custom design, visitor invitations, trade delegations, and B2B meetings with top Turkish manufacturers & suppliers.",
+    "exhibitorBtn": "I'm an Exhibitor — Book Your Booth",
+    "visitorBtn": "I'm a Visitor — Get an Invitation"
+  },
+  "filter": {
+    "sector": "Sector",
+    "allSectors": "All Sectors",
+    "sectorsList": {
+      "industry": "Machinery & Industry",
+      "food": "Food & Agriculture",
+      "textile": "Textile & Fashion",
+      "building": "Construction & Decor"
+    },
+    "city": "City",
+    "allCities": "All Cities",
+    "citiesList": {
+      "istanbul": "Istanbul",
+      "bursa": "Bursa",
+      "izmir": "Izmir",
+      "antalya": "Antalya"
+    },
+    "date": "Date",
+    "anyTime": "Any Time",
+    "datesList": {
+      "thisMonth": "This Month",
+      "q1": "Q1 2027",
+      "q2": "Q2 2027"
+    },
+    "searchBtn": "Search"
+  },
+  "card": {
+    "badge": "Upcoming Exhibition",
+    "allExpos": "All Exhibitions",
+    "title": "Istanbul International Industry & Tech Expo [Expo Name]",
+    "date": "[Oct 15 - 18, 2027]",
+    "venue": "[Istanbul Expo Center - IFM]"
+  },
+  "countdown": {
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Mins",
+    "seconds": "Secs"
+  },
+  "floorPlan": {
+    "title": "Hall Layout — Choose Your Booth",
+    "available": "Available",
+    "booked": "Booked",
+    "selected": "Selected",
+    "corridor": "Aisle",
+    "continueBooking": "Proceed to Book",
+    "selectHint": "Click on any available booth to select it",
+    "selectedPrefix": "✓ Selected Booth",
+    "areaSize": "(Size 3×3 m)",
+    "alertConfirmed": "Booth selected! You will now proceed to confirm booking."
+  },
+  "stats": {
+    "exhibitionsCount": "+[120]",
+    "exhibitions": "Exhibitions Organized",
+    "exhibitorsCount": "+[850]",
+    "exhibitors": "Exhibiting Companies",
+    "visitorsCount": "+[45000]",
+    "visitors": "Trade Delegation Visitors",
+    "countriesCount": "[32]",
+    "countries": "Countries"
+  },
+  "newsletter": {
+    "title": "Receive Invitations to Upcoming Exhibitions",
+    "description": "Leave your email to get expo calendars and exclusive VIP invitations directly to your inbox.",
+    "placeholder": "Your Email Address",
+    "button": "Subscribe",
+    "success": "✓ Thank you! Your email is registered, you will receive upcoming expo invitations."
+  },
+  "footer": {
+    "description": "Specialized company in organizing trade exhibitions and events in Turkey and the Arab region, offering end-to-end services from planning to execution.",
+    "exhibitionsTitle": "Exhibitions",
+    "exhibitionsList": [
+      "Expo Calendar",
+      "Upcoming Exhibitions",
+      "Past Exhibitions",
+      "Sectors",
+      "Expo Centers"
+    ],
+    "servicesTitle": "Services",
+    "servicesList": [
+      "Booth Design & Booking",
+      "Trade Delegations",
+      "B2B Matchmaking",
+      "Event Organization",
+      "Travel & Hospitality"
+    ],
+    "companyTitle": "Company",
+    "companyList": [
+      "About Us",
+      "News",
+      "Photo Gallery",
+      "Our Partners",
+      "Contact Us"
+    ],
+    "officesTitle": "Our Offices",
+    "istanbulHeadquarters": "Istanbul - Head Office",
+    "istanbulAddress": "[Detailed Address] - Istanbul",
+    "regionalOfficeTitle": "[Regional Office]",
+    "regionalOfficeDetail": "[City - Phone]",
+    "partners": "Accredited & Member of:",
+    "rights": "Hala Group. All rights reserved.",
+    "privacy": "Privacy Policy",
+    "kvkk": "KVKK",
+    "cookies": "Cookie Policy",
+    "terms": "Terms & Conditions"
+  },
+  "visitorProgram": {
+    "title": "International Visitor Program",
+    "subtitle": "Services included in the international delegation & buyer program for this exhibition",
+    "heroLabel": "International Visitor Program",
+    "moreServices": "+{count} more services"
+  },
+  "registration": {
+    "cta": "Register",
+    "modalTitle": "Exhibition Registration",
+    "modalSubtitle": "Fill in your details to send your registration request via WhatsApp.",
+    "close": "Close",
+    "types": {
+      "label": "Registration Type",
+      "visitor": "Visitor",
+      "exhibitor": "Exhibitor"
+    },
+    "fields": {
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "e.g. John Smith",
+      "phone": "Phone Number (with country code)",
+      "phonePlaceholder": "+90 555 123 4567",
+      "phoneHelper": "Include country code starting with + (e.g. +90, +966)",
+      "email": "Email Address (optional)",
+      "emailPlaceholder": "name@company.com",
+      "companyRequired": "Company / Organization Name",
+      "companyOptional": "Company Name (optional)",
+      "companyPlaceholder": "Company name",
+      "country": "Country (optional)",
+      "countryPlaceholder": "e.g. Turkey",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Booth size requirements or additional questions..."
+    },
+    "consentPrefix": "I agree to share my details via WhatsApp for this exhibition in accordance with the ",
+    "privacyLink": "Privacy Policy / KVKK",
+    "privacySummary": "Your information is formatted directly into a WhatsApp message to the organizer team and is not stored on this website's database.",
+    "submit": "Continue to WhatsApp",
+    "cancel": "Cancel",
+    "errors": {
+      "fullNameRequired": "Full name is required.",
+      "phoneRequired": "Phone number is required.",
+      "phoneInvalid": "Please enter a valid international phone number with country code (e.g. +905551234567).",
+      "emailInvalid": "Please enter a valid email address.",
+      "companyRequired": "Company name is required for exhibitor registration.",
+      "notesMax": "Notes must not exceed {max} characters.",
+      "consentRequired": "Please accept the data sharing consent to proceed."
+    },
+    "success": {
+      "title": "Registration Message Ready",
+      "subtitle": "WhatsApp has been opened in a new tab. Tap Send inside WhatsApp to complete your request.",
+      "openFallback": "Open WhatsApp Link",
+      "copyMessage": "Copy Message Text",
+      "copied": "Message copied!",
+      "editDetails": "Edit Details"
+    },
+    "messageTemplate": {
+      "header": "Hello, I would like to register for the following exhibition:",
+      "exhibitionLabel": "Exhibition",
+      "datesLabel": "Dates",
+      "typeLabel": "Registration Type",
+      "fullNameLabel": "Full Name",
+      "phoneLabel": "Phone",
+      "emailLabel": "Email",
+      "companyLabel": "Company",
+      "countryLabel": "Country",
+      "notesLabel": "Notes"
+    }
+  },
+  "servicesSection": {
+    "title": "Our Services",
+    "subtitle": "Integrated solutions for organizing exhibitions and events",
+    "learnMore": "Learn More",
+    "whatsappPromptPrefix": "Hello, I would like to learn more about your service:",
+    "items": [
+      {
+        "key": "b2b",
+        "title": "B2B Exhibitions",
+        "description": "Specialized trade exhibitions focused on business growth and strategic partnerships"
+      },
+      {
+        "key": "booths",
+        "title": "Booth Design & Booking",
+        "description": "Prime floor-space reservation with custom booth design and turnkey construction"
+      },
+      {
+        "key": "delegations",
+        "title": "Trade Delegations",
+        "description": "Curated buyer missions connecting international delegations with leading manufacturers"
+      },
+      {
+        "key": "travel",
+        "title": "Travel & Hospitality",
+        "description": "Hotel reservations, airport transfers, and end-to-end on-site logistics support"
+      }
+    ]
+  },
+  "testimonialsSection": {
+    "title": "Client Testimonials",
+    "subtitle": "What our partners say about working with us",
+    "items": [
+      {
+        "id": "t1",
+        "quote": "[TODO: Client testimonial — two or three sentences about their experience with Hala Group.]",
+        "name": "[Client Name]",
+        "role": "[Role - Company]"
+      },
+      {
+        "id": "t2",
+        "quote": "[TODO: Client testimonial — two or three sentences about their experience with Hala Group.]",
+        "name": "[Client Name]",
+        "role": "[Role - Company]"
+      },
+      {
+        "id": "t3",
+        "quote": "[TODO: Client testimonial — two or three sentences about their experience with Hala Group.]",
+        "name": "[Client Name]",
+        "role": "[Role - Company]"
+      }
+    ]
+  },
+  "galleryMarqueeSection": {
+    "title": "From Our Exhibitions",
+    "subtitle": "Highlights from past events",
+    "pauseMotion": "Pause Motion",
+    "playMotion": "Play Motion",
+    "photoAlt": "Highlight photo from Hala Group exhibitions"
+  },
+  "organizeCtaSection": {
+    "title": "Ready to Organize Your Next Exhibition With Us?",
+    "subtitle": "Join 500+ companies that trusted our expertise to deliver successful exhibitions",
+    "benefits": [
+      {
+        "key": "sales",
+        "title": "Boost Your Sales",
+        "description": "Direct access to thousands of qualified buyers"
+      },
+      {
+        "key": "network",
+        "title": "Expand Your Network",
+        "description": "Connect with strategic industry partners"
+      },
+      {
+        "key": "fullService",
+        "title": "End-to-End Service",
+        "description": "From initial planning to execution and follow-up"
+      }
+    ],
+    "channelsHeading": "Available Contact Channels:",
+    "directCall": "Direct Call",
+    "emailLabel": "Email Address",
+    "whatsappLabel": "WhatsApp",
+    "whatsappSub": "Available 24/7",
+    "whatsappGreeting": "Hello, I would like to inquire about organizing our next exhibition with Hala Group.",
+    "quoteText": "\"Working with the Hala Expo team was truly professional in every way. Our exhibition exceeded expectations and achieved our marketing and sales goals.\"",
+    "quoteAuthor": "Ahmed Mohammed",
+    "quoteRole": "CEO, Advanced Technologies Co."
+  },
+  "servicePage": {
+    "home": "Home",
+    "services": "Services",
+    "backToHome": "Back to home",
+    "ourServicesChip": "Our services",
+    "showMore": "Show more",
+    "ongoing": "Ongoing",
+    "upcoming": "Upcoming",
+    "exhibitionDetails": "Exhibition Details",
+    "whatsappInquiryTemplate": "Hello, I would like to inquire about: {serviceTitle}"
+  }
+}

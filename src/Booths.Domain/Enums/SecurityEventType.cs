@@ -1,0 +1,37 @@
+namespace Booths.Domain.Enums;
+
+public enum SecurityEventType
+{
+    LoginSuccess = 1,
+    LoginFailed = 2,
+    TokenRefreshed = 3,
+    TokenReuseDetected = 4,
+    LoggedOut = 5,
+    LoggedOutAll = 6,
+    PasswordResetRequested = 7,
+    PasswordResetCompleted = 8,
+    PasswordChanged = 9,
+    UserInvited = 10,
+    InviteAccepted = 11,
+    RoleChanged = 12,
+    UserDeactivated = 13,
+    UserActivated = 14,
+    ProfileUpdated = 15,
+    AvatarUpdated = 16,
+    PreferencesUpdated = 17,
+    SessionRevoked = 18,
+    AboutPageUpdated = 19,
+    AboutPagePublished = 20,
+    AboutPageUnpublished = 21,
+    SiteSettingsUpdated = 22,
+    ExhibitionRegistrationWhatsAppUpdated = 23,
+    HomeServicesUpdated = 24,
+    HomeTestimonialsUpdated = 25,
+    HomeGalleryUpdated = 26,
+    HomeContactCtaUpdated = 27,
+    ServicePageCreated = 28,
+    ServicePageUpdated = 29,
+    ServicePagePublished = 30,
+    ServicePageUnpublished = 31,
+    ServicePageDeleted = 32
+}

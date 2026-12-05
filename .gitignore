@@ -1,0 +1,65 @@
+# =====================================
+# .NET / C# / Visual Studio / Rider
+# =====================================
+bin/
+obj/
+out/
+publish/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.log
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm64/
+bld/
+[Bb]in/
+[Oo]bj/
+
+# =====================================
+# Next.js / Node.js / Frontend
+# =====================================
+node_modules/
+.next/
+.vercel/
+.turbo/
+.tmp-test/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-store/
+
+# =====================================
+# Environment & Secrets
+# =====================================
+.env
+.env.local
+.env.*.local
+appsettings.Production.json
+*.pfx
+*.key
+
+# =====================================
+# Uploaded Media & Runtime Artifacts
+# =====================================
+src/Booths.Api/wwwroot/uploads/
+
+# =====================================
+# OS & JetBrains IDE
+# =====================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/

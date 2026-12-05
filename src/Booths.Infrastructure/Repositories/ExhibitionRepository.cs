@@ -1,0 +1,308 @@
+using Booths.Application.Common.Models;
+using Booths.Application.Exhibitions.Interfaces;
+using Booths.Domain.Entities;
+using Booths.Domain.Enums;
+using Booths.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace Booths.Infrastructure.Repositories;
+
+public class ExhibitionRepository : IExhibitionRepository
+{
+    private readonly BoothsDbContext _context;
+
+    public ExhibitionRepository(BoothsDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<PagedResult<Exhibition>> GetPublicPagedAsync(
+        ExhibitionFilterParams filters, 
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published);
+
+        if (filters.SectorId.HasValue)
+        {
+            query = query.Where(e => e.ExhibitionSectors.Any(es => es.SectorId == filters.SectorId.Value));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.SectorSlug))
+        {
+            var sectorSlug = filters.SectorSlug.Trim().ToLowerInvariant();
+            query = query.Where(e => e.ExhibitionSectors.Any(es =>
+                es.Sector.Translations.Any(st => st.Slug == sectorSlug)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.Country))
+        {
+            var country = filters.Country.Trim();
+            query = query.Where(e => e.Venue.Translations.Any(vt => vt.Country.Contains(country)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.City))
+        {
+            var city = filters.City.Trim();
+            query = query.Where(e => e.Venue.Translations.Any(vt => vt.City.Contains(city)));
+        }
+
+        if (filters.Year.HasValue)
+        {
+            var year = filters.Year.Value;
+            query = query.Where(e => e.StartDate.Year == year);
+        }
+
+        if (filters.IsFeatured.HasValue)
+        {
+            query = query.Where(e => e.IsFeatured == filters.IsFeatured.Value);
+        }
+
+        if (filters.StartDateFrom.HasValue)
+        {
+            query = query.Where(e => e.StartDate >= filters.StartDateFrom.Value);
+        }
+
+        if (filters.StartDateTo.HasValue)
+        {
+            query = query.Where(e => e.StartDate <= filters.StartDateTo.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.Search))
+        {
+            var search = filters.Search.Trim();
+            query = query.Where(e =>
+                (e.OrganizerName != null && e.OrganizerName.Contains(search)) ||
+                e.Translations.Any(t => t.Name.Contains(search) || (t.ShortDescription != null && t.ShortDescription.Contains(search))));
+        }
+
+        if (filters.TemporalStatus.HasValue)
+        {
+            var allCandidates = await query
+                .OrderBy(e => e.StartDate)
+                .Include(e => e.Translations)
+                .Include(e => e.Venue)
+                    .ThenInclude(v => v.Translations)
+                .Include(e => e.ExhibitionSectors)
+                    .ThenInclude(es => es.Sector)
+                        .ThenInclude(s => s.Translations)
+                .ToListAsync(cancellationToken);
+
+            var filtered = allCandidates
+                .Where(e => e.CalculateTemporalStatus() == filters.TemporalStatus.Value)
+                .ToList();
+
+            var filteredTotal = filtered.Count;
+            var pagedItems = filtered
+                .Skip((filters.PageNumber - 1) * filters.PageSize)
+                .Take(filters.PageSize)
+                .ToList();
+
+            return new PagedResult<Exhibition>(pagedItems, filteredTotal, filters.PageNumber, filters.PageSize);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderBy(e => e.StartDate)
+            .Skip((filters.PageNumber - 1) * filters.PageSize)
+            .Take(filters.PageSize)
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<Exhibition>(items, totalCount, filters.PageNumber, filters.PageSize);
+    }
+
+    public async Task<List<Exhibition>> GetPublishedForFiltersAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Exhibition?> GetPublicBySlugAsync(
+        string slug, 
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+
+        return await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published && e.Translations.Any(t => t.Slug == normalizedSlug))
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .Include(e => e.ExhibitionVisitorServices)
+                .ThenInclude(ev => ev.VisitorService)
+                    .ThenInclude(vs => vs.Translations)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<Exhibition?> GetFeaturedAsync(CancellationToken cancellationToken = default)
+    {
+        // Pre-filter in SQL with a 1-day UTC buffer covering all timezones (UTC-12 to UTC+14),
+        // then evaluate exact EndDate in each exhibition's own TimeZoneId.
+        var minPossibleEndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1));
+
+        var candidates = await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published
+                     && e.IsFeatured
+                     && e.EndDate >= minPossibleEndDate)
+            .OrderBy(e => e.StartDate)
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .Include(e => e.ExhibitionVisitorServices)
+                .ThenInclude(ev => ev.VisitorService)
+                    .ThenInclude(vs => vs.Translations)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        return candidates.FirstOrDefault(e => e.CalculateTemporalStatus() != TemporalStatus.Past);
+    }
+
+    public async Task<List<Exhibition>> GetUpcomingAsync(int count, CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        return await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published && e.EndDate >= today)
+            .OrderBy(e => e.StartDate)
+            .Take(count)
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<Exhibition>> GetAdminPagedAsync(
+        AdminExhibitionFilterParams filters, 
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Exhibitions.AsNoTracking();
+
+        if (filters.Status.HasValue)
+        {
+            query = query.Where(e => e.Status == filters.Status.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.Search))
+        {
+            var search = filters.Search.Trim();
+            query = query.Where(e => e.Translations.Any(t => t.Name.Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.Country))
+        {
+            var country = filters.Country.Trim();
+            query = query.Where(e => e.Venue.Translations.Any(vt => vt.Country.Contains(country)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(filters.City))
+        {
+            var city = filters.City.Trim();
+            query = query.Where(e => e.Venue.Translations.Any(vt => vt.City.Contains(city)));
+        }
+
+        if (filters.StartDate.HasValue)
+        {
+            query = query.Where(e => e.StartDate >= filters.StartDate.Value);
+        }
+
+        if (filters.EndDate.HasValue)
+        {
+            query = query.Where(e => e.EndDate <= filters.EndDate.Value);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(e => e.CreatedAtUtc)
+            .Skip((filters.PageNumber - 1) * filters.PageSize)
+            .Take(filters.PageSize)
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<Exhibition>(items, totalCount, filters.PageNumber, filters.PageSize);
+    }
+
+    public async Task<Exhibition?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _context.Exhibitions
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .Include(e => e.ExhibitionVisitorServices)
+                .ThenInclude(ev => ev.VisitorService)
+                    .ThenInclude(vs => vs.Translations)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> SlugExistsAsync(
+        string locale, 
+        string slug, 
+        Guid? excludeExhibitionId = null, 
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedLocale = locale.Trim().ToLowerInvariant();
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+
+        var query = _context.ExhibitionTranslations
+            .AsNoTracking()
+            .Where(t => t.Locale == normalizedLocale && t.Slug == normalizedSlug);
+
+        if (excludeExhibitionId.HasValue)
+        {
+            query = query.Where(t => t.ExhibitionId != excludeExhibitionId.Value);
+        }
+
+        return await query.AnyAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(Exhibition exhibition, CancellationToken cancellationToken = default)
+    {
+        await _context.Exhibitions.AddAsync(exhibition, cancellationToken);
+    }
+
+    public void Update(Exhibition exhibition)
+    {
+        _context.Exhibitions.Update(exhibition);
+    }
+
+    public void Delete(Exhibition exhibition)
+    {
+        _context.Exhibitions.Remove(exhibition);
+    }
+
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.SaveChangesAsync(cancellationToken);
+    }
+}
