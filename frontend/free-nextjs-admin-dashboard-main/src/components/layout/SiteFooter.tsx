@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import { Link } from "@/i18n/routing";
 import { useLanguage } from "@/context/LanguageContext";
@@ -16,18 +16,38 @@ export const SiteFooter: React.FC<{
   const isAr = currentLocale === "ar";
   const navServices = servicePages.filter((sp) => sp.showInNavigation);
 
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+
+  const toggleSection = (key: string) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   const phone = settings?.phone?.trim() || null;
   const email = settings?.email?.trim() || null;
   const address = settings?.address?.trim() || null;
   const socialLinks = settings?.socialLinks || [];
   const hasContactInfo = Boolean(address || phone || email);
 
+  const renderChevron = (isOpen: boolean) => (
+    <svg
+      className={`md:hidden w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200 shrink-0 ${
+        isOpen ? "rotate-180" : ""
+      }`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      aria-hidden="true"
+    >
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+    </svg>
+  );
+
   return (
-    <footer className="bg-gray-100 dark:bg-[#090a0b] text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-16 pb-8 text-xs">
+    <footer className="bg-gray-100 dark:bg-[#090a0b] text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-12 md:pt-16 pb-8 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8 pb-12 border-b border-gray-200 dark:border-gray-800/80">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-8 pb-8 md:pb-12 border-b border-gray-200 dark:border-gray-800/80">
           {/* Brand Column */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="md:col-span-2 lg:col-span-2 space-y-4 pb-4 md:pb-0 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <div className="relative w-11 h-11 shrink-0">
                 <Image
@@ -86,59 +106,102 @@ export const SiteFooter: React.FC<{
           </div>
 
           {/* Exhibitions & Conferences Column */}
-          <div>
-            <h4 className="font-bold text-gray-900 dark:text-white text-sm mb-3">
-              {isAr ? "المعارض والمؤتمرات" : currentLocale === "tr" ? "Fuarlar ve Konferanslar" : "Events"}
-            </h4>
-            <ul className="space-y-2">
-              <li><Link href="/exhibitions" className="hover:text-brand-500">{isAr ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Expos"}</Link></li>
-              <li><Link href="/exhibitions" className="hover:text-brand-500">{isAr ? "كل المعارض" : currentLocale === "tr" ? "Tüm Fuarlar" : "All Exhibitions"}</Link></li>
-              <li><Link href="/conferences" className="hover:text-brand-500">{isAr ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}</Link></li>
-              <li><Link href="/#sectors" className="hover:text-brand-500">{isAr ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}</Link></li>
+          <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+            <button
+              type="button"
+              onClick={() => toggleSection("events")}
+              aria-expanded={Boolean(openSections.events)}
+              aria-controls="footer-section-events"
+              className="w-full min-h-[44px] md:min-h-0 py-2 md:py-0 flex items-center justify-between text-start font-bold text-gray-900 dark:text-white text-sm md:mb-3 md:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+            >
+              <span>
+                {isAr ? "المعارض والمؤتمرات" : currentLocale === "tr" ? "Fuarlar ve Konferanslar" : "Events"}
+              </span>
+              {renderChevron(Boolean(openSections.events))}
+            </button>
+            <ul
+              id="footer-section-events"
+              className={`${openSections.events ? "block pb-4" : "hidden"} md:block space-y-2.5`}
+            >
+              <li>
+                <Link href="/exhibitions?temporalStatus=0" className="hover:text-brand-500 transition-colors">
+                  {isAr ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Expos"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/exhibitions" className="hover:text-brand-500 transition-colors">
+                  {isAr ? "كل المعارض" : currentLocale === "tr" ? "Tüm Fuarlar" : "All Exhibitions"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/conferences" className="hover:text-brand-500 transition-colors">
+                  {isAr ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/#sectors" className="hover:text-brand-500 transition-colors">
+                  {isAr ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
+                </Link>
+              </li>
             </ul>
           </div>
 
           {/* Company Column */}
-          <div>
-            <h4 className="font-bold text-gray-900 dark:text-white text-sm mb-3">
-              {isAr ? "الشركة" : currentLocale === "tr" ? "Şirket" : "Company"}
-            </h4>
-            <ul className="space-y-2">
-              <li><Link href="/about" className="hover:text-brand-500">{isAr ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}</Link></li>
+          <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+            <button
+              type="button"
+              onClick={() => toggleSection("company")}
+              aria-expanded={Boolean(openSections.company)}
+              aria-controls="footer-section-company"
+              className="w-full min-h-[44px] md:min-h-0 py-2 md:py-0 flex items-center justify-between text-start font-bold text-gray-900 dark:text-white text-sm md:mb-3 md:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+            >
+              <span>{isAr ? "الشركة" : currentLocale === "tr" ? "Şirket" : "Company"}</span>
+              {renderChevron(Boolean(openSections.company))}
+            </button>
+            <ul
+              id="footer-section-company"
+              className={`${openSections.company ? "block pb-4" : "hidden"} md:block space-y-2.5`}
+            >
+              <li>
+                <Link href="/about" className="hover:text-brand-500 transition-colors">
+                  {isAr ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
+                </Link>
+              </li>
               {navServices.length > 0 ? (
                 navServices.map((sp) => (
                   <li key={sp.id}>
-                    <Link href={sp.href || `/services/${sp.slug}`} className="hover:text-brand-500">
+                    <Link href={sp.href || `/services/${sp.slug}`} className="hover:text-brand-500 transition-colors">
                       {sp.title}
                     </Link>
                   </li>
                 ))
               ) : (
-                <li><Link href="/#services" className="hover:text-brand-500">{isAr ? "خدماتنا" : currentLocale === "tr" ? "Hizmetlerimiz" : "Services"}</Link></li>
+                <li>
+                  <Link href="/#services" className="hover:text-brand-500 transition-colors">
+                    {isAr ? "خدماتنا" : currentLocale === "tr" ? "Hizmetlerimiz" : "Services"}
+                  </Link>
+                </li>
               )}
-              <li><Link href="/#partners" className="hover:text-brand-500">{isAr ? "شركاؤنا" : currentLocale === "tr" ? "İş Ortaklarımız" : "Our Partners"}</Link></li>
-            </ul>
-          </div>
-
-          {/* Important Links */}
-          <div>
-            <h4 className="font-bold text-gray-900 dark:text-white text-sm mb-3">
-              {isAr ? "روابط مهمة" : "Legal & Privacy"}
-            </h4>
-            <ul className="space-y-2">
-              <li><a href="#" className="hover:text-brand-500">{isAr ? "سياسة الخصوصية" : "Privacy Policy"}</a></li>
-              <li><a href="#" className="hover:text-brand-500">KVKK</a></li>
-              <li><a href="#" className="hover:text-brand-500">{isAr ? "الشروط والأحكام" : "Terms & Conditions"}</a></li>
             </ul>
           </div>
 
           {/* Contact Details (hidden completely when all contact details are empty) */}
           {hasContactInfo && (
-            <div>
-              <h4 className="font-bold text-gray-900 dark:text-white text-sm mb-3">
-                {isAr ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Info"}
-              </h4>
-              <ul className="space-y-2 text-gray-500 dark:text-gray-400">
+            <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+              <button
+                type="button"
+                onClick={() => toggleSection("contact")}
+                aria-expanded={Boolean(openSections.contact)}
+                aria-controls="footer-section-contact"
+                className="w-full min-h-[44px] md:min-h-0 py-2 md:py-0 flex items-center justify-between text-start font-bold text-gray-900 dark:text-white text-sm md:mb-3 md:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+              >
+                <span>{isAr ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Info"}</span>
+                {renderChevron(Boolean(openSections.contact))}
+              </button>
+              <ul
+                id="footer-section-contact"
+                className={`${openSections.contact ? "block pb-4" : "hidden"} md:block space-y-2 text-gray-500 dark:text-gray-400`}
+              >
                 {address && <li>{address}</li>}
                 {phone && (
                   <li>
