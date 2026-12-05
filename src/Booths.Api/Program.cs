@@ -111,14 +111,16 @@ if (app.Environment.IsDevelopment())
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Booths API v1");
     });
+}
 
-    // Optional: Seed Database if accessible
-    using var scope = app.Services.CreateScope();
+// Apply pending EF Core migrations and seed initial data on startup (all environments)
+using (var scope = app.Services.CreateScope())
+{
     var services = scope.ServiceProvider;
     try
     {
         var context = services.GetRequiredService<BoothsDbContext>();
-        if (context.Database.CanConnect())
+        if (context.Database.IsRelational() && context.Database.CanConnect())
         {
             await context.Database.MigrateAsync();
             await DbInitializer.SeedAsync(context);
