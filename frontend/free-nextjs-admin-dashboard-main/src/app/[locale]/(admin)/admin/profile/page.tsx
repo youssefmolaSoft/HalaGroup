@@ -351,8 +351,11 @@ export default function AdminProfilePage() {
       const [sessList, actList] = await Promise.all([apiGetMySessions(), apiGetMyActivity(20)]);
       setSessions(sessList);
       setActivity(actList);
-    } catch (err: any) {
-      setToast({ type: "error", message: err?.message || "Failed to load security data" });
+    } catch (err: unknown) {
+      setToast({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to load security data",
+      });
     } finally {
       setSessionsLoading(false);
       setActivityLoading(false);
@@ -494,8 +497,8 @@ export default function AdminProfilePage() {
       setConfirmPassword("");
       setToast({ type: "success", message: t.passwordChanged });
       loadSecurityData();
-    } catch (err: any) {
-      setPasswordError(err?.message || "Failed to change password");
+    } catch (err: unknown) {
+      setPasswordError(err instanceof Error ? err.message : "Failed to change password");
     } finally {
       setPasswordSaving(false);
     }
@@ -517,8 +520,11 @@ export default function AdminProfilePage() {
       if (prefLocale !== language) {
         setLanguage(prefLocale);
       }
-    } catch (err: any) {
-      setToast({ type: "error", message: err?.message || "Failed to save preferences" });
+    } catch (err: unknown) {
+      setToast({
+        type: "error",
+        message: err instanceof Error ? err.message : "Failed to save preferences",
+      });
     } finally {
       setPrefsSaving(false);
     }

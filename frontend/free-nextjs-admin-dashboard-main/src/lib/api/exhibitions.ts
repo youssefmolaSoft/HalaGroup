@@ -75,8 +75,8 @@ export async function getFeaturedExhibition(
       tags: ["featured-exhibition", "exhibitions"],
       revalidate: 60,
     });
-  } catch (err: any) {
-    if (err?.status === 204) {
+  } catch (err: unknown) {
+    if ((err as { status?: number })?.status === 204) {
       return null;
     }
     return null;
@@ -84,9 +84,10 @@ export async function getFeaturedExhibition(
 }
 
 export async function getFeaturedExhibitions(
-  count: number = 6,
+  _count: number = 6,
   locale: string = "ar"
 ): Promise<PublicExhibitionListItem[]> {
+  void _count;
   try {
     const featured = await getFeaturedExhibition(locale);
     return featured ? [featured as unknown as PublicExhibitionListItem] : [];

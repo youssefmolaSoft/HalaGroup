@@ -197,7 +197,7 @@ export function uploadAboutImageWithProgress(
     };
 
     xhr.onload = () => {
-      let parsed: any = null;
+      let parsed: (AboutImageUploadResponse & { detail?: string; title?: string }) | null = null;
       try {
         parsed = JSON.parse(xhr.responseText);
       } catch {

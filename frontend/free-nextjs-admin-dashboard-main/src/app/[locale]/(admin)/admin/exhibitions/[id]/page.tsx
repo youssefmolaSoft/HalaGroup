@@ -106,10 +106,12 @@ export default function AdminExhibitionDetailPage({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeLightbox();
       if (e.key === "ArrowRight") {
-        isAr ? prevImage() : nextImage();
+        if (isAr) prevImage();
+        else nextImage();
       }
       if (e.key === "ArrowLeft") {
-        isAr ? nextImage() : prevImage();
+        if (isAr) nextImage();
+        else prevImage();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -882,7 +884,8 @@ export default function AdminExhibitionDetailPage({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  isAr ? nextImage() : prevImage();
+                  if (isAr) nextImage();
+                  else prevImage();
                 }}
                 className="absolute left-2 sm:left-4 z-20 rounded-full bg-black/70 p-3.5 text-white hover:bg-brand-500 transition-colors shadow-2xl border border-white/20 hover:scale-110 active:scale-95"
                 title={isAr ? "السابق" : "Previous"}
@@ -908,7 +911,8 @@ export default function AdminExhibitionDetailPage({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  isAr ? prevImage() : nextImage();
+                  if (isAr) prevImage();
+                  else nextImage();
                 }}
                 className="absolute right-2 sm:right-4 z-20 rounded-full bg-black/70 p-3.5 text-white hover:bg-brand-500 transition-colors shadow-2xl border border-white/20 hover:scale-110 active:scale-95"
                 title={isAr ? "التالي" : "Next"}

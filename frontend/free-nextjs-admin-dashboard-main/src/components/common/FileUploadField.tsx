@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import Image from "next/image";
 import { uploadMedia, resolveMediaUrl } from "@/lib/api/admin/media";
 
 interface FileUploadFieldProps {

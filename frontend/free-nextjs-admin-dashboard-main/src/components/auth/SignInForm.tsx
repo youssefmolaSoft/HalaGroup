@@ -18,12 +18,10 @@ export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lockoutEnd, setLockoutEnd] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setLockoutEnd(null);
     setIsLoading(true);
 
     try {
@@ -34,14 +32,12 @@ export default function SignInForm() {
       } else {
         router.push(`/${locale}/admin/exhibitions`);
       }
-    } catch (err: any) {
-      if (err.status === 423) {
+    } catch (err: unknown) {
+      const apiErr = err as { status?: number; problemDetails?: { detail?: string } };
+      if (apiErr?.status === 423) {
         setErrorMessage("تم قفل الحساب مؤقتاً لمدة 15 دقيقة بسبب تكرار المحاولات غير الصحيحة.");
-        if (err.problemDetails?.lockoutEnd) {
-          setLockoutEnd(err.problemDetails.lockoutEnd);
-        }
-      } else if (err.problemDetails?.detail) {
-        setErrorMessage(err.problemDetails.detail);
+      } else if (apiErr?.problemDetails?.detail) {
+        setErrorMessage(apiErr.problemDetails.detail);
       } else {
         setErrorMessage("البريد الإلكتروني أو كلمة المرور غير صحيحة");
       }

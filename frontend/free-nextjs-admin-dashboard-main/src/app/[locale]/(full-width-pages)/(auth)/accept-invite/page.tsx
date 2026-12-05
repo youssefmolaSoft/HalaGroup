@@ -39,8 +39,12 @@ export default function AcceptInvitePage() {
     try {
       await apiAcceptInvite(email, tokenParam, password, fullName || undefined);
       setIsSuccess(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || "فشل قبول الدعوة، قد يكون الرابط منتهياً أو تم استخدامه مسبقاً.");
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "فشل قبول الدعوة، قد يكون الرابط منتهياً أو تم استخدامه مسبقاً."
+      );
     } finally {
       setIsLoading(false);
     }

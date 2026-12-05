@@ -183,7 +183,6 @@ export default function HalaExpoLandingPage({
 
   // Swiper instances for carousel navigation
   const [sectorsSwiper, setSectorsSwiper] = useState<SwiperType | null>(null);
-  const [upcomingSwiper, setUpcomingSwiper] = useState<SwiperType | null>(null);
 
   // Hero Featured / Ongoing Exhibition resolution
   const heroExpo = featured || (upcoming.length > 0 ? upcoming[0] : null);
@@ -219,8 +218,6 @@ export default function HalaExpoLandingPage({
     return false;
   }, [heroExpo, isHeroCompleted]);
 
-  const isHeroUpcoming = !isHeroCompleted && !isHeroOngoing;
-
   // Target date for countdown: if ongoing, count down to endDate; if upcoming, count down to startDate
   const targetTimerDate = useMemo(() => {
     if (!heroExpo || isHeroCompleted) return undefined;
@@ -229,9 +226,6 @@ export default function HalaExpoLandingPage({
     }
     return heroExpo.startDate;
   }, [heroExpo, isHeroOngoing, isHeroCompleted]);
-
-  // Track client mounting to prevent SSR hydration mismatches on live timers
-  const [mounted, setMounted] = useState(false);
 
   // Dynamic Countdown timer state (stable snapshot on SSR, live ticks once mounted)
   const [timeLeft, setTimeLeft] = useState({
@@ -243,7 +237,6 @@ export default function HalaExpoLandingPage({
 
   // Countdown timer tick effect
   useEffect(() => {
-    setMounted(true);
     if (!targetTimerDate) return;
     setTimeLeft(calculateTimeLeft(targetTimerDate));
     const interval = setInterval(() => {

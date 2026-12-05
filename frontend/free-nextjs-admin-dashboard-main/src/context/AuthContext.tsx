@@ -7,7 +7,6 @@ import {
   apiLogin,
   apiLogout,
   apiLogoutAll,
-  getAccessToken,
   setAccessToken,
   setOnAuthFailure,
   silentRefreshToken,

@@ -38,8 +38,12 @@ export default function ResetPasswordPage() {
     try {
       await apiResetPassword(email, tokenParam, newPassword);
       setIsSuccess(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || "فشل إعادة تعيين كلمة المرور، قد يكون الرابط منتهياً.");
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "فشل إعادة تعيين كلمة المرور، قد يكون الرابط منتهياً."
+      );
     } finally {
       setIsLoading(false);
     }

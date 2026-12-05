@@ -18,8 +18,8 @@ export default function ForgotPasswordPage() {
     try {
       await apiForgotPassword(email);
       setIsSubmitted(true);
-    } catch (err: any) {
-      setErrorMessage(err.message || "حدث خطأ أثناء إرسال الطلب");
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : "حدث خطأ أثناء إرسال الطلب");
     } finally {
       setIsLoading(false);
     }

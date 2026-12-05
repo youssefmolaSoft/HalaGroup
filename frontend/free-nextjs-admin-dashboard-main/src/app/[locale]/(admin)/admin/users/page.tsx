@@ -120,8 +120,8 @@ export default function AdminUsersPage() {
       setUsers(response.items);
       setTotalCount(response.totalCount);
       setTotalPages(response.totalPages);
-    } catch (err: any) {
-      setError(err.message || (isAr ? "فشل تحميل قائمة المستخدمين" : "Failed to load users"));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : isAr ? "فشل تحميل قائمة المستخدمين" : "Failed to load users");
     } finally {
       setLoading(false);
     }
@@ -180,8 +180,8 @@ export default function AdminUsersPage() {
           : `Account (${createdEmail}) created successfully and can log in immediately.`
       );
       fetchUsers();
-    } catch (err: any) {
-      setInviteFormError(err.message || (isAr ? "فشل إنشاء الحساب" : "Failed to create account"));
+    } catch (err: unknown) {
+      setInviteFormError(err instanceof Error ? err.message : isAr ? "فشل إنشاء الحساب" : "Failed to create account");
     } finally {
       setActionLoading(false);
     }
@@ -200,8 +200,8 @@ export default function AdminUsersPage() {
           : `User role updated to ${selectedRole} and previous sessions invalidated.`
       );
       fetchUsers();
-    } catch (err: any) {
-      setError(err.message || (isAr ? "فشل تحديث دور المستخدم" : "Failed to update role"));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : isAr ? "فشل تحديث دور المستخدم" : "Failed to update role");
     } finally {
       setActionLoading(false);
     }
@@ -243,8 +243,8 @@ export default function AdminUsersPage() {
               : `Account (${targetUser.fullName}) activated.`
           );
           fetchUsers();
-        } catch (err: any) {
-          setError(err.message || (isAr ? "فشل تغيير حالة الحساب" : "Failed to update user status"));
+        } catch (err: unknown) {
+          setError(err instanceof Error ? err.message : isAr ? "فشل تغيير حالة الحساب" : "Failed to update user status");
         } finally {
           setActionLoading(false);
         }
@@ -262,8 +262,8 @@ export default function AdminUsersPage() {
           ? `تمت إعادة إرسال رابط الدعوة إلى (${targetUser.email}).`
           : `Invite link resent to (${targetUser.email}).`
       );
-    } catch (err: any) {
-      setError(err.message || (isAr ? "فشل إعادة إرسال الدعوة" : "Failed to resend invite"));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : isAr ? "فشل إعادة إرسال الدعوة" : "Failed to resend invite");
     } finally {
       setActionLoading(false);
     }
