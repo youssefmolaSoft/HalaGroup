@@ -265,13 +265,26 @@ public class AuthController : ControllerBase
         return Ok(new { message = "تم تغيير كلمة المرور بنجاح وإلغاء جميع الجلسات الأخرى." });
     }
 
+    private (bool IsCrossSiteHttps, SameSiteMode SameSite) GetRefreshCookiePolicy()
+    {
+        var host = HttpContext.Request.Host.Host;
+        var isLocalHttp = !Request.IsHttps &&
+                          (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host == "127.0.0.1");
+
+        // Cross-origin deployments (e.g. vercel.app -> runasp.net) require SameSite=None + Secure=true
+        return isLocalHttp
+            ? (false, SameSiteMode.Strict)
+            : (true, SameSiteMode.None);
+    }
+
     private void SetRefreshTokenCookie(string token)
     {
+        var (secure, sameSite) = GetRefreshCookiePolicy();
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = Request.IsHttps || !HttpContext.Request.Host.Host.Contains("localhost"),
-            SameSite = SameSiteMode.Strict,
+            Secure = secure,
+            SameSite = sameSite,
             Path = "/api/v1/auth/refresh",
             Expires = DateTimeOffset.UtcNow.AddDays(7)
         };
@@ -281,11 +294,13 @@ public class AuthController : ControllerBase
 
     private void DeleteRefreshTokenCookie()
     {
+        var (secure, sameSite) = GetRefreshCookiePolicy();
         Response.Cookies.Delete("refreshToken", new CookieOptions
         {
             Path = "/api/v1/auth/refresh",
             HttpOnly = true,
-            SameSite = SameSiteMode.Strict
+            Secure = secure,
+            SameSite = sameSite
         });
     }
 

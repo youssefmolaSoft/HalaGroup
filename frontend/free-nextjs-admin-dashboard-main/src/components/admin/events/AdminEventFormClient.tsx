@@ -617,19 +617,19 @@ export function AdminEventFormClient({
         </div>
 
         {/* Card 2: Multi-Language Content */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-4 border-b border-gray-100 dark:border-gray-700 pb-3">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 border-b border-gray-100 dark:border-gray-700 pb-3">
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">
               {isAr ? "2. المحتوى والترجمات" : "2. Content & Translations"}
             </h2>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(["ar", "en", "tr"] as TabLang[]).map((lang) => (
                 <button
                   key={lang}
                   type="button"
                   onClick={() => setActiveTab(lang)}
-                  className={`relative px-4 py-1.5 rounded-lg text-sm font-bold transition-colors ${
+                  className={`relative px-3.5 sm:px-4 py-1.5 rounded-lg text-sm font-bold transition-colors ${
                     activeTab === lang
                       ? "bg-brand-500 text-white shadow-xs"
                       : tabErrors[lang]
