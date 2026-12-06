@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/context/LanguageContext";
-import { getAdminVenues } from "@/lib/api/admin/venues";
+import { getAdminVenuesPaged, getAdminVenueFilters } from "@/lib/api/admin/venues";
 import { getAccessToken } from "@/lib/api/auth";
 import {
   createVenueAction,
@@ -76,12 +76,17 @@ export default function AdminVenuesPage() {
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCountry, setSelectedCountry] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
+  const [availableCountries, setAvailableCountries] = useState<string[]>([]);
+  const [availableCities, setAvailableCities] = useState<string[]>([]);
 
   // Pagination states
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
 
   // New / Edit Venue Form State
   const [formWebsiteUrl, setFormWebsiteUrl] = useState("");
@@ -110,12 +115,50 @@ export default function AdminVenuesPage() {
   const [formTrCity, setFormTrCity] = useState("");
   const [formTrCountry, setFormTrCountry] = useState("");
 
+  // Debounce search input before calling backend
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Reset page when filters or page size change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, selectedCountry, selectedCity, pageSize]);
+
+  const fetchFilterOptions = useCallback(async () => {
+    try {
+      const opts = await getAdminVenueFilters(selectedCountry || undefined, language);
+      setAvailableCountries(opts.countries || []);
+      setAvailableCities(opts.cities || []);
+    } catch {
+      // Keep previous filter options on transient error
+    }
+  }, [language, selectedCountry]);
+
+  useEffect(() => {
+    fetchFilterOptions();
+  }, [fetchFilterOptions]);
+
   const fetchVenues = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getAdminVenues(language);
-      setVenues(data || []);
+      const paged = await getAdminVenuesPaged(
+        {
+          search: debouncedSearch,
+          country: selectedCountry || undefined,
+          city: selectedCity || undefined,
+          pageNumber: currentPage,
+          pageSize,
+        },
+        language
+      );
+      setVenues(paged.items || []);
+      setTotalCount(paged.totalCount || 0);
+      setTotalPages(Math.max(1, paged.totalPages || 1));
     } catch {
       setError(
         isAr ? "فشل تحميل قائمة أماكن المعارض." : "Failed to load venues."
@@ -123,43 +166,11 @@ export default function AdminVenuesPage() {
     } finally {
       setLoading(false);
     }
-  }, [language, isAr]);
+  }, [language, isAr, debouncedSearch, selectedCountry, selectedCity, currentPage, pageSize]);
 
   useEffect(() => {
     fetchVenues();
   }, [fetchVenues]);
-
-  // Extract unique countries from venues for filtering
-  const availableCountries = useMemo(() => {
-    const countriesSet = new Set<string>();
-    venues.forEach((v) => {
-      const locTrans = v.translations.find((t) => t.locale === language);
-      const country = locTrans?.country || v.country;
-      if (country && country.trim()) {
-        countriesSet.add(country.trim());
-      }
-    });
-    return Array.from(countriesSet).sort();
-  }, [venues, language]);
-
-  // Extract unique cities (optionally filtered by selected country)
-  const availableCities = useMemo(() => {
-    const citiesSet = new Set<string>();
-    venues.forEach((v) => {
-      const locTrans = v.translations.find((t) => t.locale === language);
-      const country = locTrans?.country || v.country;
-      const city = locTrans?.city || v.city;
-
-      if (selectedCountry && country.trim() !== selectedCountry.trim()) {
-        return;
-      }
-
-      if (city && city.trim()) {
-        citiesSet.add(city.trim());
-      }
-    });
-    return Array.from(citiesSet).sort();
-  }, [venues, language, selectedCountry]);
 
   const countryOptions: CustomSelectOption[] = useMemo(() => {
     return [
@@ -175,75 +186,12 @@ export default function AdminVenuesPage() {
     ];
   }, [availableCities, isAr]);
 
-  // Filtered & Searched Venues
-  const filteredVenues = useMemo(() => {
-    return venues.filter((v) => {
-      const locTrans = v.translations.find((t) => t.locale === language);
-      const name = (locTrans?.name || v.name || "").toLowerCase();
-      const city = (locTrans?.city || v.city || "").toLowerCase();
-      const country = (locTrans?.country || v.country || "").toLowerCase();
-      const address = (locTrans?.address || v.address || "").toLowerCase();
-      const website = (v.websiteUrl || "").toLowerCase();
-
-      // Check all translations for search matching
-      const allTransText = v.translations
-        .map((t) => `${t.name} ${t.city} ${t.country} ${t.address}`)
-        .join(" ")
-        .toLowerCase();
-
-      // Country filter
-      if (
-        selectedCountry &&
-        country.trim() !== selectedCountry.toLowerCase().trim()
-      ) {
-        return false;
-      }
-
-      // City filter
-      if (
-        selectedCity &&
-        city.trim() !== selectedCity.toLowerCase().trim()
-      ) {
-        return false;
-      }
-
-      // Search filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesCurrent =
-          name.includes(query) ||
-          city.includes(query) ||
-          country.includes(query) ||
-          address.includes(query) ||
-          website.includes(query);
-        const matchesAnyTrans = allTransText.includes(query);
-
-        if (!matchesCurrent && !matchesAnyTrans) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [venues, language, selectedCountry, selectedCity, searchQuery]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedCountry, selectedCity, pageSize]);
-
-  // Pagination calculation
-  const totalCount = filteredVenues.length;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const validCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedVenues = useMemo(() => {
-    const startIndex = (validCurrentPage - 1) * pageSize;
-    return filteredVenues.slice(startIndex, startIndex + pageSize);
-  }, [filteredVenues, validCurrentPage, pageSize]);
+  const paginatedVenues = venues;
 
   const resetFilters = () => {
     setSearchQuery("");
+    setDebouncedSearch("");
     setSelectedCountry("");
     setSelectedCity("");
     setCurrentPage(1);
@@ -606,6 +554,7 @@ export default function AdminVenuesPage() {
           isAr ? "تمت إضافة المكان بنجاح." : "Venue created successfully."
         );
         fetchVenues();
+        fetchFilterOptions();
       }
     } catch {
       setError(isAr ? "حدث خطأ أثناء الإضافة." : "An error occurred.");
@@ -680,6 +629,7 @@ export default function AdminVenuesPage() {
           isAr ? "تم تحديث بيانات المكان بنجاح." : "Venue updated successfully."
         );
         fetchVenues();
+        fetchFilterOptions();
       }
     } catch {
       setError(isAr ? "حدث خطأ أثناء التحديث." : "An error occurred.");
@@ -716,6 +666,7 @@ export default function AdminVenuesPage() {
               isAr ? "تم حذف المكان بنجاح." : "Venue deleted successfully."
             );
             fetchVenues();
+            fetchFilterOptions();
           }
         } catch {
           setError(

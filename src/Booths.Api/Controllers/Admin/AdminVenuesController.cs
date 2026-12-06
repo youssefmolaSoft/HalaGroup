@@ -1,4 +1,5 @@
 using Booths.Application.Auth.Constants;
+using Booths.Application.Common.Models;
 using Booths.Application.Venues.Dtos;
 using Booths.Application.Venues.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,41 @@ public class AdminVenuesController : ControllerBase
         var locale = GetCurrentLocale(lang);
         var venues = await _venueService.GetVenuesAsync(locale, cancellationToken);
         return Ok(venues);
+    }
+
+    [HttpGet("paged")]
+    [ProducesResponseType(typeof(PagedResult<VenueDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPagedVenues(
+        [FromQuery] string? search,
+        [FromQuery] string? country,
+        [FromQuery] string? city,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? lang = null,
+        CancellationToken cancellationToken = default)
+    {
+        var locale = GetCurrentLocale(lang);
+        var result = await _venueService.GetPagedVenuesAsync(
+            search,
+            country,
+            city,
+            locale,
+            pageNumber,
+            pageSize,
+            cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("filters")]
+    [ProducesResponseType(typeof(VenueFilterOptionsDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetFilterOptions(
+        [FromQuery] string? country = null,
+        [FromQuery] string? lang = null,
+        CancellationToken cancellationToken = default)
+    {
+        var locale = GetCurrentLocale(lang);
+        var options = await _venueService.GetFilterOptionsAsync(locale, country, cancellationToken);
+        return Ok(options);
     }
 
     [HttpGet("{id:guid}")]

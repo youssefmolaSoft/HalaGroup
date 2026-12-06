@@ -33,3 +33,8 @@ public record UpdateVenueRequest(
     string? Longitude,
     List<VenueTranslationDto> Translations
 );
+
+public record VenueFilterOptionsDto(
+    IReadOnlyList<string> Countries,
+    IReadOnlyList<string> Cities
+);

@@ -1,5 +1,6 @@
 using Booths.Application.Common.Exceptions;
 using Booths.Application.Common.Helpers;
+using Booths.Application.Common.Models;
 using Booths.Application.Venues.Dtos;
 using Booths.Application.Venues.Interfaces;
 using Booths.Domain.Entities;
@@ -19,6 +20,37 @@ public class VenueService : IVenueService
     {
         var venues = await _repository.GetAllAsync(cancellationToken);
         return venues.Select(v => MapToDto(v, locale)).ToList();
+    }
+
+    public async Task<PagedResult<VenueDto>> GetPagedVenuesAsync(
+        string? search = null,
+        string? country = null,
+        string? city = null,
+        string? locale = null,
+        int pageNumber = 1,
+        int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var safePage = Math.Max(1, pageNumber);
+        var safePageSize = Math.Clamp(pageSize, 1, 100);
+        var (items, totalCount) = await _repository.GetPagedAsync(
+            search,
+            country,
+            city,
+            safePage,
+            safePageSize,
+            cancellationToken);
+
+        var dtos = items.Select(v => MapToDto(v, locale)).ToList();
+        return new PagedResult<VenueDto>(dtos, totalCount, safePage, safePageSize);
+    }
+
+    public async Task<VenueFilterOptionsDto> GetFilterOptionsAsync(
+        string? locale = null,
+        string? country = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await _repository.GetFilterOptionsAsync(locale, country, cancellationToken);
     }
 
     public async Task<VenueDto?> GetVenueByIdAsync(Guid id, string? locale = null, CancellationToken cancellationToken = default)
