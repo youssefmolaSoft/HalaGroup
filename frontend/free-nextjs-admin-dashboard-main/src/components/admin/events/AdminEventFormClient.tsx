@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/routing";
 import { useLanguage } from "@/context/LanguageContext";
@@ -82,6 +82,8 @@ export function AdminEventFormClient({
   // Event Fields
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const startDateRef = useRef<HTMLInputElement>(null);
+  const endDateRef = useRef<HTMLInputElement>(null);
   const [timeZoneId, setTimeZoneId] = useState("Europe/Istanbul");
   const [editionNumber, setEditionNumber] = useState<number | undefined>(undefined);
   const [isFeatured, setIsFeatured] = useState(false);
@@ -270,8 +272,19 @@ export function AdminEventFormClient({
       isAr
     );
 
-    if (!validation.isValid) {
-      setFieldErrors(validation.errors);
+    if (!validation.isValid || startDateRef.current?.validity?.badInput || endDateRef.current?.validity?.badInput) {
+      const mergedErrors = { ...validation.errors };
+      if (startDateRef.current?.validity?.badInput) {
+        mergedErrors.startDate = isAr
+          ? "تاريخ البداية غير صالح (تحقق من عدد أيام الشهر)."
+          : "Invalid start date (check days in month).";
+      }
+      if (endDateRef.current?.validity?.badInput) {
+        mergedErrors.endDate = isAr
+          ? "تاريخ النهاية غير صالح (تحقق من عدد أيام الشهر)."
+          : "Invalid end date (check days in month).";
+      }
+      setFieldErrors(mergedErrors);
       setTabErrors(validation.tabErrors);
 
       const firstErrorTab = (["ar", "en", "tr"] as TabLang[]).find(
@@ -403,6 +416,7 @@ export function AdminEventFormClient({
                 {isAr ? "تاريخ البداية *" : "Start Date *"}
               </label>
               <input
+                ref={startDateRef}
                 type="date"
                 value={startDate}
                 onChange={(e) => {
@@ -427,7 +441,9 @@ export function AdminEventFormClient({
                 {isAr ? "تاريخ النهاية *" : "End Date *"}
               </label>
               <input
+                ref={endDateRef}
                 type="date"
+                min={startDate || undefined}
                 value={endDate}
                 onChange={(e) => {
                   setIsDirty(true);
