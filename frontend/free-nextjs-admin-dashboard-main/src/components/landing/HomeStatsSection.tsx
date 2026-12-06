@@ -58,11 +58,15 @@ function AnimatedStatValue({
 
   return (
     <div
-      className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-900 dark:text-white tabular-nums"
+      className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-gray-900 dark:text-white tabular-nums"
       dir="ltr"
     >
-      {formatted}
-      {suffix || ""}
+      <span>{formatted}</span>
+      {suffix && (
+        <span className="text-brand-600 dark:text-brand-500 ms-0.5">
+          {suffix}
+        </span>
+      )}
     </div>
   );
 }
@@ -112,20 +116,25 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({ data }) => {
     <section
       ref={sectionRef}
       data-testid="home-stats-section"
-      className="border-y border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-[#101113]"
+      className="border-y border-gray-200/80 dark:border-gray-800/80 bg-gradient-to-b from-gray-50/80 to-white dark:from-[#101113] dark:to-[#0c0d0e]"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        <div
-          className={`grid grid-cols-2 ${mdColsClass} gap-6 text-center divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-gray-200 dark:divide-gray-800`}
-        >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+        <div className={`grid grid-cols-2 ${mdColsClass} gap-3.5 sm:gap-5`}>
           {data.items.map((item) => (
-            <div key={item.id} className="pt-4 md:pt-0">
+            <div
+              key={item.id}
+              className="group rounded-2xl bg-white dark:bg-[#141518] border border-gray-200/80 dark:border-gray-800/80 px-4 py-6 sm:px-6 sm:py-7 shadow-xs hover:border-brand-300/80 dark:hover:border-brand-800/60 hover:shadow-md transition-all duration-300 flex flex-col items-center justify-center text-center"
+            >
+              <span
+                aria-hidden="true"
+                className="w-7 h-1 rounded-full bg-brand-500/80 mb-3.5 group-hover:w-11 transition-all duration-300"
+              />
               <AnimatedStatValue
                 target={item.value}
                 suffix={item.suffix}
                 shouldAnimate={inView}
               />
-              <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1 font-medium">
+              <div className="mt-1.5 text-xs sm:text-sm font-semibold text-gray-600 dark:text-gray-400 leading-snug">
                 {item.label}
               </div>
             </div>

@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
-import { Link } from "@/i18n/routing";
+import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { PublicExhibitionDetail } from "@/types/entities";
 import { resolveMediaUrl } from "@/lib/api/config";
 import { ServiceIcon } from "@/components/common/ServiceIcon";
@@ -171,6 +172,8 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
 
   const [shareToast, setShareToast] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const pathname = usePathname();
+  const router = useRouter();
   const [registerOpen, setRegisterOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -562,7 +565,11 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                   </button>
                 )}
                 <Link
-                  href="/#newsletter"
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToHomeSection("contact", pathname, router);
+                  }}
                   className={
                     canRegister
                       ? "flex w-full items-center justify-center rounded-xl border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2.5 text-sm font-semibold text-gray-800 transition-colors dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"

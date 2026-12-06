@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Link, usePathname } from "@/i18n/routing";
+import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { useLanguage } from "@/context/LanguageContext";
 import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
@@ -16,6 +17,7 @@ export const SiteHeader: React.FC<{
 }> = ({ settings, servicePages = [] }) => {
   const { language: currentLocale, dir } = useLanguage();
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
 
@@ -169,7 +171,14 @@ export const SiteHeader: React.FC<{
             >
               {currentLocale === "ar" ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}
             </Link>
-            <Link href="/#sectors" className="whitespace-nowrap hover:text-brand-500 transition-colors">
+            <Link
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHomeSection("sectors", pathname, router);
+              }}
+              className="whitespace-nowrap hover:text-brand-500 transition-colors"
+            >
               {currentLocale === "ar" ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
             </Link>
             {navServices.length > 0 && (
@@ -218,7 +227,14 @@ export const SiteHeader: React.FC<{
             >
               {currentLocale === "ar" ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
             </Link>
-            <Link href="/#newsletter" className="whitespace-nowrap hover:text-brand-500 transition-colors">
+            <Link
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHomeSection("contact", pathname, router);
+              }}
+              className="whitespace-nowrap hover:text-brand-500 transition-colors"
+            >
               {currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}
             </Link>
           </nav>
@@ -240,7 +256,11 @@ export const SiteHeader: React.FC<{
             </div>
 
             <Link
-              href="/#newsletter"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHomeSection("contact", pathname, router);
+              }}
               className="hidden sm:inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white rounded-xl bg-brand-500 hover:bg-brand-600 shadow-sm transition-all"
             >
               <span>{currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}</span>
@@ -312,7 +332,15 @@ export const SiteHeader: React.FC<{
                   <Link href="/conferences" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isConferences ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
                     {currentLocale === "ar" ? "المؤتمرات" : currentLocale === "tr" ? "Konferanslar" : "Conferences"}
                   </Link>
-                  <Link href="/#sectors" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                  <Link
+                    href="/"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setMobileMenuOpen(false);
+                      navigateToHomeSection("sectors", pathname, router);
+                    }}
+                    className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                  >
                     {currentLocale === "ar" ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
                   </Link>
                   {navServices.length > 0 && (
@@ -335,7 +363,15 @@ export const SiteHeader: React.FC<{
                   <Link href="/about" onClick={() => setMobileMenuOpen(false)} className={`block py-2 px-2 rounded-lg transition-colors ${isAbout ? "text-brand-500 bg-brand-50/60 dark:bg-brand-950/30 font-bold" : "text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50"}`}>
                     {currentLocale === "ar" ? "من نحن" : currentLocale === "tr" ? "Hakkımızda" : "About Us"}
                   </Link>
-                  <Link href="/#newsletter" onClick={() => setMobileMenuOpen(false)} className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                  <Link
+                    href="/"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setMobileMenuOpen(false);
+                      navigateToHomeSection("contact", pathname, router);
+                    }}
+                    className="block py-2 px-2 rounded-lg text-gray-700 dark:text-gray-200 hover:text-brand-500 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                  >
                     {currentLocale === "ar" ? "تواصل معنا" : currentLocale === "tr" ? "İletişim" : "Contact Us"}
                   </Link>
                 </nav>

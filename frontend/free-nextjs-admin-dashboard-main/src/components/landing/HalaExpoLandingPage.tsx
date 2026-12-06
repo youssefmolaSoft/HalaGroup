@@ -7,6 +7,7 @@ import { CustomDropdown, DropdownOption } from "@/components/common/CustomDropdo
 import { ServiceIcon } from "@/components/common/ServiceIcon";
 import { ExhibitionRegisterModal } from "@/components/exhibitions/ExhibitionRegisterModal";
 import { getRegistrationMessages } from "@/lib/utils/whatsappRegistration";
+import { PENDING_SCROLL_SECTION_KEY } from "@/lib/utils/scrollToHomeSection";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicExhibitionDetail, PublicExhibitionListItem, Sector, VisitorServiceBrief } from "@/types/entities";
 import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
@@ -99,6 +100,34 @@ export default function HalaExpoLandingPage({
       active = false;
     };
   }, [currentLocale]);
+
+  useEffect(() => {
+    let targetId: string | null = null;
+    try {
+      targetId = sessionStorage.getItem(PENDING_SCROLL_SECTION_KEY);
+      if (targetId) {
+        sessionStorage.removeItem(PENDING_SCROLL_SECTION_KEY);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
+    if (!targetId && typeof window !== "undefined" && window.location.hash) {
+      targetId = window.location.hash.slice(1);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+
+    if (!targetId) return;
+    const resolvedId = targetId === "newsletter" ? "contact" : targetId;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(resolvedId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const heroBadge =
     heroContent?.badge ||
@@ -702,7 +731,7 @@ export default function HalaExpoLandingPage({
       {/* ========================================================
           4. SECTORS SLIDER (5 PER ROW WITH HORIZONTAL SCROLL)
       ======================================================== */}
-      <section id="sectors" className="py-12 sm:py-16 border-t border-gray-200 dark:border-gray-800/80 overflow-hidden">
+      <section id="sectors" className="scroll-mt-20 py-12 sm:py-16 border-t border-gray-200 dark:border-gray-800/80 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           {/* Section Header */}

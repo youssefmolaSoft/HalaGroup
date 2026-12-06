@@ -44,7 +44,7 @@ export function buildServiceCtaHref(input: ServiceCtaInput): ResolvedServiceCtaL
 
   if (mode === "contact") {
     return {
-      href: rawHref.startsWith("/") ? rawHref : "/#newsletter",
+      href: rawHref.startsWith("/") ? rawHref : "/#contact",
       isExternal: false,
       isWhatsApp: false,
     };

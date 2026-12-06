@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { Link } from "@/i18n/routing";
+import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicSiteSettingsDto } from "@/lib/api/siteSettings";
 import { PublicServiceListItemDto } from "@/lib/api/servicePages";
@@ -13,6 +14,8 @@ export const SiteFooter: React.FC<{
   servicePages?: PublicServiceListItemDto[];
 }> = ({ settings, servicePages = [] }) => {
   const { language: currentLocale } = useLanguage();
+  const pathname = usePathname();
+  const router = useRouter();
   const isAr = currentLocale === "ar";
   const navServices = servicePages.filter((sp) => sp.showInNavigation);
 
@@ -43,11 +46,11 @@ export const SiteFooter: React.FC<{
   );
 
   return (
-    <footer className="bg-gray-100 dark:bg-[#090a0b] text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-12 md:pt-16 pb-8 text-xs">
+    <footer className="bg-gray-100/90 dark:bg-[#090a0b] text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-10 md:pt-12 pb-6 text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-8 pb-8 md:pb-12 border-b border-gray-200 dark:border-gray-800/80">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-4 md:gap-8 pb-8 md:pb-10 border-b border-gray-200 dark:border-gray-800/80">
           {/* Brand Column */}
-          <div className="md:col-span-2 lg:col-span-2 space-y-4 pb-4 md:pb-0 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+          <div className="md:col-span-3 lg:col-span-5 space-y-4 pb-4 md:pb-0 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
             <Link href="/" className="inline-flex items-center gap-3 group">
               <div className="relative w-11 h-11 shrink-0">
                 <Image
@@ -96,7 +99,7 @@ export const SiteFooter: React.FC<{
                     rel="noopener noreferrer"
                     aria-label={getPlatformLabel(link.platform, currentLocale)}
                     title={getPlatformLabel(link.platform, currentLocale)}
-                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-brand-500 hover:text-white dark:hover:bg-brand-500 dark:hover:text-white flex items-center justify-center transition-colors"
+                    className="w-10 h-10 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 rounded-xl bg-white dark:bg-gray-900 border border-gray-200/90 dark:border-gray-800 text-gray-700 dark:text-gray-300 hover:bg-brand-500 hover:text-white hover:border-brand-500 dark:hover:bg-brand-500 dark:hover:text-white dark:hover:border-brand-500 shadow-xs flex items-center justify-center transition-colors"
                   >
                     <SocialPlatformIcon platform={link.platform} className="w-4 h-4" />
                   </a>
@@ -106,7 +109,7 @@ export const SiteFooter: React.FC<{
           </div>
 
           {/* Exhibitions & Conferences Column */}
-          <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+          <div className="lg:col-span-2 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
             <button
               type="button"
               onClick={() => toggleSection("events")}
@@ -139,7 +142,14 @@ export const SiteFooter: React.FC<{
                 </Link>
               </li>
               <li>
-                <Link href="/#sectors" className="hover:text-brand-500 transition-colors">
+                <Link
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToHomeSection("sectors", pathname, router);
+                  }}
+                  className="hover:text-brand-500 transition-colors"
+                >
                   {isAr ? "القطاعات" : currentLocale === "tr" ? "Sektörler" : "Sectors"}
                 </Link>
               </li>
@@ -147,7 +157,7 @@ export const SiteFooter: React.FC<{
           </div>
 
           {/* Company Column */}
-          <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+          <div className="lg:col-span-3 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
             <button
               type="button"
               onClick={() => toggleSection("company")}
@@ -187,7 +197,7 @@ export const SiteFooter: React.FC<{
 
           {/* Contact Details (hidden completely when all contact details are empty) */}
           {hasContactInfo && (
-            <div className="border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+            <div className="lg:col-span-2 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
               <button
                 type="button"
                 onClick={() => toggleSection("contact")}
@@ -200,17 +210,28 @@ export const SiteFooter: React.FC<{
               </button>
               <ul
                 id="footer-section-contact"
-                className={`${openSections.contact ? "block pb-4" : "hidden"} md:block space-y-2 text-gray-500 dark:text-gray-400`}
+                className={`${openSections.contact ? "block pb-4" : "hidden"} md:block space-y-2.5 text-gray-500 dark:text-gray-400`}
               >
-                {address && <li>{address}</li>}
+                {address && (
+                  <li className="flex items-start gap-2">
+                    <svg className="w-3.5 h-3.5 text-brand-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>{address}</span>
+                  </li>
+                )}
                 {phone && (
                   <li>
                     <a
                       href={`tel:${phone}`}
                       dir="ltr"
-                      className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-brand-500 transition-colors"
+                      className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 hover:text-brand-500 transition-colors"
                     >
-                      {phone}
+                      <svg className="w-3.5 h-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                      </svg>
+                      <span>{phone}</span>
                     </a>
                   </li>
                 )}
@@ -219,9 +240,12 @@ export const SiteFooter: React.FC<{
                     <a
                       href={`mailto:${email}`}
                       dir="ltr"
-                      className="inline-flex min-h-[44px] sm:min-h-0 items-center hover:text-brand-500 transition-colors"
+                      className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-2 hover:text-brand-500 transition-colors"
                     >
-                      {email}
+                      <svg className="w-3.5 h-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                      <span>{email}</span>
                     </a>
                   </li>
                 )}
@@ -230,14 +254,40 @@ export const SiteFooter: React.FC<{
           )}
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-gray-500">
-          <p>© {new Date().getFullYear()} Hala Group. {isAr ? "جميع الحقوق محفوظة." : "All rights reserved."}</p>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-gray-500 dark:text-gray-400">
+          <p>
+            © {new Date().getFullYear()}{" "}
+            <span className="font-bold text-gray-700 dark:text-gray-200">Mola Soft</span>.{" "}
+            {isAr
+              ? "جميع الحقوق محفوظة."
+              : currentLocale === "tr"
+              ? "Tüm hakları saklıdır."
+              : "All rights reserved."}
+          </p>
           <div className="flex items-center gap-3">
-            <span>العربية</span>
-            <span>•</span>
-            <span>English</span>
-            <span>•</span>
-            <span>Türkçe</span>
+            <Link
+              href={pathname || "/"}
+              locale="ar"
+              className={`hover:text-brand-500 transition-colors ${currentLocale === "ar" ? "font-bold text-gray-800 dark:text-gray-200" : ""}`}
+            >
+              العربية
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link
+              href={pathname || "/"}
+              locale="en"
+              className={`hover:text-brand-500 transition-colors ${currentLocale === "en" ? "font-bold text-gray-800 dark:text-gray-200" : ""}`}
+            >
+              English
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link
+              href={pathname || "/"}
+              locale="tr"
+              className={`hover:text-brand-500 transition-colors ${currentLocale === "tr" ? "font-bold text-gray-800 dark:text-gray-200" : ""}`}
+            >
+              Türkçe
+            </Link>
           </div>
         </div>
       </div>

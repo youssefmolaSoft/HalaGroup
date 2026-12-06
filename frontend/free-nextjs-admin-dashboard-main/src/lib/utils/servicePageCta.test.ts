@@ -43,12 +43,12 @@ describe("buildServiceCtaHref", () => {
   it("resolves Contact mode to internal link and returns null when href is missing", () => {
     const contactRes = buildServiceCtaHref({
       mode: "Contact",
-      href: "/#newsletter",
+      href: "/#contact",
       serviceTitle: "B2B",
       whatsappTemplate: "{serviceTitle}",
     });
     assert.deepEqual(contactRes, {
-      href: "/#newsletter",
+      href: "/#contact",
       isExternal: false,
       isWhatsApp: false,
     });

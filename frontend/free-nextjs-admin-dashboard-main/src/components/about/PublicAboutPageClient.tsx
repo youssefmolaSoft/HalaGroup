@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import { Link } from "@/i18n/routing";
+import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -124,6 +125,8 @@ export const PublicAboutPageClient: React.FC<{
   isPreview?: boolean;
 }> = ({ data, locale: propLocale, isPreview = false }) => {
   const { language, dir } = useLanguage();
+  const pathname = usePathname();
+  const router = useRouter();
   const currentLocale = (language || propLocale || "ar") as "ar" | "en" | "tr";
   const t = ABOUT_LABELS[currentLocale] || ABOUT_LABELS.ar;
   const isRtl = dir === "rtl" || currentLocale === "ar";
@@ -474,7 +477,11 @@ export const PublicAboutPageClient: React.FC<{
               <p className="text-xs sm:text-sm text-white/90 leading-relaxed">{t.closingDesc}</p>
             </div>
             <Link
-              href="/#newsletter"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToHomeSection("contact", pathname, router);
+              }}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-white hover:bg-gray-100 px-6 py-3 text-sm font-bold text-brand-700 shadow-sm transition-colors shrink-0"
             >
               <span>{t.contactUs}</span>
