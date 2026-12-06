@@ -1,5 +1,6 @@
 using Booths.Application.Common.Exceptions;
 using Booths.Application.Common.Helpers;
+using Booths.Application.Common.Models;
 using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
 using Booths.Domain.Entities;
@@ -41,6 +42,27 @@ public class SectorService : ISectorService
         }
 
         return dtos.ToList();
+    }
+
+    public async Task<PagedResult<SectorDto>> GetPagedSectorsAsync(
+        string? search = null,
+        string? localeFilter = null,
+        string? locale = null,
+        int pageNumber = 1,
+        int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var safePage = Math.Max(1, pageNumber);
+        var safePageSize = Math.Clamp(pageSize, 1, 100);
+        var (items, totalCount) = await _repository.GetPagedAsync(
+            search,
+            localeFilter,
+            safePage,
+            safePageSize,
+            cancellationToken);
+
+        var dtos = items.Select(s => MapToDto(s, locale)).ToList();
+        return new PagedResult<SectorDto>(dtos, totalCount, safePage, safePageSize);
     }
 
     public async Task<SectorDto?> GetSectorByIdAsync(Guid id, string? locale = null, CancellationToken cancellationToken = default)

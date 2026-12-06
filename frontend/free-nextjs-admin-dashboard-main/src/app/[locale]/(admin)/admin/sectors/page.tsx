@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/context/LanguageContext";
-import { getAdminSectors } from "@/lib/api/admin/sectors";
+import { getAdminSectorsPaged } from "@/lib/api/admin/sectors";
 import { getAccessToken } from "@/lib/api/auth";
 import {
   createSectorAction,
@@ -53,11 +53,14 @@ export default function AdminSectorsPage() {
 
   // Filter & Search states
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedLocaleFilter, setSelectedLocaleFilter] = useState("");
 
   // Pagination states
   const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalCount, setTotalCount] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
 
   // Form State (for both Add and Edit)
   const [formIconUrl, setFormIconUrl] = useState("");
@@ -97,73 +100,48 @@ export default function AdminSectorsPage() {
     };
   }, [viewSector, editSector, showAddModal, actionLoading]);
 
+  // Debounce search input before calling backend
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, selectedLocaleFilter, pageSize]);
+
   const fetchSectors = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getAdminSectors(language);
-      setSectors(data || []);
+      const paged = await getAdminSectorsPaged(
+        {
+          search: debouncedSearch,
+          localeFilter: selectedLocaleFilter || undefined,
+          pageNumber: currentPage,
+          pageSize,
+        },
+        language
+      );
+      setSectors(paged.items || []);
+      setTotalCount(paged.totalCount || 0);
+      setTotalPages(Math.max(1, paged.totalPages || 1));
     } catch {
       setError(isAr ? "فشل تحميل القطاعات." : "Failed to load sectors.");
     } finally {
       setLoading(false);
     }
-  }, [language, isAr]);
+  }, [language, isAr, debouncedSearch, selectedLocaleFilter, currentPage, pageSize]);
 
   useEffect(() => {
     fetchSectors();
   }, [fetchSectors]);
 
-  // Filtered & Searched Sectors
-  const filteredSectors = useMemo(() => {
-    return sectors.filter((s) => {
-      const locTrans = s.translations.find((t) => t.locale === language);
-      const name = (locTrans?.name || s.name || "").toLowerCase();
-      const slug = (locTrans?.slug || s.slug || "").toLowerCase();
-
-      // Check all translations for search matching
-      const allTransText = s.translations
-        .map((t) => `${t.name} ${t.slug}`)
-        .join(" ")
-        .toLowerCase();
-
-      // Locale Filter
-      if (selectedLocaleFilter) {
-        const hasLocale = s.translations.some(
-          (t) => t.locale.toLowerCase() === selectedLocaleFilter.toLowerCase()
-        );
-        if (!hasLocale) return false;
-      }
-
-      // Search Filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesCurrent = name.includes(query) || slug.includes(query);
-        const matchesAnyTrans = allTransText.includes(query);
-
-        if (!matchesCurrent && !matchesAnyTrans) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [sectors, language, selectedLocaleFilter, searchQuery]);
-
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedLocaleFilter, pageSize]);
-
-  // Pagination calculation
-  const totalCount = filteredSectors.length;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const validCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedSectors = useMemo(() => {
-    const startIndex = (validCurrentPage - 1) * pageSize;
-    return filteredSectors.slice(startIndex, startIndex + pageSize);
-  }, [filteredSectors, validCurrentPage, pageSize]);
+  const paginatedSectors = sectors;
 
   const localeOptions: CustomSelectOption[] = useMemo(
     () => [
@@ -177,6 +155,7 @@ export default function AdminSectorsPage() {
 
   const resetFilters = () => {
     setSearchQuery("");
+    setDebouncedSearch("");
     setSelectedLocaleFilter("");
     setCurrentPage(1);
   };

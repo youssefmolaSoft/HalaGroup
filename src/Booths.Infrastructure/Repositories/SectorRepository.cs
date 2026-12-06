@@ -23,6 +23,40 @@ public class SectorRepository : ISectorRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<(List<Sector> Items, int TotalCount)> GetPagedAsync(
+        string? search,
+        string? localeFilter,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Sectors
+            .Include(s => s.Translations)
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(localeFilter))
+        {
+            var loc = localeFilter.Trim().ToLowerInvariant();
+            query = query.Where(s => s.Translations.Any(t => t.Locale == loc));
+        }
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var q = search.Trim();
+            query = query.Where(s => s.Translations.Any(t => t.Name.Contains(q) || t.Slug.Contains(q)));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderBy(s => s.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
     public async Task<Sector?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Sectors

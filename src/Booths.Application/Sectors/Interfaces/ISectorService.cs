@@ -1,3 +1,4 @@
+using Booths.Application.Common.Models;
 using Booths.Application.Sectors.Dtos;
 using Booths.Domain.Enums;
 
@@ -9,6 +10,13 @@ public interface ISectorService
         string? locale = null,
         ExhibitionType? type = null,
         bool onlyWithEvents = false,
+        CancellationToken cancellationToken = default);
+    Task<PagedResult<SectorDto>> GetPagedSectorsAsync(
+        string? search = null,
+        string? localeFilter = null,
+        string? locale = null,
+        int pageNumber = 1,
+        int pageSize = 10,
         CancellationToken cancellationToken = default);
     Task<SectorDto?> GetSectorByIdAsync(Guid id, string? locale = null, CancellationToken cancellationToken = default);
     Task<SectorDto> CreateSectorAsync(CreateSectorRequest request, CancellationToken cancellationToken = default);

@@ -1,4 +1,5 @@
 using Booths.Application.Auth.Constants;
+using Booths.Application.Common.Models;
 using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,27 @@ public class AdminSectorsController : ControllerBase
         var locale = GetCurrentLocale(lang);
         var sectors = await _sectorService.GetSectorsAsync(locale, cancellationToken: cancellationToken);
         return Ok(sectors);
+    }
+
+    [HttpGet("paged")]
+    [ProducesResponseType(typeof(PagedResult<SectorDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPagedSectors(
+        [FromQuery] string? search,
+        [FromQuery] string? localeFilter,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? lang = null,
+        CancellationToken cancellationToken = default)
+    {
+        var locale = GetCurrentLocale(lang);
+        var result = await _sectorService.GetPagedSectorsAsync(
+            search,
+            localeFilter,
+            locale,
+            pageNumber,
+            pageSize,
+            cancellationToken);
+        return Ok(result);
     }
 
     [HttpGet("{id:guid}")]
