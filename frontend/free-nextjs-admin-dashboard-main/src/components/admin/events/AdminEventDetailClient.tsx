@@ -10,6 +10,7 @@ import { getAdminExhibitionById } from "@/lib/api/admin/exhibitions";
 import { getAdminVenueById } from "@/lib/api/admin/venues";
 import { getAdminSectors } from "@/lib/api/admin/sectors";
 import { getAccessToken } from "@/lib/api/auth";
+import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
 import {
   publishExhibitionAction,
   archiveExhibitionAction,
@@ -75,11 +76,11 @@ export function AdminEventDetailClient({ id, eventType }: AdminEventDetailClient
     if (!expo) return [];
     const list: { url: string; title: string }[] = [];
     if (expo.coverImageUrl) {
-      list.push({ url: expo.coverImageUrl, title: isAr ? "صورة الغلاف" : "Cover Image" });
+      list.push({ url: resolveMediaUrl(expo.coverImageUrl), title: isAr ? "صورة الغلاف" : "Cover Image" });
     }
     if (expo.gallery && Array.isArray(expo.gallery)) {
       expo.gallery.forEach((url, i) => {
-        list.push({ url, title: isAr ? `صورة ${i + 1}` : `Gallery Photo ${i + 1}` });
+        list.push({ url: resolveMediaUrl(url), title: isAr ? `صورة ${i + 1}` : `Gallery Photo ${i + 1}` });
       });
     }
     return list;
@@ -574,21 +575,25 @@ export function AdminEventDetailClient({ id, eventType }: AdminEventDetailClient
                 <span className="text-xs font-medium text-gray-500 mb-1 block">
                   {isAr ? "صورة الغلاف (انقر للتكبير)" : "Cover Image (Click to view)"}
                 </span>
-                {expo.coverImageUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => openLightbox(0)}
-                    className="group relative h-48 w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 block focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  >
-                    <Image
-                      src={expo.coverImageUrl}
-                      alt="Cover"
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-200"
-                      sizes="(max-width: 768px) 100vw, 500px"
-                    />
-                  </button>
-                ) : (
+                {expo.coverImageUrl ? (() => {
+                  const coverSrc = resolveMediaUrl(expo.coverImageUrl);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => openLightbox(0)}
+                      className="group relative h-48 w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 block focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    >
+                      <Image
+                        src={coverSrc}
+                        alt="Cover"
+                        fill
+                        unoptimized={isLocalMediaUrl(coverSrc)}
+                        className="object-cover group-hover:scale-105 transition-transform duration-200"
+                        sizes="(max-width: 768px) 100vw, 500px"
+                      />
+                    </button>
+                  );
+                })() : (
                   <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-xs text-gray-400">
                     {isAr ? "لا توجد صورة غلاف" : "No cover image"}
                   </div>
@@ -604,6 +609,7 @@ export function AdminEventDetailClient({ id, eventType }: AdminEventDetailClient
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {expo.gallery.map((imgUrl, i) => {
                     const galleryIndex = (expo.coverImageUrl ? 1 : 0) + i;
+                    const gallerySrc = resolveMediaUrl(imgUrl);
                     return (
                       <button
                         key={i}
@@ -612,9 +618,10 @@ export function AdminEventDetailClient({ id, eventType }: AdminEventDetailClient
                         className="group relative h-24 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 block focus:outline-none focus:ring-2 focus:ring-brand-500"
                       >
                         <Image
-                          src={imgUrl}
+                          src={gallerySrc}
                           alt={`Gallery ${i}`}
                           fill
+                          unoptimized={isLocalMediaUrl(gallerySrc)}
                           className="object-cover group-hover:scale-105 transition-transform duration-200"
                           sizes="150px"
                         />
@@ -712,11 +719,21 @@ export function AdminEventDetailClient({ id, eventType }: AdminEventDetailClient
                     key={s.id}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-800 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
                   >
-                    {s.iconUrl && (
-                      <span className="relative h-4 w-4">
-                        <Image src={s.iconUrl} alt={s.name} fill className="object-contain" />
-                      </span>
-                    )}
+                    {s.iconUrl && (() => {
+                      const iconSrc = resolveMediaUrl(s.iconUrl);
+                      return (
+                        <span className="relative h-4 w-4 shrink-0">
+                          <Image
+                            src={iconSrc}
+                            alt={s.name}
+                            fill
+                            sizes="16px"
+                            unoptimized={isLocalMediaUrl(iconSrc)}
+                            className="object-contain"
+                          />
+                        </span>
+                      );
+                    })()}
                     <span>{s.name}</span>
                   </span>
                 ))}
