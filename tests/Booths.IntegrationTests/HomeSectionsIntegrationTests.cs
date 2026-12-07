@@ -254,7 +254,7 @@ public class HomeSectionsIntegrationTests : IClassFixture<CustomWebApplicationFa
         });
         (await _client.SendAsync(validActivate)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Public sections response must include gallery item, locale fallback (tr -> en), and zero admin-only fields
+        // Public sections response must include gallery item, locale fallback (tr -> ar), and zero admin-only fields
         var pubTrRes = await _client.GetAsync("/api/v1/home/sections?lang=tr");
         pubTrRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var rawJson = await pubTrRes.Content.ReadAsStringAsync();
@@ -265,7 +265,7 @@ public class HomeSectionsIntegrationTests : IClassFixture<CustomWebApplicationFa
 
         var pubTrDto = JsonSerializer.Deserialize<PublicHomeSectionsDto>(rawJson, JsonOptions);
         pubTrDto!.Gallery.Should().NotBeNull();
-        pubTrDto.Gallery!.Items.Should().Contain(i => i.AltText == "Main exhibition hall");
+        pubTrDto.Gallery!.Items.Should().Contain(i => i.AltText == "قاعة المعرض الرئيسية");
 
         // Clean up uploaded image
         var delImg = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/admin/site/sections/gallery/images/{uploaded[0].Id}");

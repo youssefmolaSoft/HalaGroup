@@ -1339,15 +1339,12 @@ public class HomeSectionsService : IHomeSectionsService
         IEnumerable<T> items,
         string requestedLocale,
         Func<T, string> localeSelector,
-        Func<T, bool>? hasContent = null) where T : class
-    {
-        var list = hasContent == null ? items.ToList() : items.Where(hasContent).ToList();
-        if (list.Count == 0) list = items.ToList();
-        return list.FirstOrDefault(x => localeSelector(x).Equals(requestedLocale, StringComparison.OrdinalIgnoreCase))
-            ?? list.FirstOrDefault(x => localeSelector(x).Equals("en", StringComparison.OrdinalIgnoreCase))
-            ?? list.FirstOrDefault(x => localeSelector(x).Equals("ar", StringComparison.OrdinalIgnoreCase))
-            ?? list.FirstOrDefault();
-    }
+        Func<T, bool>? hasContent = null) where T : class =>
+        Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            items,
+            requestedLocale,
+            localeSelector,
+            hasContent).Translation;
 
     private static (string Title, string? Subtitle) ResolveSectionTitleSubtitle<T>(
         IEnumerable<T> items,
@@ -1360,12 +1357,8 @@ public class HomeSectionsService : IHomeSectionsService
         return picked == null ? (string.Empty, null) : (titleSelector(picked), subtitleSelector(picked));
     }
 
-    private static string NormalizeLocale(string? locale)
-    {
-        if (string.IsNullOrWhiteSpace(locale)) return "ar";
-        var n = locale.Trim().ToLowerInvariant();
-        return n is "ar" or "en" or "tr" ? n : "ar";
-    }
+    private static string NormalizeLocale(string? locale) =>
+        Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

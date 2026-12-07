@@ -852,33 +852,19 @@ public class ServicePagesService : IServicePagesService
         };
     }
 
-    private static string NormalizeLocale(string? locale)
-    {
-        var loc = (locale ?? "ar").Trim().ToLowerInvariant();
-        return ServicePagesConstants.SupportedLocales.Contains(loc) ? loc : "ar";
-    }
+    private static string NormalizeLocale(string? locale) =>
+        Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static string? NormalizeOptional(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static (T? Translation, string ResolvedLocale) ResolveTranslation<T>(
         ICollection<T> translations,
-        string requestedLocale) where T : class
-    {
-        if (translations.Count == 0) return (null, requestedLocale);
-
-        static string GetLocale(T item) =>
-            item.GetType().GetProperty("Locale")?.GetValue(item)?.ToString() ?? string.Empty;
-
-        var exact = translations.FirstOrDefault(t => GetLocale(t).Equals(requestedLocale, StringComparison.OrdinalIgnoreCase));
-        if (exact != null) return (exact, requestedLocale);
-
-        var en = translations.FirstOrDefault(t => GetLocale(t).Equals("en", StringComparison.OrdinalIgnoreCase));
-        if (en != null) return (en, "en");
-
-        var first = translations.First();
-        return (first, GetLocale(first));
-    }
+        string requestedLocale) where T : class =>
+        Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            translations,
+            requestedLocale,
+            t => t.GetType().GetProperty("Locale")?.GetValue(t)?.ToString() ?? string.Empty);
 
     private static void ValidateIfMatch(string currentRowVersion, string? ifMatchHeader)
     {

@@ -106,16 +106,10 @@ public class ReorderVisitorServicesRequestValidator : AbstractValidator<ReorderV
 
 public static class VisitorServicePublishRules
 {
-    public static bool HaveArabicAndEnglishNames(IEnumerable<VisitorServiceTranslation> translations)
+    public static bool HaveArabicRequiredName(IEnumerable<VisitorServiceTranslation> translations)
     {
-        var arValid = translations.Any(t =>
+        return translations.Any(t =>
             t.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(t.Name));
-
-        var enValid = translations.Any(t =>
-            t.Locale.Equals("en", StringComparison.OrdinalIgnoreCase) &&
-            !string.IsNullOrWhiteSpace(t.Name));
-
-        return arValid && enValid;
     }
 }

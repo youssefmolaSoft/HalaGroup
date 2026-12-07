@@ -29,9 +29,11 @@ public class SiteContentService : ISiteContentService
             return GetDefaultPublicHero(normalizedLocale);
         }
 
-        var translation = hero.Translations.FirstOrDefault(t => t.Locale.Equals(normalizedLocale, StringComparison.OrdinalIgnoreCase))
-                          ?? hero.Translations.FirstOrDefault(t => t.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase))
-                          ?? hero.Translations.First();
+        var (translation, resolvedLocale) = Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslation(
+            hero.Translations,
+            normalizedLocale,
+            t => t.Locale,
+            "hero");
 
         return new PublicHeroDto
         {
@@ -40,7 +42,7 @@ public class SiteContentService : ISiteContentService
             TitleHighlight = translation.TitleHighlight,
             TitlePart2 = translation.TitlePart2,
             Description = translation.Description,
-            ResolvedLocale = translation.Locale
+            ResolvedLocale = resolvedLocale
         };
     }
 
@@ -116,14 +118,8 @@ public class SiteContentService : ISiteContentService
         return MapToAdminDto(hero);
     }
 
-    private static string NormalizeLocale(string? locale)
-    {
-        if (string.IsNullOrWhiteSpace(locale)) return "ar";
-        var lower = locale.Trim().ToLowerInvariant();
-        if (lower.StartsWith("en")) return "en";
-        if (lower.StartsWith("tr")) return "tr";
-        return "ar";
-    }
+    private static string NormalizeLocale(string? locale) =>
+        Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static AdminHeroDto MapToAdminDto(SiteHeroSetting hero)
     {

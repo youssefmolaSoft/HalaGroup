@@ -114,8 +114,23 @@ public class VisitorServicesIntegrationTests : IClassFixture<CustomWebApplicatio
         var createdAr = await createdArRes.Content.ReadFromJsonAsync<AdminVisitorServiceDto>(JsonOptions);
         createdAr!.IsActive.Should().BeFalse();
 
-        // 3. Activating without English Name -> 422
-        var activateFailRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/admin/visitor-services/{createdAr.Id}/activate", adminToken));
+        // 3. Activating Arabic-only visitor service succeeds (200 OK) under Arabic-first rule
+        var activateArRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/admin/visitor-services/{createdAr.Id}/activate", adminToken));
+        activateArRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 3b. English-only service (missing Arabic) cannot be activated -> 422
+        var enOnlyReq = new CreateVisitorServiceRequest(
+            Slug: "english-only-no-ar",
+            IconUrl: "https://cdn.example.com/icon2.png",
+            DisplayOrder: 11,
+            Translations: new List<VisitorServiceTranslationDto>
+            {
+                new("en", "English Only Service", "Desc")
+            });
+        var createdEnOnlyRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/admin/visitor-services", adminToken, enOnlyReq));
+        createdEnOnlyRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var createdEnOnly = await createdEnOnlyRes.Content.ReadFromJsonAsync<AdminVisitorServiceDto>(JsonOptions);
+        var activateFailRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/admin/visitor-services/{createdEnOnly!.Id}/activate", adminToken));
         activateFailRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         // 4. Create with English Name and empty Slug -> auto-generates slug from English Name, IsActive = false
@@ -221,9 +236,9 @@ public class VisitorServicesIntegrationTests : IClassFixture<CustomWebApplicatio
         var idx1B = list.FindIndex(x => x.Id == idOrder1B);
 
         idx0.Should().BeLessThan(idx1A);
-        idx1A.Should().BeLessThan(idx1B); // "Alpha TR" < "Beta Service" (same DisplayOrder=1)
-        list[idx1B].Name.Should().Be("Beta Service"); // Missing 'tr' fell back to 'en'
-        list[idx1B].Description.Should().Be("Beta EN desc");
+        idx1A.Should().BeLessThan(idx1B);
+        list[idx1B].Name.Should().Be("ب خدمة"); // Missing 'tr' fell back to 'ar'
+        list[idx1B].Description.Should().BeNull();
 
         // Test Reorder: move idOrder1B to DisplayOrder = 0 and idOrder0 to DisplayOrder = 5
         var reorderReq = new ReorderVisitorServicesRequest(new List<VisitorServiceOrderItemDto>

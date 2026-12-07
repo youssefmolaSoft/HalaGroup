@@ -1,12 +1,13 @@
 using System.Globalization;
+using Booths.Application.Common.Helpers;
 using Microsoft.AspNetCore.Localization;
 
 namespace Booths.Api.Extensions;
 
 public static class LocalizationExtensions
 {
-    public static readonly string[] SupportedLocales = ["ar", "en", "tr"];
-    public const string DefaultLocale = "ar";
+    public static readonly string[] SupportedLocales = LocaleHelper.SupportedLocales.ToArray();
+    public const string DefaultLocale = LocaleHelper.PrimaryDefaultLocale;
 
     public static IServiceCollection AddAppLocalization(this IServiceCollection services)
     {

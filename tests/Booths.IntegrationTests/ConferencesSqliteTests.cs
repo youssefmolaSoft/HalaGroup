@@ -230,6 +230,7 @@ public class ConferencesSqliteTests : IDisposable
             SectorIds = new List<Guid> { expoSectorId },
             Translations = new List<AdminExhibitionTranslationDto>
             {
+                new() { Locale = "ar", Name = "مؤتمر مسودة", Slug = "draft-conf-ar" },
                 new() { Locale = "en", Name = "Draft Conf", Slug = "draft-conf" }
             }
         });
@@ -316,6 +317,7 @@ public class ConferencesSqliteTests : IDisposable
             VisitorServiceIds = new List<Guid> { visitorServiceId },
             Translations = new List<AdminExhibitionTranslationDto>
             {
+                new() { Locale = "ar", Name = "مؤتمر مشترك", Slug = "shared-guard-conf-ar" },
                 new() { Locale = "en", Name = "Shared Guard Conf", Slug = "Shared-Guard-Conf" }
             }
         });
@@ -330,6 +332,7 @@ public class ConferencesSqliteTests : IDisposable
             VenueId = venueId,
             Translations = new List<AdminExhibitionTranslationDto>
             {
+                new() { Locale = "ar", Name = "معرض مكرر", Slug = "dup-slug-expo-ar" },
                 new() { Locale = "en", Name = "Dup Slug Expo", Slug = "shared-guard-conf" }
             }
         });
@@ -359,6 +362,7 @@ public class ConferencesSqliteTests : IDisposable
             VenueId = venueId,
             Translations = new List<AdminExhibitionTranslationDto>
             {
+                new() { Locale = "ar", Name = "تغيير النوع", Slug = "shared-guard-conf-ar" },
                 new() { Locale = "en", Name = "Changed", Slug = "shared-guard-conf" }
             }
         });
@@ -374,6 +378,7 @@ public class ConferencesSqliteTests : IDisposable
             VenueId = venueId,
             Translations = new List<AdminExhibitionTranslationDto>
             {
+                new() { Locale = "ar", Name = "مؤتمر محدث", Slug = "shared-guard-conf-ar" },
                 new() { Locale = "en", Name = "Updated Conf Name", Slug = "shared-guard-conf" }
             }
         });

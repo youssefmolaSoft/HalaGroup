@@ -266,16 +266,16 @@ public class AboutPageIntegrationTests : IClassFixture<CustomWebApplicationFacto
         var pubRes = await _client.SendAsync(pubReq);
         pubRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // 8. Public endpoint returns 200 in tr -> falls back to English; verifies ordering & altText fallback
+        // 8. Public endpoint returns 200 in tr -> falls back to Arabic; verifies ordering & altText fallback
         var trPublicRes = await _client.GetAsync("/api/v1/pages/about?lang=tr");
         trPublicRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var trDto = await trPublicRes.Content.ReadFromJsonAsync<PublicAboutPageDto>(JsonOptions);
-        trDto!.ResolvedLocale.Should().Be("en");
-        trDto.Title.Should().Be("About Us");
-        trDto.Values.Select(v => v.Title).Should().ContainInOrder("First Value", "Second Value");
+        trDto!.ResolvedLocale.Should().Be("ar");
+        trDto.Title.Should().Be("من نحن");
+        trDto.Values.Select(v => v.Title).Should().ContainInOrder("القيمة الأولى", "القيمة الثانية");
         trDto.Gallery.Should().HaveCount(2);
-        trDto.Gallery[0].AltText.Should().Be("Cap Only"); // falls back to caption
-        trDto.Gallery[1].AltText.Should().Be("About Us"); // falls back to page title
+        trDto.Gallery[0].AltText.Should().Be("Cap Only"); // falls back to caption (only EN gallery translation exists)
+        trDto.Gallery[1].AltText.Should().Be("من نحن"); // falls back to resolved Arabic page title
 
         // 9. Verify audit logs recorded changes & publish event
         using var scope = _factory.Services.CreateScope();

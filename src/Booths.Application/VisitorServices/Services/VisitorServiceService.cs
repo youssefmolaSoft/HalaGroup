@@ -170,18 +170,18 @@ public class VisitorServiceService : IVisitorServiceService
 
         if (request.IsActive.HasValue)
         {
-            if (request.IsActive.Value && !VisitorServicePublishRules.HaveArabicAndEnglishNames(service.Translations))
+            if (request.IsActive.Value && !VisitorServicePublishRules.HaveArabicRequiredName(service.Translations))
             {
                 throw new BusinessRuleException(
-                    "Cannot publish/activate visitor service. At least Arabic ('ar') and English ('en') names are required.",
+                    "لا يمكن تفعيل الخدمة بدون إدخال الاسم باللغة العربية ('ar').",
                     "PublishingRequirementFailed");
             }
             service.IsActive = request.IsActive.Value;
         }
-        else if (service.IsActive && !VisitorServicePublishRules.HaveArabicAndEnglishNames(service.Translations))
+        else if (service.IsActive && !VisitorServicePublishRules.HaveArabicRequiredName(service.Translations))
         {
             throw new BusinessRuleException(
-                "An active visitor service must retain both Arabic ('ar') and English ('en') names.",
+                "الخدمة المفعّلة يجب أن تحتوي على الاسم باللغة العربية ('ar').",
                 "PublishingRequirementFailed");
         }
 
@@ -199,10 +199,10 @@ public class VisitorServiceService : IVisitorServiceService
             throw new NotFoundException(nameof(VisitorService), id);
         }
 
-        if (!VisitorServicePublishRules.HaveArabicAndEnglishNames(service.Translations))
+        if (!VisitorServicePublishRules.HaveArabicRequiredName(service.Translations))
         {
             throw new BusinessRuleException(
-                "Cannot publish/activate visitor service. At least Arabic ('ar') and English ('en') names are required.",
+                "لا يمكن تفعيل الخدمة بدون إدخال الاسم باللغة العربية ('ar').",
                 "PublishingRequirementFailed");
         }
 

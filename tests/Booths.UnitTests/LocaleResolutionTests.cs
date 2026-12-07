@@ -27,37 +27,61 @@ public class LocaleResolutionTests
     }
 
     [Fact]
-    public void ResolveExhibitionTranslation_WhenRequestedLocaleIsMissing_ShouldFallbackToEnglish()
+    public void ResolveExhibitionTranslation_WhenRequestedLocaleIsMissing_ShouldFallbackToArabic()
     {
-        // Arrange (Turkish missing, French requested)
         var translations = new List<ExhibitionTranslation>
         {
             new() { Locale = "ar", Name = "المعرض العربي" },
             new() { Locale = "en", Name = "English Expo" }
         };
 
-        // Act
-        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, "fr");
+        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, "tr");
 
-        // Assert
-        resolvedLocale.Should().Be("en");
-        trans.Name.Should().Be("English Expo");
+        resolvedLocale.Should().Be("ar");
+        trans.Name.Should().Be("المعرض العربي");
     }
 
     [Fact]
-    public void ResolveExhibitionTranslation_WhenBothRequestedAndEnglishAreMissing_ShouldFallbackToArabic()
+    public void ResolveExhibitionTranslation_WhenRequestedIsNull_ShouldDefaultToArabic()
     {
-        // Arrange (Only Arabic exists)
         var translations = new List<ExhibitionTranslation>
         {
+            new() { Locale = "en", Name = "English Expo" },
             new() { Locale = "ar", Name = "المعرض العربي" }
         };
 
-        // Act
-        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, "tr");
+        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, null);
 
-        // Assert
         resolvedLocale.Should().Be("ar");
         trans.Name.Should().Be("المعرض العربي");
+    }
+
+    [Fact]
+    public void ResolveExhibitionTranslation_WhenArabicMissingAndOnlyEnglishExists_ShouldFallbackToEnglish()
+    {
+        var translations = new List<ExhibitionTranslation>
+        {
+            new() { Locale = "en", Name = "English Only Expo" },
+            new() { Locale = "tr", Name = "Turkce Fuar" }
+        };
+
+        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, "ar");
+
+        resolvedLocale.Should().Be("en");
+        trans.Name.Should().Be("English Only Expo");
+    }
+
+    [Fact]
+    public void ResolveExhibitionTranslation_WhenArabicAndEnglishMissing_ShouldFallbackToTurkish()
+    {
+        var translations = new List<ExhibitionTranslation>
+        {
+            new() { Locale = "tr", Name = "Sadece Turkce" }
+        };
+
+        var (trans, resolvedLocale) = LocaleHelper.ResolveExhibitionTranslation(translations, "ar");
+
+        resolvedLocale.Should().Be("tr");
+        trans.Name.Should().Be("Sadece Turkce");
     }
 }

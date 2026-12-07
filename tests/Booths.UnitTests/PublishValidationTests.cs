@@ -8,9 +8,8 @@ namespace Booths.UnitTests;
 public class PublishValidationTests
 {
     [Fact]
-    public void HaveArabicAndEnglishPublishingRequirements_WhenBothArAndEnAreComplete_ShouldReturnTrue()
+    public void HaveArabicPublishingRequirements_WhenBothArAndEnAreComplete_ShouldReturnTrue()
     {
-        // Arrange
         var translations = new List<ExhibitionTranslation>
         {
             new() { Locale = "ar", Name = "معرض التقنية", ShortDescription = "وصف مختصر للمعرض" },
@@ -18,60 +17,45 @@ public class PublishValidationTests
             new() { Locale = "tr", Name = "Teknoloji Fuari", ShortDescription = "Kisa aciklama" }
         };
 
-        // Act
-        var result = PublishExhibitionValidator.HaveArabicAndEnglishPublishingRequirements(translations);
-
-        // Assert
+        var result = PublishExhibitionValidator.HaveArabicPublishingRequirements(translations);
         result.Should().BeTrue();
     }
 
     [Fact]
-    public void HaveArabicAndEnglishPublishingRequirements_WhenArabicIsMissing_ShouldReturnFalse()
+    public void HaveArabicPublishingRequirements_WhenArabicIsMissing_ShouldReturnFalse()
     {
-        // Arrange
         var translations = new List<ExhibitionTranslation>
         {
             new() { Locale = "en", Name = "Tech Expo", ShortDescription = "Short description for expo" },
             new() { Locale = "tr", Name = "Teknoloji Fuari", ShortDescription = "Kisa aciklama" }
         };
 
-        // Act
-        var result = PublishExhibitionValidator.HaveArabicAndEnglishPublishingRequirements(translations);
-
-        // Assert
+        var result = PublishExhibitionValidator.HaveArabicPublishingRequirements(translations);
         result.Should().BeFalse();
     }
 
     [Fact]
-    public void HaveArabicAndEnglishPublishingRequirements_WhenEnglishIsMissing_ShouldReturnFalse()
+    public void HaveArabicPublishingRequirements_WhenEnglishIsMissing_ShouldReturnTrue()
     {
-        // Arrange
         var translations = new List<ExhibitionTranslation>
         {
             new() { Locale = "ar", Name = "معرض التقنية", ShortDescription = "وصف مختصر للمعرض" }
         };
 
-        // Act
-        var result = PublishExhibitionValidator.HaveArabicAndEnglishPublishingRequirements(translations);
-
-        // Assert
-        result.Should().BeFalse();
+        var result = PublishExhibitionValidator.HaveArabicPublishingRequirements(translations);
+        result.Should().BeTrue();
     }
 
     [Fact]
-    public void HaveArabicAndEnglishPublishingRequirements_WhenShortDescriptionIsEmpty_ShouldReturnFalse()
+    public void HaveArabicPublishingRequirements_WhenArabicShortDescriptionIsEmpty_ShouldReturnFalse()
     {
-        // Arrange
         var translations = new List<ExhibitionTranslation>
         {
-            new() { Locale = "ar", Name = "معرض التقنية", ShortDescription = "" }, // Empty short description
+            new() { Locale = "ar", Name = "معرض التقنية", ShortDescription = "" },
             new() { Locale = "en", Name = "Tech Expo", ShortDescription = "Valid short description" }
         };
 
-        // Act
-        var result = PublishExhibitionValidator.HaveArabicAndEnglishPublishingRequirements(translations);
-
-        // Assert
+        var result = PublishExhibitionValidator.HaveArabicPublishingRequirements(translations);
         result.Should().BeFalse();
     }
 }

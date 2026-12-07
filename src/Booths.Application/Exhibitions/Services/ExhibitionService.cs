@@ -589,12 +589,12 @@ public class ExhibitionService : IExhibitionService
             throw new NotFoundException(nameof(Exhibition), id);
         }
 
-        // Enforce Publishing Business Rule: Arabic + English Name and ShortDescription
-        var isValidForPublishing = PublishExhibitionValidator.HaveArabicAndEnglishPublishingRequirements(exhibition.Translations);
+        // Enforce Publishing Business Rule: Arabic Name and ShortDescription required (EN/TR optional)
+        var isValidForPublishing = PublishExhibitionValidator.HaveArabicPublishingRequirements(exhibition.Translations);
         if (!isValidForPublishing)
         {
             throw new BusinessRuleException(
-                "Cannot publish exhibition. Publishing requires at least Arabic ('ar') and English ('en') translations, each with a valid Name and ShortDescription.",
+                "لا يمكن نشر الفعالية. يتطلب النشر وجود الترجمة العربية ('ar') مع اسم ووصف مختصر صالحين.",
                 "PublishingRequirementFailed");
         }
 

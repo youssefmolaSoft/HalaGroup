@@ -4,115 +4,110 @@ namespace Booths.Application.Common.Helpers;
 
 public static class LocaleHelper
 {
-    public const string DefaultFallbackLocale = "en";
     public const string PrimaryDefaultLocale = "ar";
+    public const string SecondaryFallbackLocale = "en";
+    public const string TertiaryFallbackLocale = "tr";
 
-    public static (ExhibitionTranslation Translation, string ResolvedLocale) ResolveExhibitionTranslation(
-        IEnumerable<ExhibitionTranslation>? translations, 
-        string? requestedLocale)
+    public static readonly IReadOnlyList<string> SupportedLocales =
+        [PrimaryDefaultLocale, SecondaryFallbackLocale, TertiaryFallbackLocale];
+
+    public static readonly IReadOnlyList<string> FallbackChain =
+        [PrimaryDefaultLocale, SecondaryFallbackLocale, TertiaryFallbackLocale];
+
+    public static string NormalizeLocale(string? requestedLocale)
     {
-        if (translations == null || !translations.Any())
+        if (string.IsNullOrWhiteSpace(requestedLocale))
         {
-            throw new InvalidOperationException("No translations found for exhibition.");
+            return PrimaryDefaultLocale;
         }
 
-        var normalized = string.IsNullOrWhiteSpace(requestedLocale) ? PrimaryDefaultLocale : requestedLocale.Trim().ToLowerInvariant();
+        var normalized = requestedLocale.Trim().ToLowerInvariant();
+        if (normalized.StartsWith(SecondaryFallbackLocale, StringComparison.Ordinal))
+            return SecondaryFallbackLocale;
+        if (normalized.StartsWith(TertiaryFallbackLocale, StringComparison.Ordinal))
+            return TertiaryFallbackLocale;
+        return PrimaryDefaultLocale;
+    }
+
+    public static (T? Translation, string ResolvedLocale) ResolveTranslationOrDefault<T>(
+        IEnumerable<T>? translations,
+        string? requestedLocale,
+        Func<T, string> localeSelector,
+        Func<T, bool>? hasContent = null) where T : class
+    {
+        if (translations == null)
+        {
+            return (null, PrimaryDefaultLocale);
+        }
+
+        var list = translations.ToList();
+        if (list.Count == 0)
+        {
+            return (null, PrimaryDefaultLocale);
+        }
+
+        var normalized = NormalizeLocale(requestedLocale);
 
         // 1. Exact match with requested locale
-        var match = translations.FirstOrDefault(t => t.Locale.Equals(normalized, StringComparison.OrdinalIgnoreCase));
-        if (match != null)
+        var exact = list.FirstOrDefault(t => localeSelector(t).Equals(normalized, StringComparison.OrdinalIgnoreCase));
+        if (exact != null && (hasContent == null || hasContent(exact)))
         {
-            return (match, match.Locale);
+            return (exact, localeSelector(exact));
         }
 
-        // 2. English Fallback
-        var enMatch = translations.FirstOrDefault(t => t.Locale.Equals(DefaultFallbackLocale, StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null)
+        // 2. Fallback chain: ar -> en -> tr
+        foreach (var fallbackLocale in FallbackChain)
         {
-            return (enMatch, enMatch.Locale);
+            if (fallbackLocale.Equals(normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var match = list.FirstOrDefault(t => localeSelector(t).Equals(fallbackLocale, StringComparison.OrdinalIgnoreCase));
+            if (match != null && (hasContent == null || hasContent(match)))
+            {
+                return (match, localeSelector(match));
+            }
         }
 
-        // 3. Arabic Primary Fallback
-        var arMatch = translations.FirstOrDefault(t => t.Locale.Equals(PrimaryDefaultLocale, StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null)
-        {
-            return (arMatch, arMatch.Locale);
-        }
-
-        // 4. Any first translation
-        var first = translations.First();
-        return (first, first.Locale);
+        // 3. Any available translation (even if partial)
+        var any = exact ?? list.First();
+        return (any, localeSelector(any));
     }
+
+    public static (T Translation, string ResolvedLocale) ResolveTranslation<T>(
+        IEnumerable<T>? translations,
+        string? requestedLocale,
+        Func<T, string> localeSelector,
+        string entityName = "entity",
+        Func<T, bool>? hasContent = null) where T : class
+    {
+        var (resolved, locale) = ResolveTranslationOrDefault(translations, requestedLocale, localeSelector, hasContent);
+        if (resolved == null)
+        {
+            throw new InvalidOperationException($"No translations found for {entityName}.");
+        }
+
+        return (resolved, locale);
+    }
+
+    public static (ExhibitionTranslation Translation, string ResolvedLocale) ResolveExhibitionTranslation(
+        IEnumerable<ExhibitionTranslation>? translations,
+        string? requestedLocale) =>
+        ResolveTranslation(translations, requestedLocale, t => t.Locale, "exhibition");
 
     public static (VenueTranslation Translation, string ResolvedLocale) ResolveVenueTranslation(
-        IEnumerable<VenueTranslation>? translations, 
-        string? requestedLocale)
-    {
-        if (translations == null || !translations.Any())
-        {
-            throw new InvalidOperationException("No translations found for venue.");
-        }
-
-        var normalized = string.IsNullOrWhiteSpace(requestedLocale) ? PrimaryDefaultLocale : requestedLocale.Trim().ToLowerInvariant();
-
-        var match = translations.FirstOrDefault(t => t.Locale.Equals(normalized, StringComparison.OrdinalIgnoreCase));
-        if (match != null) return (match, match.Locale);
-
-        var enMatch = translations.FirstOrDefault(t => t.Locale.Equals(DefaultFallbackLocale, StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null) return (enMatch, enMatch.Locale);
-
-        var arMatch = translations.FirstOrDefault(t => t.Locale.Equals(PrimaryDefaultLocale, StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null) return (arMatch, arMatch.Locale);
-
-        var first = translations.First();
-        return (first, first.Locale);
-    }
+        IEnumerable<VenueTranslation>? translations,
+        string? requestedLocale) =>
+        ResolveTranslation(translations, requestedLocale, t => t.Locale, "venue");
 
     public static (SectorTranslation Translation, string ResolvedLocale) ResolveSectorTranslation(
-        IEnumerable<SectorTranslation>? translations, 
-        string? requestedLocale)
-    {
-        if (translations == null || !translations.Any())
-        {
-            throw new InvalidOperationException("No translations found for sector.");
-        }
-
-        var normalized = string.IsNullOrWhiteSpace(requestedLocale) ? PrimaryDefaultLocale : requestedLocale.Trim().ToLowerInvariant();
-
-        var match = translations.FirstOrDefault(t => t.Locale.Equals(normalized, StringComparison.OrdinalIgnoreCase));
-        if (match != null) return (match, match.Locale);
-
-        var enMatch = translations.FirstOrDefault(t => t.Locale.Equals(DefaultFallbackLocale, StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null) return (enMatch, enMatch.Locale);
-
-        var arMatch = translations.FirstOrDefault(t => t.Locale.Equals(PrimaryDefaultLocale, StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null) return (arMatch, arMatch.Locale);
-
-        var first = translations.First();
-        return (first, first.Locale);
-    }
+        IEnumerable<SectorTranslation>? translations,
+        string? requestedLocale) =>
+        ResolveTranslation(translations, requestedLocale, t => t.Locale, "sector");
 
     public static (VisitorServiceTranslation Translation, string ResolvedLocale) ResolveVisitorServiceTranslation(
         IEnumerable<VisitorServiceTranslation>? translations,
-        string? requestedLocale)
-    {
-        if (translations == null || !translations.Any())
-        {
-            throw new InvalidOperationException("No translations found for visitor service.");
-        }
-
-        var normalized = string.IsNullOrWhiteSpace(requestedLocale) ? PrimaryDefaultLocale : requestedLocale.Trim().ToLowerInvariant();
-
-        var match = translations.FirstOrDefault(t => t.Locale.Equals(normalized, StringComparison.OrdinalIgnoreCase));
-        if (match != null) return (match, match.Locale);
-
-        var enMatch = translations.FirstOrDefault(t => t.Locale.Equals(DefaultFallbackLocale, StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null) return (enMatch, enMatch.Locale);
-
-        var arMatch = translations.FirstOrDefault(t => t.Locale.Equals(PrimaryDefaultLocale, StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null) return (arMatch, arMatch.Locale);
-
-        var first = translations.First();
-        return (first, first.Locale);
-    }
+        string? requestedLocale) =>
+        ResolveTranslation(translations, requestedLocale, t => t.Locale, "visitor service");
 }

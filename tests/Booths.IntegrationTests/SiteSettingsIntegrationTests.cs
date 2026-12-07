@@ -138,15 +138,15 @@ public class SiteSettingsIntegrationTests : IClassFixture<CustomWebApplicationFa
         saved!.Phone.Should().Be("+905551112233");
         saved.WhatsAppNumber.Should().Be("905554445566");
 
-        // 5. Public endpoint in tr -> falls back to English address, hides inactive X link, keeps order (LinkedIn then Instagram), includes cache headers
+        // 5. Public endpoint in tr -> falls back to Arabic address, hides inactive X link, keeps order (LinkedIn then Instagram), includes cache headers
         var pubTrRes = await _client.GetAsync("/api/v1/site-settings?lang=tr");
         pubTrRes.StatusCode.Should().Be(HttpStatusCode.OK);
         pubTrRes.Headers.CacheControl?.Public.Should().BeTrue();
         pubTrRes.Headers.CacheControl?.MaxAge.Should().Be(TimeSpan.FromSeconds(60));
 
         var pubTr = await pubTrRes.Content.ReadFromJsonAsync<PublicSiteSettingsDto>(JsonOptions);
-        pubTr!.ResolvedLocale.Should().Be("en");
-        pubTr.Address.Should().Be("Istanbul, Turkey");
+        pubTr!.ResolvedLocale.Should().Be("ar");
+        pubTr.Address.Should().Be("إسطنبول، تركيا");
         pubTr.Phone.Should().Be("+905551112233");
         pubTr.WhatsAppNumber.Should().Be("905554445566");
         pubTr.SocialLinks.Should().HaveCount(2);

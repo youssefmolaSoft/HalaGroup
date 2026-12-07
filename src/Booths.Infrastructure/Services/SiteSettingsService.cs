@@ -309,26 +309,15 @@ public class SiteSettingsService : ISiteSettingsService
             return (null, requestedLocale);
         }
 
-        var exact = list.FirstOrDefault(t => t.Locale.Equals(requestedLocale, StringComparison.OrdinalIgnoreCase));
-        if (exact != null && !string.IsNullOrWhiteSpace(exact.Address))
-        {
-            return (exact.Address, exact.Locale);
-        }
+        var (matched, resolvedLocale) = Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            list,
+            requestedLocale,
+            t => t.Locale,
+            t => !string.IsNullOrWhiteSpace(t.Address));
 
-        // English fallback for missing locale
-        var enMatch = list.FirstOrDefault(t => t.Locale.Equals("en", StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null && !string.IsNullOrWhiteSpace(enMatch.Address))
-        {
-            return (enMatch.Address, enMatch.Locale);
-        }
-
-        var arMatch = list.FirstOrDefault(t => t.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null && !string.IsNullOrWhiteSpace(arMatch.Address))
-        {
-            return (arMatch.Address, arMatch.Locale);
-        }
-
-        return (null, requestedLocale);
+        return matched != null && !string.IsNullOrWhiteSpace(matched.Address)
+            ? (matched.Address, resolvedLocale)
+            : (null, requestedLocale);
     }
 
     private static string? ResolveTranslatedField(
@@ -336,26 +325,18 @@ public class SiteSettingsService : ISiteSettingsService
         string requestedLocale,
         Func<SiteSettingsTranslation, string?> selector)
     {
-        var list = translations.ToList();
-        var exact = list.FirstOrDefault(t => t.Locale.Equals(requestedLocale, StringComparison.OrdinalIgnoreCase));
-        var exactVal = exact != null ? selector(exact) : null;
-        if (!string.IsNullOrWhiteSpace(exactVal)) return exactVal;
+        var (matched, _) = Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            translations,
+            requestedLocale,
+            t => t.Locale,
+            t => !string.IsNullOrWhiteSpace(selector(t)));
 
-        var enMatch = list.FirstOrDefault(t => t.Locale.Equals("en", StringComparison.OrdinalIgnoreCase));
-        var enVal = enMatch != null ? selector(enMatch) : null;
-        if (!string.IsNullOrWhiteSpace(enVal)) return enVal;
-
-        var arMatch = list.FirstOrDefault(t => t.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase));
-        var arVal = arMatch != null ? selector(arMatch) : null;
-        return !string.IsNullOrWhiteSpace(arVal) ? arVal : null;
+        var val = matched != null ? selector(matched) : null;
+        return !string.IsNullOrWhiteSpace(val) ? val : null;
     }
 
-    private static string NormalizeLocale(string? locale)
-    {
-        if (string.IsNullOrWhiteSpace(locale)) return "ar";
-        var n = locale.Trim().ToLowerInvariant();
-        return SiteSettingsConstants.SupportedLocales.Contains(n) ? n : "ar";
-    }
+    private static string NormalizeLocale(string? locale) =>
+        Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static string? NormalizeOptional(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

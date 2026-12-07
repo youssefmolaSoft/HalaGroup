@@ -79,11 +79,11 @@ public class ServicePagesSqliteTests : IDisposable
 
         await dup.Should().ThrowAsync<BusinessRuleException>();
 
-        // Case-insensitive lookup + fallback to English when Turkish is missing
+        // Case-insensitive lookup + fallback to Arabic when Turkish is missing
         var fetched = await _service.GetPublicBySlugAsync("VIP-Concierge", "tr");
         fetched.Should().NotBeNull();
-        fetched!.Title.Should().Be("VIP Concierge");
-        fetched.ResolvedLocale.Should().Be("en");
+        fetched!.Title.Should().Be("خدمات كبار الشخصيات");
+        fetched.ResolvedLocale.Should().Be("ar");
     }
 
     [Fact]

@@ -37,8 +37,9 @@ public class CreateExhibitionRequestValidator : AbstractValidator<CreateExhibiti
             .WithMessage("RegistrationWhatsAppNumber must be a valid international phone number (e.g. +905551234567).");
 
         RuleFor(x => x.Translations)
-            .NotEmpty().WithMessage("At least one translation is required.")
-            .Must(HaveUniqueLocales).WithMessage("Translations must have unique locales.");
+            .NotEmpty().WithMessage("الترجمة العربية مطلوبة.")
+            .Must(HaveArabicTranslation).WithMessage("الترجمة العربية ('ar') مطلوبة.")
+            .Must(HaveUniqueLocales).WithMessage("يجب ألا تتكرر نفس اللغة في الترجمات.");
 
         RuleForEach(x => x.Translations).SetValidator(new AdminExhibitionTranslationValidator());
     }
@@ -55,6 +56,15 @@ public class CreateExhibitionRequestValidator : AbstractValidator<CreateExhibiti
         {
             return false;
         }
+    }
+
+    private static bool HaveArabicTranslation(List<AdminExhibitionTranslationDto> translations)
+    {
+        if (translations == null) return false;
+        return translations.Any(t =>
+            t.Locale != null &&
+            t.Locale.Trim().Equals(LocaleHelper.PrimaryDefaultLocale, StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(t.Name));
     }
 
     private static bool HaveUniqueLocales(List<AdminExhibitionTranslationDto> translations)

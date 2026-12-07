@@ -634,45 +634,15 @@ public partial class AboutPageService : IAboutPageService
         IEnumerable<T> translations,
         string? requestedLocale,
         Func<T, string> localeSelector,
-        Func<T, bool> hasContent) where T : class
-    {
-        var list = translations.ToList();
-        if (list.Count == 0)
-        {
-            return (null, "ar");
-        }
+        Func<T, bool> hasContent) where T : class =>
+        Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            translations,
+            requestedLocale,
+            localeSelector,
+            hasContent);
 
-        var normalized = NormalizeLocale(requestedLocale);
-
-        var exact = list.FirstOrDefault(t => localeSelector(t).Equals(normalized, StringComparison.OrdinalIgnoreCase));
-        if (exact != null && hasContent(exact))
-        {
-            return (exact, localeSelector(exact));
-        }
-
-        // Prompt rule: missing locale -> English fallback
-        var enMatch = list.FirstOrDefault(t => localeSelector(t).Equals("en", StringComparison.OrdinalIgnoreCase));
-        if (enMatch != null && hasContent(enMatch))
-        {
-            return (enMatch, localeSelector(enMatch));
-        }
-
-        var arMatch = list.FirstOrDefault(t => localeSelector(t).Equals("ar", StringComparison.OrdinalIgnoreCase));
-        if (arMatch != null && hasContent(arMatch))
-        {
-            return (arMatch, localeSelector(arMatch));
-        }
-
-        var fallback = exact ?? enMatch ?? arMatch ?? list.First();
-        return (fallback, localeSelector(fallback));
-    }
-
-    private static string NormalizeLocale(string? locale)
-    {
-        if (string.IsNullOrWhiteSpace(locale)) return "ar";
-        var n = locale.Trim().ToLowerInvariant();
-        return AboutPageConstants.SupportedLocales.Contains(n) ? n : "ar";
-    }
+    private static string NormalizeLocale(string? locale) =>
+        Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static string? NormalizeOptional(string? value)
     {
