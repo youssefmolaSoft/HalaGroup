@@ -18,14 +18,13 @@ test("normalizeInternationalPhone and isValidInternationalVisitorPhone handle in
   assert.equal(isValidInternationalVisitorPhone("12345"), false);
 });
 
-test("validateRegistrationForm enforces exhibitor company requirement and consent", () => {
+test("validateRegistrationForm enforces exhibitor company requirement", () => {
   const visitorMissingCompany = validateRegistrationForm(
     {
       type: "visitor",
       fullName: "Omar Ali",
       phone: "+905551234567",
       company: "",
-      consent: true,
     },
     "en"
   );
@@ -37,12 +36,10 @@ test("validateRegistrationForm enforces exhibitor company requirement and consen
       fullName: "Omar Ali",
       phone: "+905551234567",
       company: "",
-      consent: false,
     },
     "en"
   );
   assert.ok(exhibitorMissingCompany.company);
-  assert.ok(exhibitorMissingCompany.consent);
 });
 
 test("buildWhatsAppRegistrationUrl builds localized message, omits empty fields, and strips control chars", () => {

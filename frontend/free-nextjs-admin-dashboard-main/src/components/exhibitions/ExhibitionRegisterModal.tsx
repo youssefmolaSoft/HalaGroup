@@ -31,7 +31,6 @@ const INITIAL_VALUES: WhatsAppRegistrationFormValues = {
   company: "",
   country: "",
   notes: "",
-  consent: false,
 };
 
 export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = ({
@@ -53,7 +52,6 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
   const [mounted, setMounted] = useState(false);
   const [values, setValues] = useState<WhatsAppRegistrationFormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<Partial<Record<keyof WhatsAppRegistrationFormValues, string>>>({});
-  const [showPrivacyNote, setShowPrivacyNote] = useState(false);
   const [submittedResult, setSubmittedResult] = useState<WhatsAppUrlResult | null>(null);
   const [copiedMessage, setCopiedMessage] = useState(false);
 
@@ -514,46 +512,6 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
                 {errors.notes && (
                   <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
                     {errors.notes}
-                  </p>
-                )}
-              </div>
-
-              {/* Consent Checkbox */}
-              <div className="space-y-1.5">
-                <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input
-                    id="reg-consent"
-                    data-field="consent"
-                    type="checkbox"
-                    checked={values.consent}
-                    onChange={(e) => updateField("consent", e.target.checked)}
-                    aria-invalid={Boolean(errors.consent)}
-                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500 dark:border-gray-600 dark:bg-gray-900 shrink-0"
-                  />
-                  <span className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {t.consentPrefix}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setShowPrivacyNote((prev) => !prev);
-                      }}
-                      className="font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded"
-                    >
-                      {t.privacyLink}
-                    </button>
-                  </span>
-                </label>
-
-                {showPrivacyNote && (
-                  <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#1a1b1f] p-3 text-[11px] text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {t.privacySummary}
-                  </div>
-                )}
-
-                {errors.consent && (
-                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
-                    {errors.consent}
                   </p>
                 )}
               </div>
