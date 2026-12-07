@@ -71,6 +71,22 @@ public class SectorRepository : ISectorRepository
             .AnyAsync(es => es.SectorId == id, cancellationToken);
     }
 
+    public async Task<bool> SlugExistsAsync(string locale, string slug, Guid? excludeSectorId = null, CancellationToken cancellationToken = default)
+    {
+        var normalizedLocale = locale.Trim().ToLowerInvariant();
+        var normalizedSlug = slug.Trim().ToLowerInvariant();
+        var query = _context.SectorTranslations
+            .AsNoTracking()
+            .Where(st => st.Locale == normalizedLocale && st.Slug == normalizedSlug);
+
+        if (excludeSectorId.HasValue)
+        {
+            query = query.Where(st => st.SectorId != excludeSectorId.Value);
+        }
+
+        return await query.AnyAsync(cancellationToken);
+    }
+
     public async Task<Dictionary<Guid, int>> GetPublishedEventCountsAsync(ExhibitionType type, CancellationToken cancellationToken = default)
     {
         return await _context.ExhibitionSectors

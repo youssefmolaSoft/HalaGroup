@@ -5,6 +5,7 @@ using Booths.Application.Exhibitions.Dtos.Admin;
 using Booths.Application.Exhibitions.Services;
 using Booths.Application.Exhibitions.Validators;
 using Booths.Application.Sectors.Services;
+using Booths.Application.Sectors.Validators;
 using Booths.Application.SiteSettings.Dtos;
 using Booths.Application.SiteSettings.Interfaces;
 using Booths.Application.Venues.Services;
@@ -57,7 +58,10 @@ public class ConferencesSqliteTests : IDisposable
             new FakeSiteSettingsService(),
             new NoOpAuditService());
 
-        _sectorService = new SectorService(sectorRepo);
+        _sectorService = new SectorService(
+            sectorRepo,
+            new CreateSectorRequestValidator(),
+            new UpdateSectorRequestValidator());
         _venueService = new VenueService(
             venueRepo,
             new CreateVenueRequestValidator(),

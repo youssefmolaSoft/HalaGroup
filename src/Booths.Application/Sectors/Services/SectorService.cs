@@ -5,16 +5,24 @@ using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
 using Booths.Domain.Entities;
 using Booths.Domain.Enums;
+using FluentValidation;
 
 namespace Booths.Application.Sectors.Services;
 
 public class SectorService : ISectorService
 {
     private readonly ISectorRepository _repository;
+    private readonly IValidator<CreateSectorRequest> _createValidator;
+    private readonly IValidator<UpdateSectorRequest> _updateValidator;
 
-    public SectorService(ISectorRepository repository)
+    public SectorService(
+        ISectorRepository repository,
+        IValidator<CreateSectorRequest> createValidator,
+        IValidator<UpdateSectorRequest> updateValidator)
     {
         _repository = repository;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
 
     public async Task<IReadOnlyList<SectorDto>> GetSectorsAsync(
@@ -73,19 +81,33 @@ public class SectorService : ISectorService
 
     public async Task<SectorDto> CreateSectorAsync(CreateSectorRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.Translations == null || !request.Translations.Any())
+        var validationResult = await _createValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            throw new ValidationException("At least one translation is required.");
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new BusinessRuleException("فشل التحقق من بيانات القطاع.", errors, "ValidationError");
+        }
+
+        foreach (var t in request.Translations!)
+        {
+            var locale = t.Locale!.Trim().ToLowerInvariant();
+            var slug = t.Slug!.Trim().ToLowerInvariant();
+            if (await _repository.SlugExistsAsync(locale, slug, null, cancellationToken))
+            {
+                throw new BusinessRuleException($"الرابط المختصر '{slug}' مستخدم بالفعل للغة '{locale}'.", "DuplicateSlug");
+            }
         }
 
         var sector = new Sector
         {
-            IconUrl = request.IconUrl,
-            Translations = request.Translations.Select(t => new SectorTranslation
+            IconUrl = string.IsNullOrWhiteSpace(request.IconUrl) ? null : request.IconUrl.Trim(),
+            Translations = request.Translations!.Select(t => new SectorTranslation
             {
-                Locale = t.Locale.Trim().ToLowerInvariant(),
-                Name = t.Name.Trim(),
-                Slug = t.Slug.Trim().ToLowerInvariant()
+                Locale = t.Locale!.Trim().ToLowerInvariant(),
+                Name = t.Name!.Trim(),
+                Slug = t.Slug!.Trim().ToLowerInvariant()
             }).ToList()
         };
 
@@ -97,26 +119,45 @@ public class SectorService : ISectorService
 
     public async Task<SectorDto> UpdateSectorAsync(Guid id, UpdateSectorRequest request, CancellationToken cancellationToken = default)
     {
+        var validationResult = await _updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new BusinessRuleException("فشل التحقق من بيانات القطاع.", errors, "ValidationError");
+        }
+
         var sector = await _repository.GetByIdAsync(id, cancellationToken);
         if (sector == null)
         {
             throw new NotFoundException(nameof(Sector), id);
         }
 
-        sector.IconUrl = request.IconUrl;
+        foreach (var t in request.Translations!)
+        {
+            var locale = t.Locale!.Trim().ToLowerInvariant();
+            var slug = t.Slug!.Trim().ToLowerInvariant();
+            if (await _repository.SlugExistsAsync(locale, slug, id, cancellationToken))
+            {
+                throw new BusinessRuleException($"الرابط المختصر '{slug}' مستخدم بالفعل للغة '{locale}'.", "DuplicateSlug");
+            }
+        }
+
+        sector.IconUrl = string.IsNullOrWhiteSpace(request.IconUrl) ? null : request.IconUrl.Trim();
 
         // Upsert translations
         var updatedLocales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var t in request.Translations)
+        foreach (var t in request.Translations!)
         {
-            var locale = t.Locale.Trim().ToLowerInvariant();
+            var locale = t.Locale!.Trim().ToLowerInvariant();
             updatedLocales.Add(locale);
 
             var existing = sector.Translations.FirstOrDefault(x => x.Locale.Equals(locale, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
             {
-                existing.Name = t.Name.Trim();
-                existing.Slug = t.Slug.Trim().ToLowerInvariant();
+                existing.Name = t.Name!.Trim();
+                existing.Slug = t.Slug!.Trim().ToLowerInvariant();
             }
             else
             {
@@ -124,8 +165,8 @@ public class SectorService : ISectorService
                 {
                     SectorId = sector.Id,
                     Locale = locale,
-                    Name = t.Name.Trim(),
-                    Slug = t.Slug.Trim().ToLowerInvariant()
+                    Name = t.Name!.Trim(),
+                    Slug = t.Slug!.Trim().ToLowerInvariant()
                 });
             }
         }

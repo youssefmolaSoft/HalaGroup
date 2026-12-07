@@ -1,9 +1,9 @@
 namespace Booths.Application.Sectors.Dtos;
 
 public record SectorTranslationDto(
-    string Locale,
-    string Name,
-    string Slug
+    string? Locale,
+    string? Name,
+    string? Slug
 );
 
 public record SectorDto(
@@ -17,10 +17,10 @@ public record SectorDto(
 
 public record CreateSectorRequest(
     string? IconUrl,
-    List<SectorTranslationDto> Translations
+    List<SectorTranslationDto>? Translations
 );
 
 public record UpdateSectorRequest(
     string? IconUrl,
-    List<SectorTranslationDto> Translations
+    List<SectorTranslationDto>? Translations
 );

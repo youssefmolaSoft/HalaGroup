@@ -124,7 +124,8 @@ export default function AdminSectorsPage() {
           pageNumber: currentPage,
           pageSize,
         },
-        language
+        language,
+        getAccessToken() || undefined
       );
       setSectors(paged.items || []);
       setTotalCount(paged.totalCount || 0);
@@ -255,11 +256,15 @@ export default function AdminSectorsPage() {
           res.error || (isAr ? "فشل إضافة القطاع." : "Failed to create sector.")
         );
       } else {
+        if (res.data) {
+          setSectors((prev) => [res.data!, ...prev]);
+          setTotalCount((prev) => prev + 1);
+        }
         setShowAddModal(false);
         setSuccessMsg(
           isAr ? "تمت إضافة القطاع بنجاح." : "Sector created successfully."
         );
-        fetchSectors();
+        await fetchSectors();
       }
     } catch {
       setError(isAr ? "حدث خطأ أثناء الإضافة." : "An error occurred.");
@@ -321,11 +326,16 @@ export default function AdminSectorsPage() {
           res.error || (isAr ? "فشل تحديث القطاع." : "Failed to update sector.")
         );
       } else {
+        if (res.data) {
+          setSectors((prev) =>
+            prev.map((s) => (s.id === res.data!.id ? res.data! : s))
+          );
+        }
         setEditSector(null);
         setSuccessMsg(
           isAr ? "تم تحديث بيانات القطاع بنجاح." : "Sector updated successfully."
         );
-        fetchSectors();
+        await fetchSectors();
       }
     } catch {
       setError(isAr ? "حدث خطأ أثناء التحديث." : "An error occurred.");
@@ -358,10 +368,12 @@ export default function AdminSectorsPage() {
                   : "Failed to delete sector. It may be linked to active exhibitions.")
             );
           } else {
+            setSectors((prev) => prev.filter((s) => s.id !== id));
+            setTotalCount((prev) => Math.max(0, prev - 1));
             setSuccessMsg(
               isAr ? "تم حذف القطاع بنجاح." : "Sector deleted successfully."
             );
-            fetchSectors();
+            await fetchSectors();
           }
         } catch {
           setError(

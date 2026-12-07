@@ -358,4 +358,90 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         var cityErrors = json.GetProperty("errors").GetProperty("Translations[0].City").EnumerateArray().Select(e => e.GetString()).ToList();
         cityErrors.Should().Contain(m => m != null && m.Contains("المدينة مطلوبة"));
     }
+
+    [Fact]
+    public async Task AdminSectors_ValidatesTranslations_MaxLength_Locale_DuplicateSlug_IconUrl_AndJsonTypeLeak()
+    {
+        var token = await LoginAdminAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+
+        // 1. Empty translations returns 422 (never 500)
+        var emptyTransReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        emptyTransReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        emptyTransReq.Content = JsonContent.Create(new { translations = Array.Empty<object>() });
+        (await _client.SendAsync(emptyTransReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 2. Whitespace Arabic name/slug returns 422
+        var whitespaceReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        whitespaceReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        whitespaceReq.Content = JsonContent.Create(new
+        {
+            translations = new[] { new { locale = "ar", name = "   ", slug = "   " } }
+        });
+        (await _client.SendAsync(whitespaceReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 3. 300-char name returns 422 (never 500)
+        var longNameReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        longNameReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        longNameReq.Content = JsonContent.Create(new
+        {
+            translations = new[] { new { locale = "ar", name = new string('أ', 300), slug = $"long-{suffix}" } }
+        });
+        (await _client.SendAsync(longNameReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 4. Unsupported locale 'de' returns 422
+        var badLocaleReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        badLocaleReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        badLocaleReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = $"قطاع-{suffix}", slug = $"sec-ar-{suffix}" },
+                new { locale = "de", name = "Technik", slug = $"sec-de-{suffix}" }
+            }
+        });
+        (await _client.SendAsync(badLocaleReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 5. Invalid iconUrl returns 422
+        var badIconReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        badIconReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        badIconReq.Content = JsonContent.Create(new
+        {
+            iconUrl = "notaurl",
+            translations = new[] { new { locale = "ar", name = $"قطاع-{suffix}", slug = $"sec-icon-{suffix}" } }
+        });
+        (await _client.SendAsync(badIconReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 6. Sending name as a number returns 400 and does NOT leak internal DTO type name
+        var numericNameReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        numericNameReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        numericNameReq.Content = new StringContent(
+            $"{{\"translations\":[{{\"locale\":\"ar\",\"name\":123,\"slug\":\"num-{suffix}\"}}]}}",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        var numericNameRes = await _client.SendAsync(numericNameReq);
+        numericNameRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var numericBody = await numericNameRes.Content.ReadAsStringAsync();
+        numericBody.Should().NotContain("Booths.Application");
+        numericBody.Should().NotContain("SectorTranslationDto");
+
+        // 7. Create valid sector, then duplicate slug returns 422
+        var dupSlug = $"dup-sec-{suffix}";
+        var validReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        validReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        validReq.Content = JsonContent.Create(new
+        {
+            iconUrl = "https://example.com/icon.png",
+            translations = new[] { new { locale = "ar", name = $"قطاع-{suffix}", slug = dupSlug } }
+        });
+        (await _client.SendAsync(validReq)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var dupReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        dupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        dupReq.Content = JsonContent.Create(new
+        {
+            translations = new[] { new { locale = "ar", name = $"قطاع-تاني-{suffix}", slug = dupSlug } }
+        });
+        (await _client.SendAsync(dupReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
 }

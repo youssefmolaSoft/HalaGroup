@@ -21,7 +21,47 @@ if (!Directory.Exists(builder.Environment.WebRootPath))
 }
 
 // 1. Controllers & API Explorer
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var sanitizedErrors = new Dictionary<string, string[]>();
+            foreach (var entry in context.ModelState)
+            {
+                if (entry.Value?.Errors.Count > 0)
+                {
+                    var key = string.IsNullOrWhiteSpace(entry.Key) ? "request" : entry.Key;
+                    var messages = entry.Value.Errors
+                        .Select(e =>
+                        {
+                            var msg = e.ErrorMessage;
+                            if (string.IsNullOrWhiteSpace(msg) ||
+                                msg.Contains("Booths.", StringComparison.Ordinal) ||
+                                msg.Contains("System.", StringComparison.Ordinal) ||
+                                msg.Contains("The JSON value could not be converted", StringComparison.OrdinalIgnoreCase) ||
+                                msg.Contains("$.", StringComparison.Ordinal))
+                            {
+                                return "صيغة البيانات المرسلة غير صالحة.";
+                            }
+                            return msg;
+                        })
+                        .Distinct()
+                        .ToArray();
+                    sanitizedErrors[key] = messages;
+                }
+            }
+
+            var problemDetails = new Microsoft.AspNetCore.Mvc.ValidationProblemDetails(sanitizedErrors)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Validation Failed",
+                Detail = "صيغة البيانات المرسلة غير صالحة.",
+                Instance = context.HttpContext.Request.Path
+            };
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(problemDetails);
+        };
+    });
 builder.Services.AddEndpointsApiExplorer();
 
 // 2. Swagger with JWT Support
