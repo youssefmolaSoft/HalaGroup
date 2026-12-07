@@ -128,10 +128,7 @@ public class VisitorServicesIntegrationTests : IClassFixture<CustomWebApplicatio
                 new("en", "English Only Service", "Desc")
             });
         var createdEnOnlyRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/admin/visitor-services", adminToken, enOnlyReq));
-        createdEnOnlyRes.StatusCode.Should().Be(HttpStatusCode.Created);
-        var createdEnOnly = await createdEnOnlyRes.Content.ReadFromJsonAsync<AdminVisitorServiceDto>(JsonOptions);
-        var activateFailRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/admin/visitor-services/{createdEnOnly!.Id}/activate", adminToken));
-        activateFailRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        createdEnOnlyRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         // 4. Create with English Name and empty Slug -> auto-generates slug from English Name, IsActive = false
         var enArRequest = new CreateVisitorServiceRequest(

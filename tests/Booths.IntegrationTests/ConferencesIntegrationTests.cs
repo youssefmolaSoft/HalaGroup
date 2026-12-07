@@ -444,4 +444,45 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         });
         (await _client.SendAsync(dupReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
+
+    [Fact]
+    public async Task AdminVisitorServices_RejectsEnglishOnly_InvalidIsActiveString_AndNonNumericDisplayOrderWithoutLeak()
+    {
+        var token = await LoginAdminAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+
+        // 1. English-only (and/or isActive: true) returns 422
+        var enOnlyReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/visitor-services");
+        enOnlyReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        enOnlyReq.Content = JsonContent.Create(new
+        {
+            slug = $"vs-en-{suffix}",
+            displayOrder = 1,
+            isActive = true,
+            translations = new[] { new { locale = "en", name = "VIP Lounge" } }
+        });
+        (await _client.SendAsync(enOnlyReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 2. isActive as string "yes" returns 400 (never 201)
+        var badIsActiveReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/visitor-services");
+        badIsActiveReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        badIsActiveReq.Content = new StringContent(
+            $"{{\"slug\":\"vs-yes-{suffix}\",\"displayOrder\":1,\"isActive\":\"yes\",\"translations\":[{{\"locale\":\"ar\",\"name\":\"خدمة\"}}]}}",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        (await _client.SendAsync(badIsActiveReq)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 3. DisplayOrder as "abc" returns 400 and does NOT leak CreateVisitorServiceRequest
+        var badOrderReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/visitor-services");
+        badOrderReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        badOrderReq.Content = new StringContent(
+            $"{{\"slug\":\"vs-ord-{suffix}\",\"displayOrder\":\"abc\",\"translations\":[{{\"locale\":\"ar\",\"name\":\"خدمة\"}}]}}",
+            System.Text.Encoding.UTF8,
+            "application/json");
+        var badOrderRes = await _client.SendAsync(badOrderReq);
+        badOrderRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await badOrderRes.Content.ReadAsStringAsync();
+        body.Should().NotContain("Booths.Application");
+        body.Should().NotContain("CreateVisitorServiceRequest");
+    }
 }

@@ -82,14 +82,18 @@ public class VisitorServiceService : IVisitorServiceService
         CreateVisitorServiceRequest request,
         CancellationToken cancellationToken = default)
     {
-        var slug = ResolveSlug(request.Slug, request.Translations);
-        var normalizedRequest = request with { Slug = slug };
+        var preNormalized = string.IsNullOrWhiteSpace(request.Slug)
+            ? request
+            : request with { Slug = request.Slug.Trim().ToLowerInvariant() };
+        await ValidateOrThrowAsync(_createValidator, preNormalized, cancellationToken);
 
+        var slug = ResolveSlug(preNormalized.Slug, preNormalized.Translations);
+        var normalizedRequest = preNormalized with { Slug = slug };
         await ValidateOrThrowAsync(_createValidator, normalizedRequest, cancellationToken);
 
         if (await _repository.SlugExistsAsync(slug, null, cancellationToken))
         {
-            throw new BusinessRuleException($"Slug '{slug}' already exists.", "DuplicateSlug");
+            throw new BusinessRuleException($"الرابط المختصر '{slug}' مستخدم بالفعل.", "DuplicateSlug");
         }
 
         var service = new VisitorService
@@ -98,10 +102,10 @@ public class VisitorServiceService : IVisitorServiceService
             IconUrl = string.IsNullOrWhiteSpace(request.IconUrl) ? null : request.IconUrl.Trim(),
             DisplayOrder = request.DisplayOrder,
             IsActive = false, // Always default to inactive until explicitly activated/published
-            Translations = request.Translations.Select(t => new VisitorServiceTranslation
+            Translations = request.Translations!.Select(t => new VisitorServiceTranslation
             {
-                Locale = t.Locale.Trim().ToLowerInvariant(),
-                Name = t.Name.Trim(),
+                Locale = t.Locale!.Trim().ToLowerInvariant(),
+                Name = t.Name!.Trim(),
                 Description = string.IsNullOrWhiteSpace(t.Description) ? null : t.Description.Trim()
             }).ToList()
         };
@@ -117,9 +121,13 @@ public class VisitorServiceService : IVisitorServiceService
         UpdateVisitorServiceRequest request,
         CancellationToken cancellationToken = default)
     {
-        var slug = ResolveSlug(request.Slug, request.Translations);
-        var normalizedRequest = request with { Slug = slug };
+        var preNormalized = string.IsNullOrWhiteSpace(request.Slug)
+            ? request
+            : request with { Slug = request.Slug.Trim().ToLowerInvariant() };
+        await ValidateOrThrowAsync(_updateValidator, preNormalized, cancellationToken);
 
+        var slug = ResolveSlug(preNormalized.Slug, preNormalized.Translations);
+        var normalizedRequest = preNormalized with { Slug = slug };
         await ValidateOrThrowAsync(_updateValidator, normalizedRequest, cancellationToken);
 
         var service = await _repository.GetByIdAsync(id, cancellationToken);
@@ -130,7 +138,7 @@ public class VisitorServiceService : IVisitorServiceService
 
         if (await _repository.SlugExistsAsync(slug, id, cancellationToken))
         {
-            throw new BusinessRuleException($"Slug '{slug}' already exists.", "DuplicateSlug");
+            throw new BusinessRuleException($"الرابط المختصر '{slug}' مستخدم بالفعل.", "DuplicateSlug");
         }
 
         service.Slug = slug;
@@ -139,15 +147,15 @@ public class VisitorServiceService : IVisitorServiceService
 
         // Upsert translations
         var updatedLocales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var t in request.Translations)
+        foreach (var t in request.Translations!)
         {
-            var locale = t.Locale.Trim().ToLowerInvariant();
+            var locale = t.Locale!.Trim().ToLowerInvariant();
             updatedLocales.Add(locale);
 
             var existing = service.Translations.FirstOrDefault(x => x.Locale.Equals(locale, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
             {
-                existing.Name = t.Name.Trim();
+                existing.Name = t.Name!.Trim();
                 existing.Description = string.IsNullOrWhiteSpace(t.Description) ? null : t.Description.Trim();
             }
             else
@@ -156,7 +164,7 @@ public class VisitorServiceService : IVisitorServiceService
                 {
                     VisitorServiceId = service.Id,
                     Locale = locale,
-                    Name = t.Name.Trim(),
+                    Name = t.Name!.Trim(),
                     Description = string.IsNullOrWhiteSpace(t.Description) ? null : t.Description.Trim()
                 });
             }
@@ -291,7 +299,7 @@ public class VisitorServiceService : IVisitorServiceService
         if (string.IsNullOrWhiteSpace(asciiSlug))
         {
             throw new BusinessRuleException(
-                "Slug is required when an English ('en') Name with Latin characters is not provided.",
+                "الرابط المختصر (Slug) مطلوب إذا لم يتوفر اسم إنجليزي بحروف لاتينية.",
                 "MissingSlug");
         }
 

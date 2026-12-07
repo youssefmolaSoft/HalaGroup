@@ -271,8 +271,8 @@ export default function AdminVisitorServicesPage() {
           ? "سيتم إخفاء هذه الخدمة من الموقع العام، مع بقائها ظاهرة على المعارض المرتبطة بها داخل لوحة التحكم."
           : "This service will be hidden from public pages while staying visible on existing exhibitions in the admin dashboard."
         : isAr
-        ? "سيصبح بإمكان الزوار رؤية هذه الخدمة في الموقع العام وربطها بالمعارض الجديدة. يتطلب التفعيل وجود الاسم بالعربية والإنجليزية."
-        : "This service will become publicly visible and selectable for exhibitions. Activation requires both Arabic and English names.",
+        ? "سيصبح بإمكان الزوار رؤية هذه الخدمة في الموقع العام وربطها بالمعارض الجديدة. يتطلب التفعيل وجود الاسم باللغة العربية."
+        : "This service will become publicly visible and selectable for exhibitions. Activation requires an Arabic name.",
       confirmText: isDeactivating
         ? isAr
           ? "تعطيل الخدمة"
@@ -783,6 +783,7 @@ export default function AdminVisitorServicesPage() {
           title={confirmState.title}
           message={confirmState.message}
           confirmText={confirmState.confirmText}
+          cancelText={isAr ? "إلغاء" : "Cancel"}
           variant={confirmState.variant}
           loading={actionLoading}
           onClose={() => setConfirmState((prev) => ({ ...prev, isOpen: false }))}

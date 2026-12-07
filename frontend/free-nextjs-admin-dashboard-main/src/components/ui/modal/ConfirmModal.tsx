@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "@/context/LanguageContext";
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -21,11 +22,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onConfirm,
   title,
   message,
-  confirmText = "تأكيد",
-  cancelText = "إلغاء",
+  confirmText,
+  cancelText,
   variant = "primary",
   loading = false,
 }) => {
+  const { language, dir } = useLanguage();
+  const isAr = language === "ar" || dir === "rtl";
+  const resolvedConfirmText = confirmText ?? (isAr ? "تأكيد" : "Confirm");
+  const resolvedCancelText = cancelText ?? (isAr ? "إلغاء" : "Cancel");
   const [mounted, setMounted] = useState<boolean>(false);
 
   useEffect(() => {
@@ -140,7 +145,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onClose}
             className="rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors"
           >
-            {cancelText}
+            {resolvedCancelText}
           </button>
 
           <button
@@ -152,7 +157,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             {loading && (
               <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-solid border-white border-r-transparent"></span>
             )}
-            <span>{confirmText}</span>
+            <span>{resolvedConfirmText}</span>
           </button>
         </div>
       </div>

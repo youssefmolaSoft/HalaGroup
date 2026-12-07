@@ -18,8 +18,8 @@ public class VisitorServiceBriefDto
 }
 
 public record VisitorServiceTranslationDto(
-    string Locale,
-    string Name,
+    string? Locale,
+    string? Name,
     string? Description
 );
 
@@ -40,7 +40,8 @@ public record CreateVisitorServiceRequest(
     string? Slug,
     string? IconUrl,
     int DisplayOrder,
-    List<VisitorServiceTranslationDto> Translations
+    List<VisitorServiceTranslationDto>? Translations,
+    bool? IsActive = null
 );
 
 public record UpdateVisitorServiceRequest(
@@ -48,7 +49,7 @@ public record UpdateVisitorServiceRequest(
     string? IconUrl,
     int DisplayOrder,
     bool? IsActive,
-    List<VisitorServiceTranslationDto> Translations
+    List<VisitorServiceTranslationDto>? Translations
 );
 
 public record VisitorServiceOrderItemDto(
