@@ -71,6 +71,7 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         {
             translations = new[]
             {
+                new { locale = "ar", name = "مركز أنقرة للمؤتمرات", country = "تركيا", city = "أنقرة", address = "المركز" },
                 new { locale = "en", name = "Ankara Congress", country = "Turkey", city = "Ankara", address = "Center" }
             }
         });
@@ -302,5 +303,59 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         var pubReq = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/exhibitions/{confId}/publish");
         pubReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         (await _client.SendAsync(pubReq)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task AdminVenues_RejectsMissingTranslations_EmptyArabicName_InvalidLocale_AndReturnsArabicMessages()
+    {
+        var token = await LoginAdminAsync();
+
+        // 1. Missing/empty translations returns 422 (never 500)
+        var noTransReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        noTransReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        noTransReq.Content = JsonContent.Create(new { websiteUrl = "https://example.com" });
+        var noTransRes = await _client.SendAsync(noTransReq);
+        noTransRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 2. Empty Arabic name returns 422
+        var emptyNameReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        emptyNameReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        emptyNameReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = "", address = "شارع", city = "إسطنبول", country = "تركيا" }
+            }
+        });
+        (await _client.SendAsync(emptyNameReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 3. Unsupported locale 'de' returns 422
+        var badLocaleReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        badLocaleReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        badLocaleReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = "قاعة", address = "شارع", city = "إسطنبول", country = "تركيا" },
+                new { locale = "de", name = "Halle", address = "Strasse", city = "Berlin", country = "Germany" }
+            }
+        });
+        (await _client.SendAsync(badLocaleReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 4. Missing/omitted city returns 422 with Arabic validation message (not English ModelState error)
+        var missingCityReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        missingCityReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        missingCityReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = "قاعة", address = "شارع", country = "تركيا" }
+            }
+        });
+        var missingCityRes = await _client.SendAsync(missingCityReq);
+        missingCityRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var json = await missingCityRes.Content.ReadFromJsonAsync<JsonElement>();
+        var cityErrors = json.GetProperty("errors").GetProperty("Translations[0].City").EnumerateArray().Select(e => e.GetString()).ToList();
+        cityErrors.Should().Contain(m => m != null && m.Contains("المدينة مطلوبة"));
     }
 }

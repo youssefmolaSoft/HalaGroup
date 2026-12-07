@@ -4,16 +4,24 @@ using Booths.Application.Common.Models;
 using Booths.Application.Venues.Dtos;
 using Booths.Application.Venues.Interfaces;
 using Booths.Domain.Entities;
+using FluentValidation;
 
 namespace Booths.Application.Venues.Services;
 
 public class VenueService : IVenueService
 {
     private readonly IVenueRepository _repository;
+    private readonly IValidator<CreateVenueRequest> _createValidator;
+    private readonly IValidator<UpdateVenueRequest> _updateValidator;
 
-    public VenueService(IVenueRepository repository)
+    public VenueService(
+        IVenueRepository repository,
+        IValidator<CreateVenueRequest> createValidator,
+        IValidator<UpdateVenueRequest> updateValidator)
     {
         _repository = repository;
+        _createValidator = createValidator;
+        _updateValidator = updateValidator;
     }
 
     public async Task<IReadOnlyList<VenueDto>> GetVenuesAsync(string? locale = null, CancellationToken cancellationToken = default)
@@ -61,9 +69,13 @@ public class VenueService : IVenueService
 
     public async Task<VenueDto> CreateVenueAsync(CreateVenueRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.Translations == null || !request.Translations.Any())
+        var validationResult = await _createValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
         {
-            throw new ValidationException("At least one translation is required.");
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new BusinessRuleException("فشل التحقق من بيانات مكان المعرض.", errors, "ValidationError");
         }
 
         var venue = new Venue
@@ -71,13 +83,13 @@ public class VenueService : IVenueService
             WebsiteUrl = request.WebsiteUrl,
             Latitude = request.Latitude,
             Longitude = request.Longitude,
-            Translations = request.Translations.Select(t => new VenueTranslation
+            Translations = request.Translations!.Select(t => new VenueTranslation
             {
-                Locale = t.Locale.ToLowerInvariant(),
-                Name = t.Name,
-                Address = t.Address,
-                City = t.City,
-                Country = t.Country
+                Locale = t.Locale!.Trim().ToLowerInvariant(),
+                Name = t.Name!.Trim(),
+                Address = t.Address!.Trim(),
+                City = t.City!.Trim(),
+                Country = t.Country!.Trim()
             }).ToList()
         };
 
@@ -89,6 +101,15 @@ public class VenueService : IVenueService
 
     public async Task<VenueDto> UpdateVenueAsync(Guid id, UpdateVenueRequest request, CancellationToken cancellationToken = default)
     {
+        var validationResult = await _updateValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            var errors = validationResult.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+            throw new BusinessRuleException("فشل التحقق من بيانات مكان المعرض.", errors, "ValidationError");
+        }
+
         var venue = await _repository.GetByIdAsync(id, cancellationToken);
         if (venue == null)
         {
@@ -101,18 +122,18 @@ public class VenueService : IVenueService
 
         // Upsert translations
         var updatedLocales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var t in request.Translations)
+        foreach (var t in request.Translations!)
         {
-            var locale = t.Locale.Trim().ToLowerInvariant();
+            var locale = t.Locale!.Trim().ToLowerInvariant();
             updatedLocales.Add(locale);
 
             var existing = venue.Translations.FirstOrDefault(x => x.Locale.Equals(locale, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
             {
-                existing.Name = t.Name.Trim();
-                existing.Address = t.Address.Trim();
-                existing.City = t.City.Trim();
-                existing.Country = t.Country.Trim();
+                existing.Name = t.Name!.Trim();
+                existing.Address = t.Address!.Trim();
+                existing.City = t.City!.Trim();
+                existing.Country = t.Country!.Trim();
             }
             else
             {
@@ -120,10 +141,10 @@ public class VenueService : IVenueService
                 {
                     VenueId = venue.Id,
                     Locale = locale,
-                    Name = t.Name.Trim(),
-                    Address = t.Address.Trim(),
-                    City = t.City.Trim(),
-                    Country = t.Country.Trim()
+                    Name = t.Name!.Trim(),
+                    Address = t.Address!.Trim(),
+                    City = t.City!.Trim(),
+                    Country = t.Country!.Trim()
                 });
             }
         }

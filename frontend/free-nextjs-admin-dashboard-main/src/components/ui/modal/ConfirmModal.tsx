@@ -126,7 +126,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             <h3 className="text-lg font-bold text-gray-900 dark:text-white leading-snug">
               {title}
             </h3>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed break-words">
               {message}
             </p>
           </div>

@@ -90,6 +90,15 @@ public class ExceptionHandlingMiddleware
                 problemDetails.Extensions["errors"] = businessRule.Errors;
                 break;
 
+            case Booths.Application.Common.Exceptions.ValidationException appValidationEx:
+                context.Response.StatusCode = (int)HttpStatusCode.UnprocessableEntity;
+                problemDetails.Status = (int)HttpStatusCode.UnprocessableEntity;
+                problemDetails.Title = "Validation Failed";
+                problemDetails.Detail = appValidationEx.Message;
+                problemDetails.Type = "https://datatracker.ietf.org/doc/html/rfc4918#section-11.2";
+                problemDetails.Extensions["errors"] = appValidationEx.Errors;
+                break;
+
             case FluentValidation.ValidationException validationEx:
                 context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
                 problemDetails.Status = (int)HttpStatusCode.BadRequest;
