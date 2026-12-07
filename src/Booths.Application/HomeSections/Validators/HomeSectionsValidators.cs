@@ -195,7 +195,7 @@ public class UpdateHomeStatsSectionRequestValidator : AbstractValidator<UpdateHo
         RuleForEach(x => x.Items).ChildRules(item =>
         {
             item.RuleFor(x => x.Value)
-                .GreaterThanOrEqualTo(0).WithMessage("القيمة الرقمية يجب أن تكون صفراً أو أكبر.");
+                .GreaterThan(0).WithMessage("الرقم المستهدف مطلوب ويجب أن يكون أكبر من صفر.");
 
             item.RuleFor(x => x.Suffix)
                 .MaximumLength(20).WithMessage("اللاحقة (مثل + أو %) يجب ألا تتجاوز 20 حرفاً.");

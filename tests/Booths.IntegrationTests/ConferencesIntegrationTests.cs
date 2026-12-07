@@ -485,4 +485,41 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         body.Should().NotContain("Booths.Application");
         body.Should().NotContain("CreateVisitorServiceRequest");
     }
+
+    [Fact]
+    public async Task AdminHomeStats_RejectsZeroOrMissingTargetValue()
+    {
+        var token = await LoginAdminAsync();
+
+        var getReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/site/sections/stats");
+        getReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var getRes = await _client.SendAsync(getReq);
+        getRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var current = await getRes.Content.ReadFromJsonAsync<JsonElement>();
+        var rowVersion = current.GetProperty("rowVersion").GetString();
+
+        var putReq = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/site/sections/stats");
+        putReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        putReq.Content = JsonContent.Create(new
+        {
+            isVisible = true,
+            rowVersion,
+            items = new[]
+            {
+                new
+                {
+                    value = 0,
+                    suffix = "+",
+                    sortOrder = 0,
+                    isVisible = true,
+                    translations = new[]
+                    {
+                        new { locale = "ar", label = "معرض دولي" }
+                    }
+                }
+            }
+        });
+        var putRes = await _client.SendAsync(putReq);
+        putRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
 }

@@ -11,6 +11,8 @@ import { revalidateHomeSectionTagAction } from "@/actions/homeSections";
 import { ApiError } from "@/lib/api/config";
 import { LOCALE_TABS } from "./SectionHeaderCard";
 
+type StatItemForm = Omit<AdminStatItemDto, "value"> & { value: number | "" };
+
 export const StatsTab: React.FC<{
   isAr: boolean;
   onDirtyChange: (dirty: boolean) => void;
@@ -20,7 +22,8 @@ export const StatsTab: React.FC<{
   const [isVisible, setIsVisible] = useState(true);
   const [rowVersion, setRowVersion] = useState("");
   const [lastModified, setLastModified] = useState<{ at?: string | null; by?: string | null }>({});
-  const [items, setItems] = useState<AdminStatItemDto[]>([]);
+  const [items, setItems] = useState<StatItemForm[]>([]);
+  const [submitted, setSubmitted] = useState(false);
   const [activeLocale, setActiveLocale] = useState<SectionLocale>("ar");
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -83,10 +86,10 @@ export const StatsTab: React.FC<{
     setItems((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const updateItemField = <K extends keyof AdminStatItemDto>(
+  const updateItemField = <K extends keyof StatItemForm>(
     idx: number,
     key: K,
-    value: AdminStatItemDto[K]
+    value: StatItemForm[K]
   ) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, [key]: value } : it)));
   };
@@ -106,6 +109,20 @@ export const StatsTab: React.FC<{
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
+
+    const hasInvalidValue = items.some(
+      (it) => it.value === "" || !Number.isFinite(Number(it.value)) || Number(it.value) <= 0
+    );
+    if (hasInvalidValue) {
+      setError(
+        isAr
+          ? "الرقم المستهدف مطلوب ويجب أن يكون أكبر من صفر لجميع العناصر."
+          : "Target Number is required and must be greater than 0 for all items."
+      );
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setConflict(false);
@@ -113,13 +130,18 @@ export const StatsTab: React.FC<{
       const updated = await updateAdminHomeStats({
         isVisible,
         rowVersion,
-        items: items.map((it, idx) => ({ ...it, sortOrder: idx })),
+        items: items.map((it, idx) => ({
+          ...it,
+          value: Number(it.value),
+          sortOrder: idx,
+        })),
       });
       await revalidateHomeSectionTagAction("home-stats");
       setIsVisible(updated.isVisible);
       setRowVersion(updated.rowVersion);
       setLastModified({ at: updated.lastModifiedAtUtc, by: updated.lastModifiedBy });
       setItems(updated.items);
+      setSubmitted(false);
       setSavedSnapshot(JSON.stringify({ isVisible: updated.isVisible, items: updated.items }));
       onDirtyChange(false);
       setToast(isAr ? "تم حفظ قسم الأرقام وتحديث الموقع العام." : "Stats saved & published.");
@@ -269,13 +291,31 @@ export const StatsTab: React.FC<{
                   </label>
                   <input
                     type="number"
-                    min={0}
+                    min={1}
+                    required
                     value={item.value}
-                    onChange={(e) =>
-                      updateItemField(idx, "value", Math.max(0, Number(e.target.value) || 0))
-                    }
-                    className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2 text-sm font-bold"
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === "") {
+                        updateItemField(idx, "value", "");
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      updateItemField(idx, "value", Number.isFinite(parsed) ? parsed : "");
+                    }}
+                    className={`w-full rounded-lg border bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2 text-sm font-bold ${
+                      submitted && (item.value === "" || Number(item.value) <= 0)
+                        ? "border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
+                        : "border-gray-300 dark:border-gray-700"
+                    }`}
                   />
+                  {submitted && (item.value === "" || Number(item.value) <= 0) && (
+                    <p className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      {isAr
+                        ? "الرقم المستهدف مطلوب ويجب أن يكون أكبر من صفر."
+                        : "Target Number is required and must be greater than 0."}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">
