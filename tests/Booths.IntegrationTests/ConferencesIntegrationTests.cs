@@ -201,4 +201,106 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
             .ToListAsync();
         auditLogs.Should().Contain(d => d != null && d.Contains("[Conference]"));
     }
+
+    [Fact]
+    public async Task AdminExhibitions_RejectsEmptySlug_InvalidStatusFilter_AndEnglishOnlyConference()
+    {
+        var token = await LoginAdminAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+
+        // Create a venue first
+        var venueReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        venueReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        venueReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = $"قاعة-{suffix}", country = "تركيا", city = "إسطنبول", address = "المركز" }
+            }
+        });
+        var venueRes = await _client.SendAsync(venueReq);
+        venueRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var venueId = (await venueRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // 1. Invalid status filter (status=9) returns 400 BadRequest
+        var badStatusReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/exhibitions?status=9");
+        badStatusReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var badStatusRes = await _client.SendAsync(badStatusReq);
+        badStatusRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 2. Empty slug on Create returns 422 UnprocessableEntity
+        var emptySlugCreate = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        emptySlugCreate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        emptySlugCreate.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Exhibition,
+            StartDate = today.AddDays(10),
+            EndDate = today.AddDays(12),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض بدون رابط", Slug = "" }
+            }
+        });
+        (await _client.SendAsync(emptySlugCreate)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 3. English-only Conference on Create returns 422 UnprocessableEntity
+        var enOnlyConf = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        enOnlyConf.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        enOnlyConf.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Conference,
+            StartDate = today.AddDays(10),
+            EndDate = today.AddDays(12),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "en", Name = "English Only Conf", Slug = $"en-only-{suffix}", ShortDescription = "Desc" }
+            }
+        });
+        (await _client.SendAsync(enOnlyConf)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 4. Arabic-only Conference succeeds on Create (201), rejects empty slug on Update (422), and publishes (200)
+        var arConf = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        arConf.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        arConf.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Conference,
+            StartDate = today.AddDays(10),
+            EndDate = today.AddDays(12),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "مؤتمر عربي فقط", Slug = $"ar-conf-{suffix}", ShortDescription = "وصف المؤتمر" }
+            }
+        });
+        var arConfRes = await _client.SendAsync(arConf);
+        arConfRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var confId = (await arConfRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // Update with empty slug returns 422
+        var emptySlugUpdate = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/exhibitions/{confId}");
+        emptySlugUpdate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        emptySlugUpdate.Content = JsonContent.Create(new UpdateExhibitionRequest
+        {
+            StartDate = today.AddDays(10),
+            EndDate = today.AddDays(12),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "مؤتمر عربي فقط", Slug = "" }
+            }
+        });
+        (await _client.SendAsync(emptySlugUpdate)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // Publish Arabic-only Conference succeeds (200)
+        var pubReq = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/exhibitions/{confId}/publish");
+        pubReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await _client.SendAsync(pubReq)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }

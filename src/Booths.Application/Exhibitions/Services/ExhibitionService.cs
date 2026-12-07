@@ -817,13 +817,13 @@ public class ExhibitionService : IExhibitionService
     {
         foreach (var trans in translations)
         {
-            if (string.IsNullOrWhiteSpace(trans.Slug) && !string.IsNullOrWhiteSpace(trans.Name))
-            {
-                trans.Slug = SlugHelper.GenerateSlug(trans.Name);
-            }
-            else if (!string.IsNullOrWhiteSpace(trans.Slug))
+            if (!string.IsNullOrWhiteSpace(trans.Slug))
             {
                 trans.Slug = trans.Slug.Trim().ToLowerInvariant();
+            }
+            else
+            {
+                trans.Slug = string.Empty;
             }
         }
     }

@@ -10,6 +10,9 @@ public class CreateExhibitionRequestValidator : AbstractValidator<CreateExhibiti
 
     public CreateExhibitionRequestValidator()
     {
+        RuleFor(x => x.Type)
+            .IsInEnum().WithMessage("نوع الفعالية غير صالح. يجب أن يكون Exhibition (0) أو Conference (1).");
+
         RuleFor(x => x.StartDate)
             .NotEmpty().WithMessage("StartDate is required.");
 
@@ -91,9 +94,10 @@ public class AdminExhibitionTranslationValidator : AbstractValidator<AdminExhibi
             .MaximumLength(250).WithMessage("Name must not exceed 250 characters.");
 
         RuleFor(x => x.Slug)
+            .NotEmpty().WithMessage("الرابط المختصر (Slug) مطلوب.")
             .MaximumLength(250).WithMessage("Slug must not exceed 250 characters.")
             .Matches(@"^[a-z0-9\-_\u0600-\u06FF]+$")
-            .When(x => !string.IsNullOrEmpty(x.Slug))
+            .When(x => !string.IsNullOrEmpty(x.Slug), ApplyConditionTo.CurrentValidator)
             .WithMessage("Slug can only contain lowercase letters, numbers, hyphens, underscores, or Arabic characters.");
 
         RuleFor(x => x.ShortDescription)

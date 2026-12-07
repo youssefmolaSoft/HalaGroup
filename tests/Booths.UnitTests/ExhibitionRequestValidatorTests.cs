@@ -159,4 +159,50 @@ public class ExhibitionRequestValidatorTests
 
         result.IsValid.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_WhenSlugIsMissingOrEmpty_ShouldHaveValidationError(string? slug)
+    {
+        var request = new CreateExhibitionRequest
+        {
+            StartDate = new DateOnly(2027, 5, 10),
+            EndDate = new DateOnly(2027, 5, 15),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = Guid.NewGuid(),
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض", Slug = slug! }
+            }
+        };
+
+        var result = _validator.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName.EndsWith("Slug"));
+    }
+
+    [Fact]
+    public void Validate_WhenEventTypeIsInvalidEnum_ShouldHaveValidationError()
+    {
+        var request = new CreateExhibitionRequest
+        {
+            Type = (Booths.Domain.Enums.ExhibitionType)9,
+            StartDate = new DateOnly(2027, 5, 10),
+            EndDate = new DateOnly(2027, 5, 15),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = Guid.NewGuid(),
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض", Slug = "expo-ar" }
+            }
+        };
+
+        var result = _validator.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Type");
+    }
 }

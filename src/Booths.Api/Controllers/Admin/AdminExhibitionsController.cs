@@ -32,10 +32,31 @@ public class AdminExhibitionsController : ControllerBase
     [HttpGet]
     [Authorize(Policy = Permissions.Exhibitions.Read)]
     [ProducesResponseType(typeof(PagedResult<AdminExhibitionListDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<AdminExhibitionListDto>>> GetExhibitions(
         [FromQuery] AdminExhibitionFilterParams filters, 
         CancellationToken cancellationToken)
     {
+        if (filters.Status.HasValue && !Enum.IsDefined(filters.Status.Value))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid Status",
+                Detail = "حالة المعرض غير صالحة. يجب أن تكون إحدى القيم الثلاث: Draft (0)، أو Published (1)، أو Archived (2)."
+            });
+        }
+
+        if (filters.Type.HasValue && !Enum.IsDefined(filters.Type.Value))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Invalid Type",
+                Detail = "نوع الفعالية غير صالح. يجب أن يكون Exhibition (0) أو Conference (1)."
+            });
+        }
+
         var locale = GetCurrentLocale();
         var result = await _exhibitionService.GetAdminExhibitionsAsync(filters, locale, cancellationToken);
         return Ok(result);
