@@ -140,4 +140,79 @@ public class ExhibitionSimplificationTests : IClassFixture<CustomWebApplicationF
         var res = await _client.SendAsync(msg);
         res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task UpdateExhibition_CreatedWithOnlyArabic_AddingEnglishAndTurkishTranslations_Succeeds()
+    {
+        var token = await LoginAdminAsync();
+
+        var venueMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        venueMsg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        venueMsg.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = "مركز اختبار الترجمة", country = "تركيا", city = "إسطنبول", address = "شارع 1" }
+            }
+        });
+        var venueRes = await _client.SendAsync(venueMsg);
+        venueRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var venueId = (await venueRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // 1. Create exhibition with only Arabic translation
+        var slugAr = $"ar-only-expo-{Guid.NewGuid():N}";
+        var createReq = new CreateExhibitionRequest
+        {
+            StartDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)),
+            EndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(33)),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض عربي فقط", Slug = slugAr, ShortDescription = "وصف عربي" }
+            }
+        };
+
+        var createMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions")
+        {
+            Content = JsonContent.Create(createReq)
+        };
+        createMsg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var createRes = await _client.SendAsync(createMsg);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var expoId = (await createRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        // 2. Update the exhibition by adding English and Turkish translations
+        var slugEn = $"en-added-expo-{Guid.NewGuid():N}";
+        var slugTr = $"tr-added-expo-{Guid.NewGuid():N}";
+        var updateReq = new UpdateExhibitionRequest
+        {
+            StartDate = createReq.StartDate,
+            EndDate = createReq.EndDate,
+            TimeZoneId = createReq.TimeZoneId,
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = "معرض عربي محدث", Slug = slugAr, ShortDescription = "وصف محدث" },
+                new() { Locale = "en", Name = "Added English Expo", Slug = slugEn, ShortDescription = "English desc" },
+                new() { Locale = "tr", Name = "Eklenen Türkçe Fuar", Slug = slugTr, ShortDescription = "Türkçe açıklama" }
+            }
+        };
+
+        var updateMsg = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/exhibitions/{expoId}")
+        {
+            Content = JsonContent.Create(updateReq)
+        };
+        updateMsg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var updateRes = await _client.SendAsync(updateMsg);
+        updateRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 3. Verify all 3 translations persisted
+        var getMsg = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/admin/exhibitions/{expoId}");
+        getMsg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var detail = await (await _client.SendAsync(getMsg)).Content.ReadFromJsonAsync<AdminExhibitionDetailDto>(JsonOptions);
+        detail!.Translations.Should().HaveCount(3);
+        detail.Translations.Should().Contain(t => t.Locale == "en" && t.Slug == slugEn);
+        detail.Translations.Should().Contain(t => t.Locale == "tr" && t.Slug == slugTr);
+    }
 }

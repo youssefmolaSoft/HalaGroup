@@ -319,9 +319,17 @@ public class ExhibitionRepository : IExhibitionRepository
         await _context.Exhibitions.AddAsync(exhibition, cancellationToken);
     }
 
+    public void AddTranslation(ExhibitionTranslation translation)
+    {
+        _context.ExhibitionTranslations.Add(translation);
+    }
+
     public void Update(Exhibition exhibition)
     {
-        _context.Exhibitions.Update(exhibition);
+        if (_context.Entry(exhibition).State == EntityState.Detached)
+        {
+            _context.Exhibitions.Update(exhibition);
+        }
     }
 
     public void Delete(Exhibition exhibition)

@@ -467,7 +467,7 @@ public class ExhibitionService : IExhibitionService
             }
             else
             {
-                exhibition.Translations.Add(new ExhibitionTranslation
+                var newTranslation = new ExhibitionTranslation
                 {
                     ExhibitionId = exhibition.Id,
                     Locale = normalizedLocale,
@@ -477,7 +477,9 @@ public class ExhibitionService : IExhibitionService
                     Description = _htmlSanitizer.Sanitize(reqTrans.Description),
                     SeoTitle = reqTrans.SeoTitle,
                     SeoDescription = reqTrans.SeoDescription
-                });
+                };
+                exhibition.Translations.Add(newTranslation);
+                _repository.AddTranslation(newTranslation);
             }
         }
 

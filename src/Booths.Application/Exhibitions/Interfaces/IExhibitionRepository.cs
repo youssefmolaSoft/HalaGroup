@@ -18,6 +18,7 @@ public interface IExhibitionRepository
     Task<bool> SlugExistsAsync(string locale, string slug, Guid? excludeExhibitionId = null, CancellationToken cancellationToken = default);
 
     Task AddAsync(Exhibition exhibition, CancellationToken cancellationToken = default);
+    void AddTranslation(ExhibitionTranslation translation);
     void Update(Exhibition exhibition);
     void Delete(Exhibition exhibition);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

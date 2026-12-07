@@ -20,6 +20,7 @@ public class UpcomingExhibitionsTests
     private class FakeExhibitionRepository : IExhibitionRepository
     {
         public int LastRequestedCount { get; private set; }
+        public void AddTranslation(ExhibitionTranslation translation) { }
 
         public Task<List<Exhibition>> GetUpcomingAsync(int count, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default)
         {
