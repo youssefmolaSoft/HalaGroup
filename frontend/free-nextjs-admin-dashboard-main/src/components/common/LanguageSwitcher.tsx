@@ -4,8 +4,8 @@ import React, { useState, useRef, useEffect } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { SupportedLanguage } from "@/i18n/translations";
 
-const languages: { code: SupportedLanguage; label: string; flagSrc: string }[] = [
-  { code: "ar", label: "العربية", flagSrc: "/images/flags/sa.svg" },
+const languages: { code: SupportedLanguage; label: string; flagSrc: string; isDefault?: boolean }[] = [
+  { code: "ar", label: "العربية", flagSrc: "/images/flags/sa.svg", isDefault: true },
   { code: "en", label: "English", flagSrc: "/images/flags/us.svg" },
   { code: "tr", label: "Türkçe", flagSrc: "/images/flags/tr.svg" },
 ];
@@ -87,6 +87,11 @@ export const LanguageSwitcher: React.FC = () => {
                   className="w-[18px] h-3 rounded-[2px] object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0"
                 />
                 <span>{lang.label}</span>
+                {lang.isDefault && (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
+                    {language === "ar" ? "الأساسية" : language === "tr" ? "Varsayılan" : "Default"}
+                  </span>
+                )}
               </div>
               {language === lang.code && (
                 <svg className="w-3.5 h-3.5 text-brand-500" fill="currentColor" viewBox="0 0 20 20">

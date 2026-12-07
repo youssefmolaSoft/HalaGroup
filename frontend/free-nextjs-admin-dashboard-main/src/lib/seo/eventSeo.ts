@@ -51,6 +51,7 @@ export function buildAlternatesMetadata(
   for (const loc of activeLocales) {
     languages[loc] = buildCanonicalUrl(loc, path);
   }
+  languages["x-default"] = buildCanonicalUrl(routing.defaultLocale, path);
 
   return {
     canonical: buildCanonicalUrl(locale, path),

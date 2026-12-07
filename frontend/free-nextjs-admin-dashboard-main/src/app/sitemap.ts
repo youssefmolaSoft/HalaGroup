@@ -40,6 +40,10 @@ function buildLanguageAlternates(
   for (const loc of routing.locales) {
     languages[loc] = buildCanonicalUrl(loc, pathForLocale(loc));
   }
+  languages["x-default"] = buildCanonicalUrl(
+    routing.defaultLocale,
+    pathForLocale(routing.defaultLocale)
+  );
   return languages;
 }
 

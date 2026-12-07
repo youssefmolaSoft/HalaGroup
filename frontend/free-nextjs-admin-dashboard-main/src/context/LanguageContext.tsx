@@ -35,6 +35,9 @@ export const LanguageProvider: React.FC<{
 
   const setLanguage = (lang: SupportedLanguage) => {
     try {
+      if (typeof document !== "undefined") {
+        document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000; SameSite=Lax`;
+      }
       router.replace(pathname, { locale: lang });
     } catch {
       // Fallback
