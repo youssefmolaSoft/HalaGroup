@@ -653,7 +653,13 @@ export function AdminEventFormClient({
                       : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
                   }`}
                 >
-                  {lang === "ar" ? "العربية" : lang === "en" ? "English" : "Türkçe"}
+                  {lang === "ar"
+                    ? isAr
+                      ? "العربية *"
+                      : "العربية (Required)"
+                    : lang === "en"
+                    ? "English"
+                    : "Türkçe"}
                   {tabErrors[lang] && (
                     <span className="inline-block w-2 h-2 rounded-full bg-red-500 ms-1.5 align-middle" />
                   )}
@@ -666,7 +672,7 @@ export function AdminEventFormClient({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  {t(`${effectiveTypeKey}.nameSearchLabel`)} ({activeTab.toUpperCase()}) *
+                  {t(`${effectiveTypeKey}.nameSearchLabel`)} ({activeTab.toUpperCase()}) {activeTab === "ar" && <span className="text-brand-500">*</span>}
                 </label>
                 <input
                   type="text"
@@ -688,7 +694,7 @@ export function AdminEventFormClient({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {isAr ? `الرابط الدائم Slug (${activeTab.toUpperCase()}) *` : `Slug (${activeTab.toUpperCase()}) *`}
+                    {isAr ? `الرابط الدائم Slug (${activeTab.toUpperCase()})` : `Slug (${activeTab.toUpperCase()})`} {activeTab === "ar" && <span className="text-brand-500">*</span>}
                   </label>
                   <button
                     type="button"

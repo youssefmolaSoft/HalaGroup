@@ -212,7 +212,7 @@ const AppSidebar: React.FC = () => {
                 }`}
               >
                 {isExpanded || isHovered || isMobileOpen ? (
-                  "Menu"
+                  isRtl ? "القائمة" : language === "tr" ? "Menü" : "Menu"
                 ) : (
                   <HorizontaLDots />
                 )}
@@ -239,7 +239,7 @@ const AppSidebar: React.FC = () => {
                       </span>
                       {(isExpanded || isHovered || isMobileOpen) && (
                         <span className="menu-item-text">
-                          {nav.labels[language as "ar" | "en" | "tr"] || nav.labels.en}
+                          {nav.labels[language as "ar" | "en" | "tr"] || nav.labels.ar}
                         </span>
                       )}
                     </Link>
