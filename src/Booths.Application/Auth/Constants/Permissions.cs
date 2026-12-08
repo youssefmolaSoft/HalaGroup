@@ -57,6 +57,11 @@ public static class Permissions
         public const string Write = "Permissions.ServicePages.Write";
     }
 
+    public static class Statistics
+    {
+        public const string Read = "Permissions.Statistics.Read";
+    }
+
     public static readonly IReadOnlyList<string> All = new[]
     {
         Exhibitions.Read,
@@ -73,7 +78,8 @@ public static class Permissions
         AboutPage.Manage,
         SiteSettings.Manage,
         ServicePages.Read,
-        ServicePages.Write
+        ServicePages.Write,
+        Statistics.Read
     };
 
     public static IReadOnlyList<string> GetPermissionsForRole(string role)
@@ -97,17 +103,20 @@ public static class Permissions
                 AboutPage.Manage,
                 SiteSettings.Manage,
                 ServicePages.Read,
-                ServicePages.Write
+                ServicePages.Write,
+                Statistics.Read
             },
             AppRoles.Editor => new[]
             {
                 Exhibitions.Read,
-                Exhibitions.Write
+                Exhibitions.Write,
+                Statistics.Read
             },
             AppRoles.Viewer => new[]
             {
                 Exhibitions.Read,
-                Users.Read
+                Users.Read,
+                Statistics.Read
             },
             _ => Array.Empty<string>()
         };

@@ -2,6 +2,7 @@ using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Sectors.Dtos;
 using Booths.Application.Sectors.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
@@ -16,11 +17,13 @@ public class AdminSectorsController : ControllerBase
 {
     private readonly ISectorService _sectorService;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
 
-    public AdminSectorsController(ISectorService sectorService, IOutputCacheStore outputCache)
+    public AdminSectorsController(ISectorService sectorService, IOutputCacheStore outputCache, IStatsCache statsCache)
     {
         _sectorService = sectorService;
         _outputCache = outputCache;
+        _statsCache = statsCache;
     }
 
     [HttpGet]
@@ -103,6 +106,7 @@ public class AdminSectorsController : ControllerBase
         await _outputCache.EvictByTagAsync("conferences", cancellationToken);
         await _outputCache.EvictByTagAsync("sectors", cancellationToken);
         await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
+        _statsCache.InvalidateTags(StatsCacheTags.Sectors);
     }
 
     private string? GetCurrentLocale(string? queryLang)

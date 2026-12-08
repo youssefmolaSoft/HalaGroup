@@ -3,6 +3,7 @@ using Booths.Application.AboutPage.Interfaces;
 using Booths.Application.Auth.Constants;
 using Booths.Application.HomeSections.Dtos;
 using Booths.Application.HomeSections.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +20,7 @@ public class AdminHomeSectionsController : ControllerBase
     private readonly IHomeSectionsService _service;
     private readonly IImageProcessingService _imageProcessingService;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
     private readonly IValidator<UpdateHomeServicesSectionRequest> _servicesValidator;
     private readonly IValidator<UpdateSectionSettingsRequest> _sectionSettingsValidator;
     private readonly IValidator<UpsertTestimonialRequest> _testimonialValidator;
@@ -30,6 +32,7 @@ public class AdminHomeSectionsController : ControllerBase
         IHomeSectionsService service,
         IImageProcessingService imageProcessingService,
         IOutputCacheStore outputCache,
+        IStatsCache statsCache,
         IValidator<UpdateHomeServicesSectionRequest> servicesValidator,
         IValidator<UpdateSectionSettingsRequest> sectionSettingsValidator,
         IValidator<UpsertTestimonialRequest> testimonialValidator,
@@ -40,6 +43,7 @@ public class AdminHomeSectionsController : ControllerBase
         _service = service;
         _imageProcessingService = imageProcessingService;
         _outputCache = outputCache;
+        _statsCache = statsCache;
         _servicesValidator = servicesValidator;
         _sectionSettingsValidator = sectionSettingsValidator;
         _testimonialValidator = testimonialValidator;
@@ -366,6 +370,7 @@ public class AdminHomeSectionsController : ControllerBase
         {
             await _outputCache.EvictByTagAsync(tag, ct);
         }
+        _statsCache.InvalidateTags(StatsCacheTags.HomeSections, StatsCacheTags.ServicePages, StatsCacheTags.Audit);
     }
 
     private (Guid? userId, string? email, string ip, string ua) GetCallerContext()

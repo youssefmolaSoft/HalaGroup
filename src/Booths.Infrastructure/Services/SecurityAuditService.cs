@@ -1,4 +1,5 @@
 using Booths.Application.Auth.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using Booths.Domain.Entities.Identity;
 using Booths.Domain.Enums;
 using Booths.Infrastructure.Data;
@@ -10,11 +11,16 @@ public class SecurityAuditService : ISecurityAuditService
 {
     private readonly BoothsDbContext _dbContext;
     private readonly ILogger<SecurityAuditService> _logger;
+    private readonly IStatsCache? _statsCache;
 
-    public SecurityAuditService(BoothsDbContext dbContext, ILogger<SecurityAuditService> logger)
+    public SecurityAuditService(
+        BoothsDbContext dbContext,
+        ILogger<SecurityAuditService> logger,
+        IStatsCache? statsCache = null)
     {
         _dbContext = dbContext;
         _logger = logger;
+        _statsCache = statsCache;
     }
 
     public async Task LogAsync(
@@ -39,6 +45,7 @@ public class SecurityAuditService : ISecurityAuditService
 
         _dbContext.SecurityAuditLogs.Add(log);
         await _dbContext.SaveChangesAsync(cancellationToken);
+        _statsCache?.InvalidateTags(StatsCacheTags.Audit);
 
         _logger.LogInformation(
             "Security Event: {EventType} | User: {UserEmail} ({UserId}) | IP: {IpAddress}",

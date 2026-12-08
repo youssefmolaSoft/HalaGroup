@@ -163,7 +163,7 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<BoothsDbContext>();
-        if (context.Database.IsRelational() && context.Database.CanConnect())
+        if (!app.Environment.IsEnvironment("Testing") && context.Database.IsRelational() && context.Database.CanConnect())
         {
             await context.Database.MigrateAsync();
             await DbInitializer.SeedAsync(context);

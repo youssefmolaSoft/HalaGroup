@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Booths.Application.Auth.Constants;
 using Booths.Application.SiteSettings.Dtos;
 using Booths.Application.SiteSettings.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,15 +19,18 @@ public class AdminSiteSettingsController : ControllerBase
     private readonly ISiteSettingsService _siteSettingsService;
     private readonly IValidator<UpdateSiteSettingsRequest> _validator;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
 
     public AdminSiteSettingsController(
         ISiteSettingsService siteSettingsService,
         IValidator<UpdateSiteSettingsRequest> validator,
-        IOutputCacheStore outputCache)
+        IOutputCacheStore outputCache,
+        IStatsCache statsCache)
     {
         _siteSettingsService = siteSettingsService;
         _validator = validator;
         _outputCache = outputCache;
+        _statsCache = statsCache;
     }
 
     [HttpGet]
@@ -79,6 +83,7 @@ public class AdminSiteSettingsController : ControllerBase
         await _outputCache.EvictByTagAsync("home-sections", cancellationToken);
         await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
         await _outputCache.EvictByTagAsync("conferences", cancellationToken);
+        _statsCache.InvalidateTags(StatsCacheTags.SiteSettings, StatsCacheTags.Audit);
         Response.Headers.ETag = $"\"{updated.RowVersion}\"";
         return Ok(updated);
     }

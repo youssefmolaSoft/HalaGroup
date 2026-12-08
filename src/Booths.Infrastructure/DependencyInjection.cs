@@ -8,6 +8,7 @@ using Booths.Application.SiteContent.Interfaces;
 using Booths.Application.HomeSections.Interfaces;
 using Booths.Application.ServicePages.Interfaces;
 using Booths.Application.SiteSettings.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using Booths.Application.Venues.Interfaces;
 using Booths.Application.VisitorServices.Interfaces;
 using Booths.Domain.Entities.Identity;
@@ -18,6 +19,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Booths.Infrastructure;
 
@@ -87,6 +89,10 @@ public static class DependencyInjection
         services.AddScoped<IServicePagesService, ServicePagesService>();
 
         // Storage & Services
+        services.AddMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IStatsCache, InMemoryStatsCache>();
+        services.AddScoped<IAdminStatisticsService, AdminStatisticsService>();
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
         services.AddSingleton<IHtmlSanitizerService, HtmlSanitizerService>();
         services.AddScoped<IEmailSender, ConsoleEmailSender>();

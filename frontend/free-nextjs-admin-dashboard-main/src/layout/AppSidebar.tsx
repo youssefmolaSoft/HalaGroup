@@ -29,7 +29,12 @@ const navItems: NavItem[] = [
     icon: <GridIcon />,
     name: "Dashboard",
     path: "/admin",
-    labels: { ar: "لوحة التحكم", en: "Dashboard", tr: "Kontrol Paneli" },
+    labels: {
+      ar: "لوحة التحكم والإحصائيات",
+      en: "Dashboard & Statistics",
+      tr: "Kontrol Paneli ve İstatistikler",
+    },
+    requiredPermission: "Permissions.Statistics.Read",
   },
   {
     icon: <CalenderIcon />,

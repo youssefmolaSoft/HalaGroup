@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Booths.Application.Auth.Constants;
 using Booths.Application.ServicePages.Dtos;
 using Booths.Application.ServicePages.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,15 +17,18 @@ public class AdminServicePagesController : ControllerBase
     private readonly IServicePagesService _servicePagesService;
     private readonly IValidator<SaveServicePageRequest> _validator;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
 
     public AdminServicePagesController(
         IServicePagesService servicePagesService,
         IValidator<SaveServicePageRequest> validator,
-        IOutputCacheStore outputCache)
+        IOutputCacheStore outputCache,
+        IStatsCache statsCache)
     {
         _servicePagesService = servicePagesService;
         _validator = validator;
         _outputCache = outputCache;
+        _statsCache = statsCache;
     }
 
     [HttpGet]
@@ -176,6 +180,7 @@ public class AdminServicePagesController : ControllerBase
         await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
         await _outputCache.EvictByTagAsync("home-services", cancellationToken);
         await _outputCache.EvictByTagAsync("home-sections", cancellationToken);
+        _statsCache.InvalidateTags(StatsCacheTags.ServicePages, StatsCacheTags.HomeSections, StatsCacheTags.Audit);
     }
 
     private ActionResult ValidationErrorResponse(FluentValidation.Results.ValidationResult validation)

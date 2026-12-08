@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Booths.Application.Auth.Constants;
 using Booths.Domain.Entities;
 using Booths.Domain.Entities.Identity;
@@ -579,15 +580,31 @@ public static class DbInitializer
         var roleManager = serviceProvider.GetRequiredService<RoleManager<ApplicationRole>>();
         var userManager = serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-        // 1. Ensure Roles Exist
+        // 1. Ensure Roles Exist and keep persisted RoleClaims synced with code permissions
         foreach (var role in AppRoles.AllRoles)
         {
-            if (!await roleManager.RoleExistsAsync(role))
+            var appRole = await roleManager.FindByNameAsync(role);
+            if (appRole == null)
             {
-                await roleManager.CreateAsync(new ApplicationRole(role)
+                appRole = new ApplicationRole(role)
                 {
                     Description = $"Role for {role}"
-                });
+                };
+                await roleManager.CreateAsync(appRole);
+            }
+
+            var existingClaims = await roleManager.GetClaimsAsync(appRole);
+            var existingPermissions = existingClaims
+                .Where(c => c.Type == "permission")
+                .Select(c => c.Value)
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var permission in Permissions.GetPermissionsForRole(role))
+            {
+                if (!existingPermissions.Contains(permission))
+                {
+                    await roleManager.AddClaimAsync(appRole, new Claim("permission", permission));
+                }
             }
         }
 

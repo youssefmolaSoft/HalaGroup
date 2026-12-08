@@ -3,6 +3,7 @@ using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Admin;
 using Booths.Application.Exhibitions.Interfaces;
+using Booths.Application.Statistics.Interfaces;
 using Booths.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,13 +18,16 @@ public class AdminExhibitionsController : ControllerBase
 {
     private readonly IExhibitionService _exhibitionService;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
 
     public AdminExhibitionsController(
         IExhibitionService exhibitionService,
-        IOutputCacheStore outputCache)
+        IOutputCacheStore outputCache,
+        IStatsCache statsCache)
     {
         _exhibitionService = exhibitionService;
         _outputCache = outputCache;
+        _statsCache = statsCache;
     }
 
     /// <summary>
@@ -207,6 +211,7 @@ public class AdminExhibitionsController : ControllerBase
         var tag = type == ExhibitionType.Conference ? "conferences" : "exhibitions";
         await _outputCache.EvictByTagAsync(tag, cancellationToken);
         await _outputCache.EvictByTagAsync("service-pages", cancellationToken);
+        _statsCache.InvalidateTags(StatsCacheTags.Events, StatsCacheTags.Audit);
     }
 
     /// <summary>
@@ -218,6 +223,7 @@ public class AdminExhibitionsController : ControllerBase
     public async Task<IActionResult> SeedDatabase([FromServices] Booths.Infrastructure.Data.BoothsDbContext context)
     {
         await Booths.Infrastructure.Data.Seed.DbInitializer.SeedAsync(context);
+        _statsCache.InvalidateTags(StatsCacheTags.Events, StatsCacheTags.Sectors, StatsCacheTags.Venues);
         return Ok(new { message = "Database seeded successfully with rich sample exhibitions, venues, and sectors." });
     }
 }

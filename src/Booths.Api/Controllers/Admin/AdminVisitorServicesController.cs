@@ -1,4 +1,5 @@
 using Booths.Application.Auth.Constants;
+using Booths.Application.Statistics.Interfaces;
 using Booths.Application.VisitorServices.Dtos;
 using Booths.Application.VisitorServices.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -15,11 +16,13 @@ public class AdminVisitorServicesController : ControllerBase
 {
     private readonly IVisitorServiceService _visitorServiceService;
     private readonly IOutputCacheStore _outputCache;
+    private readonly IStatsCache _statsCache;
 
-    public AdminVisitorServicesController(IVisitorServiceService visitorServiceService, IOutputCacheStore outputCache)
+    public AdminVisitorServicesController(IVisitorServiceService visitorServiceService, IOutputCacheStore outputCache, IStatsCache statsCache)
     {
         _visitorServiceService = visitorServiceService;
         _outputCache = outputCache;
+        _statsCache = statsCache;
     }
 
     [HttpGet]
@@ -112,6 +115,7 @@ public class AdminVisitorServicesController : ControllerBase
     {
         await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
         await _outputCache.EvictByTagAsync("conferences", cancellationToken);
+        _statsCache.InvalidateTags(StatsCacheTags.VisitorServices);
     }
 
     private string? GetCurrentLocale(string? queryLang)

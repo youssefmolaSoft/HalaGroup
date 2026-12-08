@@ -34,39 +34,59 @@ public class Exhibition : AuditableEntity
     public ICollection<ExhibitionSector> ExhibitionSectors { get; set; } = new List<ExhibitionSector>();
     public ICollection<ExhibitionVisitorService> ExhibitionVisitorServices { get; set; } = new List<ExhibitionVisitorService>();
 
-    public TemporalStatus CalculateTemporalStatus(DateTime? utcNow = null)
+    public TemporalStatus CalculateTemporalStatus(DateTime? utcNow = null) =>
+        CalculateTemporalStatus(StartDate, EndDate, TimeZoneId, utcNow);
+
+    public static TemporalStatus CalculateTemporalStatus(
+        DateOnly startDate,
+        DateOnly endDate,
+        string? timeZoneId,
+        DateTime? utcNow = null)
     {
-        var now = utcNow ?? DateTime.UtcNow;
-        TimeZoneInfo tz;
-        try
-        {
-            tz = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
-        }
-        catch (Exception)
-        {
-            try
-            {
-                tz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
-            }
-            catch (Exception)
-            {
-                tz = TimeZoneInfo.Utc;
-            }
-        }
+        var today = GetLocalToday(timeZoneId, utcNow);
 
-        var localDateTime = TimeZoneInfo.ConvertTimeFromUtc(now, tz);
-        var today = DateOnly.FromDateTime(localDateTime);
-
-        if (today < StartDate)
+        if (today < startDate)
         {
             return TemporalStatus.Upcoming;
         }
 
-        if (today > EndDate)
+        if (today > endDate)
         {
             return TemporalStatus.Past;
         }
 
         return TemporalStatus.Ongoing;
+    }
+
+    public static DateOnly GetLocalToday(string? timeZoneId, DateTime? utcNow = null)
+    {
+        var now = utcNow ?? DateTime.UtcNow;
+        var tz = ResolveTimeZone(timeZoneId);
+        var localDateTime = TimeZoneInfo.ConvertTimeFromUtc(now, tz);
+        return DateOnly.FromDateTime(localDateTime);
+    }
+
+    private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
+    {
+        if (!string.IsNullOrWhiteSpace(timeZoneId))
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            }
+            catch (Exception)
+            {
+                // Fallback below
+            }
+        }
+
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+        }
+        catch (Exception)
+        {
+            return TimeZoneInfo.Utc;
+        }
     }
 }
