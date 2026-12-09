@@ -94,6 +94,8 @@ builder.Services.AddOutputCache(options =>
         .SetVaryByHeader("Accept-Language")
         .Tag("service-pages"));
 
+    options.AddPolicy("LegalPagesPolicy", LegalPagesOutputCachePolicy.Instance);
+
     options.AddPolicy("TypeScopedEventsPolicy", TypeScopedEventsOutputCachePolicy.Instance);
 });
 
@@ -156,14 +158,16 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// Apply pending EF Core migrations and seed initial data on startup (all environments)
-using (var scope = app.Services.CreateScope())
+// Only apply pending EF Core migrations on startup when explicitly opted in via configuration (disabled by default during review)
+var autoMigrateOnStartup = builder.Configuration.GetValue<bool>("Database:AutoMigrateOnStartup");
+if (autoMigrateOnStartup && !app.Environment.IsEnvironment("Testing"))
 {
+    using var scope = app.Services.CreateScope();
     var services = scope.ServiceProvider;
     try
     {
         var context = services.GetRequiredService<BoothsDbContext>();
-        if (!app.Environment.IsEnvironment("Testing") && context.Database.IsRelational() && context.Database.CanConnect())
+        if (context.Database.IsRelational() && context.Database.CanConnect())
         {
             await context.Database.MigrateAsync();
             await DbInitializer.SeedAsync(context);

@@ -53,6 +53,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
 
                     {typeof item.rating === "number" && item.rating > 0 && (
                       <div
+                        role="img"
                         className="flex items-center gap-0.5 text-amber-400"
                         aria-label={`${item.rating} / 5`}
                       >

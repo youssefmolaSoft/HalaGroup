@@ -973,6 +973,7 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
         var userIdsToLookup = new HashSet<Guid>();
         var eventIdsToLookup = new HashSet<Guid>();
         var servicePageIdsToLookup = new HashSet<Guid>();
+        var legalPageIdsToLookup = new HashSet<Guid>();
         var extractedIds = new Dictionary<Guid, (string Kind, Guid? TargetId, Guid? ActorAdminId)>();
 
         foreach (var log in logs)
@@ -990,6 +991,12 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
                 var id = ExtractServicePageGuid(log.Details) ?? ExtractFirstGuid(log.Details);
                 if (id.HasValue) servicePageIdsToLookup.Add(id.Value);
                 extractedIds[log.Id] = ("ServicePage", id, null);
+            }
+            else if (IsLegalPageAudit(log.EventType))
+            {
+                var id = ExtractServicePageGuid(log.Details) ?? ExtractFirstGuid(log.Details);
+                if (id.HasValue) legalPageIdsToLookup.Add(id.Value);
+                extractedIds[log.Id] = ("LegalPage", id, null);
             }
             else if (IsAdminUserActionAudit(log.EventType))
             {
@@ -1035,6 +1042,19 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
                     Translations = sp.Translations.Select(t => new { t.Locale, t.Title }).ToList()
                 })
                 .ToDictionaryAsync(sp => sp.Id, cancellationToken)
+            : null;
+
+        var legalPagesMap = legalPageIdsToLookup.Count > 0
+            ? await _context.LegalPages
+                .AsNoTracking()
+                .Where(lp => legalPageIdsToLookup.Contains(lp.Id))
+                .Select(lp => new
+                {
+                    lp.Id,
+                    lp.Slug,
+                    Translations = lp.Translations.Select(t => new { t.Locale, t.Title }).ToList()
+                })
+                .ToDictionaryAsync(lp => lp.Id, cancellationToken)
             : null;
 
         var result = new List<RecentAuditActivityDto>(logs.Count);
@@ -1099,6 +1119,26 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
                             t => t.Locale,
                             t => !string.IsNullOrWhiteSpace(t.Title)).Translation?.Title ?? sp.Slug;
                         targetUrl = $"/admin/pages/services/{sp.Id}/edit";
+                    }
+                    else
+                    {
+                        targetLabel = ExtractQuotedSlug(log.Details);
+                    }
+                    break;
+
+                case "LegalPage":
+                    if (log.EventType != SecurityEventType.LegalPageDeleted &&
+                        targetId.HasValue &&
+                        legalPagesMap != null &&
+                        legalPagesMap.TryGetValue(targetId.Value, out var lp))
+                    {
+                        recordExists = true;
+                        targetLabel = LocaleHelper.ResolveTranslationOrDefault(
+                            lp.Translations,
+                            locale,
+                            t => t.Locale,
+                            t => !string.IsNullOrWhiteSpace(t.Title)).Translation?.Title ?? lp.Slug;
+                        targetUrl = $"/admin/pages/legal/{lp.Id}/edit";
                     }
                     else
                     {
@@ -1227,6 +1267,13 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
         SecurityEventType.ServicePageUnpublished or
         SecurityEventType.ServicePageDeleted;
 
+    private static bool IsLegalPageAudit(SecurityEventType evt) => evt is
+        SecurityEventType.LegalPageCreated or
+        SecurityEventType.LegalPageUpdated or
+        SecurityEventType.LegalPagePublished or
+        SecurityEventType.LegalPageUnpublished or
+        SecurityEventType.LegalPageDeleted;
+
     private static bool IsAdminUserActionAudit(SecurityEventType evt) => evt is
         SecurityEventType.UserInvited or
         SecurityEventType.RoleChanged or
@@ -1249,7 +1296,7 @@ public sealed partial class AdminStatisticsService : IAdminStatisticsService
 
     private static string GetAuditCategory(SecurityEventType evt)
     {
-        if (IsExhibitionAudit(evt) || IsServicePageAudit(evt) || evt is
+        if (IsExhibitionAudit(evt) || IsServicePageAudit(evt) || IsLegalPageAudit(evt) || evt is
             SecurityEventType.AboutPageUpdated or
             SecurityEventType.AboutPagePublished or
             SecurityEventType.AboutPageUnpublished or

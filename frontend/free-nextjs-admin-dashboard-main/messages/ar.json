@@ -660,8 +660,54 @@
         "ExhibitionUpdated": "تحديث فعالية",
         "ExhibitionPublished": "نشر فعالية",
         "ExhibitionArchived": "أرشفة فعالية",
-        "ExhibitionDeleted": "حذف فعالية"
+        "ExhibitionDeleted": "حذف فعالية",
+        "LegalPageCreated": "إنشاء صفحة قانونية",
+        "LegalPageUpdated": "تحديث صفحة قانونية",
+        "LegalPagePublished": "نشر صفحة قانونية",
+        "LegalPageUnpublished": "إلغاء نشر صفحة قانونية",
+        "LegalPageDeleted": "حذف صفحة قانونية"
       }
+    }
+  },
+  "legalPages": {
+    "title": "الصفحات القانونية",
+    "subtitle": "إدارة سياسات الخصوصية و KVKK والشروط والأحكام وملفات الارتباط والصفحات القانونية المخصصة.",
+    "createCustom": "إضافة صفحة قانونية مخصصة",
+    "breadcrumbRoot": "القانونية",
+    "home": "الرئيسية",
+    "lastUpdated": "آخر تحديث",
+    "print": "طباعة",
+    "backToTop": "العودة للأعلى",
+    "tocTitle": "جدول المحتويات",
+    "noHeadingsToc": "لا توجد عناوين فرعية في هذه الصفحة.",
+    "fallbackNotice": "هذه الصفحة غير متاحة بلغتك الحالية بعد؛ يتم عرض النسخة بـ ({localeName}).",
+    "localeNames": {
+      "ar": "العربية",
+      "en": "الإنجليزية",
+      "tr": "التركية"
+    },
+    "footerLegalHeading": "قانوني",
+    "previewBanner": "وضع المعاينة — هذه النسخة مسودة غير منشورة ولا تظهر للزوار حتى يتم نشرها.",
+    "unauthorizedTitle": "غير مصرح بالمعاينة",
+    "unauthorizedDesc": "ليس لديك صلاحية معاينة المسودات القانونية.",
+    "backHome": "العودة للرئيسية",
+    "missingPrivacyWarningTitle": "تنبيه جاهزية التسجيل عبر واتساب",
+    "missingPrivacyWarningDesc": "التسجيل عبر واتساب مفعّل حالياً في الفعاليات المنشورة، ولكن لا توجد صفحة «سياسة الخصوصية» أو «KVKK» منشورة بعد. سيظهر نص الموافقة بدون رابط حتى نشر إحداهما.",
+    "kinds": {
+      "1": "سياسة الخصوصية",
+      "2": "إشعار KVKK",
+      "3": "الشروط والأحكام",
+      "4": "ملفات تعريف الارتباط",
+      "5": "صفحة مخصصة"
+    },
+    "status": {
+      "published": "منشورة",
+      "draft": "مسودة"
+    },
+    "revisionReasons": {
+      "1": "حفظ تعديل",
+      "2": "نشر",
+      "3": "إلغاء نشر"
     }
   }
 }

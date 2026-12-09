@@ -6,6 +6,9 @@ namespace Booths.Application.SiteSettings.Dtos;
 public static class SiteSettingsConstants
 {
     public const int MaxSocialLinks = 10;
+    public const int MaxHomeSeoTitleLength = 70;
+    public const int MaxHomeSeoDescriptionLength = 170;
+    public const int MaxHomeOgImageUrlLength = 500;
     public static readonly IReadOnlyList<string> SupportedLocales = new[] { "ar", "en", "tr" };
 }
 
@@ -21,6 +24,12 @@ public class PublicSiteSettingsDto
     public string? WhatsAppNumber { get; set; }
     public string? WhatsAppNote { get; set; }
     public string? Address { get; set; }
+    public string? HomeSeoTitle { get; set; }
+    public string? HomeSeoDescription { get; set; }
+    public string? HomeOgImageUrl { get; set; }
+    public int? HomeOgImageWidth { get; set; }
+    public int? HomeOgImageHeight { get; set; }
+    public DateTime? LastModifiedAtUtc { get; set; }
     public List<PublicSocialLinkDto> SocialLinks { get; set; } = new();
 }
 
@@ -53,6 +62,11 @@ public class AdminSiteSettingsTranslationDto
     public string Locale { get; set; } = null!;
     public string? Address { get; set; }
     public string? WhatsAppNote { get; set; }
+    public string? HomeSeoTitle { get; set; }
+    public string? HomeSeoDescription { get; set; }
+    public string? HomeOgImageUrl { get; set; }
+    public int? HomeOgImageWidth { get; set; }
+    public int? HomeOgImageHeight { get; set; }
 }
 
 public class AdminSocialLinkDto

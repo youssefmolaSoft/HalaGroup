@@ -78,6 +78,7 @@ export interface WhatsAppRegistrationFormValues {
   company?: string;
   country?: string;
   notes?: string;
+  consent?: boolean;
 }
 
 export interface WhatsAppRegistrationExhibitionInfo {
@@ -143,6 +144,10 @@ export function validateRegistrationForm(
 
   if (values.notes && values.notes.trim().length > MAX_NOTES_LENGTH) {
     errors.notes = t.errors.notesMax.replace("{max}", String(MAX_NOTES_LENGTH));
+  }
+
+  if (!values.consent) {
+    errors.consent = t.errors.consentRequired;
   }
 
   return errors;

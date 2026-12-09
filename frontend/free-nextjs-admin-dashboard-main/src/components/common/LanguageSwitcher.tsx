@@ -32,8 +32,9 @@ export const LanguageSwitcher: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
         className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg hover:bg-gray-200/60 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 transition-colors cursor-pointer select-none"
-        aria-label="تغيير اللغة"
       >
         {/* Active Language Flag */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

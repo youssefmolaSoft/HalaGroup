@@ -2,7 +2,9 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "@/i18n/routing";
 import { CustomDropdown, DropdownOption } from "@/components/common/CustomDropdown";
+import { usePublicLegalPages } from "@/context/PublicLegalPagesContext";
 import {
   buildWhatsAppRegistrationUrl,
   getRegistrationMessages,
@@ -21,6 +23,7 @@ interface ExhibitionRegisterModalProps {
   whatsAppDigits: string;
   locale: string;
   eventType?: number;
+  privacyHref?: string | null;
 }
 
 const INITIAL_VALUES: WhatsAppRegistrationFormValues = {
@@ -31,6 +34,7 @@ const INITIAL_VALUES: WhatsAppRegistrationFormValues = {
   company: "",
   country: "",
   notes: "",
+  consent: false,
 };
 
 export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = ({
@@ -41,7 +45,10 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
   whatsAppDigits,
   locale,
   eventType,
+  privacyHref,
 }) => {
+  const { privacyHref: contextPrivacyHref } = usePublicLegalPages();
+  const resolvedPrivacyHref = privacyHref !== undefined ? privacyHref : contextPrivacyHref;
   const t = getRegistrationMessages(locale, eventType);
   const isAr = locale === "ar";
   const dir: "rtl" | "ltr" = isAr ? "rtl" : "ltr";
@@ -512,6 +519,54 @@ export const ExhibitionRegisterModal: React.FC<ExhibitionRegisterModalProps> = (
                 {errors.notes && (
                   <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
                     {errors.notes}
+                  </p>
+                )}
+              </div>
+
+              {/* Privacy / KVKK Consent Checkbox */}
+              <div className="pt-1">
+                <label
+                  htmlFor="reg-consent"
+                  className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-300 leading-relaxed cursor-pointer"
+                >
+                  <input
+                    id="reg-consent"
+                    data-field="consent"
+                    type="checkbox"
+                    checked={Boolean(values.consent)}
+                    onChange={(e) => updateField("consent", e.target.checked)}
+                    aria-invalid={Boolean(errors.consent)}
+                    className={`mt-0.5 w-4 h-4 rounded border text-brand-600 focus:ring-brand-500 shrink-0 ${
+                      errors.consent
+                        ? "border-red-500 ring-2 ring-red-500/20"
+                        : "border-gray-300 dark:border-gray-700"
+                    }`}
+                  />
+                  <span>
+                    {t.consentPrefix}
+                    {resolvedPrivacyHref ? (
+                      <Link
+                        href={resolvedPrivacyHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="reg-consent-privacy-link"
+                        className="font-semibold text-brand-600 dark:text-brand-400 underline underline-offset-2 hover:text-brand-700 dark:hover:text-brand-300"
+                      >
+                        {t.privacyLink}
+                      </Link>
+                    ) : (
+                      <span
+                        data-testid="reg-consent-plain-label"
+                        className="font-medium text-gray-800 dark:text-gray-200"
+                      >
+                        {t.privacyLink}
+                      </span>
+                    )}
+                  </span>
+                </label>
+                {errors.consent && (
+                  <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                    {errors.consent}
                   </p>
                 )}
               </div>

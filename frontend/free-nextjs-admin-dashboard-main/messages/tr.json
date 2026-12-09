@@ -660,8 +660,54 @@
         "ExhibitionUpdated": "Etkinlik güncellendi",
         "ExhibitionPublished": "Etkinlik yayınlandı",
         "ExhibitionArchived": "Etkinlik arşivlendi",
-        "ExhibitionDeleted": "Etkinlik silindi"
+        "ExhibitionDeleted": "Etkinlik silindi",
+        "LegalPageCreated": "Yasal sayfa oluşturuldu",
+        "LegalPageUpdated": "Yasal sayfa güncellendi",
+        "LegalPagePublished": "Yasal sayfa yayınlandı",
+        "LegalPageUnpublished": "Yasal sayfa yayından kaldırıldı",
+        "LegalPageDeleted": "Yasal sayfa silindi"
       }
+    }
+  },
+  "legalPages": {
+    "title": "Yasal Sayfalar",
+    "subtitle": "Gizlilik Politikası, KVKK Aydınlatma Metni, Şartlar ve Çerez Politikası sayfalarını yönetin.",
+    "createCustom": "Özel Yasal Sayfa Ekle",
+    "breadcrumbRoot": "Yasal",
+    "home": "Ana Sayfa",
+    "lastUpdated": "Son güncelleme",
+    "print": "Yazdır",
+    "backToTop": "Başa dön",
+    "tocTitle": "İçindekiler",
+    "noHeadingsToc": "Bu belgede alt başlık bulunmuyor.",
+    "fallbackNotice": "Bu sayfa henüz dilinizde mevcut değil; {localeName} sürümü gösteriliyor.",
+    "localeNames": {
+      "ar": "Arapça",
+      "en": "İngilizce",
+      "tr": "Türkçe"
+    },
+    "footerLegalHeading": "Yasal",
+    "previewBanner": "Önizleme — yayınlanmadı. Bu taslağı yalnızca yetkili yöneticiler görebilir.",
+    "unauthorizedTitle": "Yetkisiz Önizleme",
+    "unauthorizedDesc": "Yayınlanmamış yasal taslakları önizleme yetkiniz yok.",
+    "backHome": "Ana Sayfaya Dön",
+    "missingPrivacyWarningTitle": "WhatsApp Kayıt Gizlilik Uyarısı",
+    "missingPrivacyWarningDesc": "Yayınlanmış etkinliklerde WhatsApp kaydı etkin, ancak henüz yayınlanmış bir Gizlilik Politikası veya KVKK sayfası yok. Biri yayınlanana kadar onay metni bağlantısız görünecektir.",
+    "kinds": {
+      "1": "Gizlilik Politikası",
+      "2": "KVKK Metni",
+      "3": "Kullanım Şartları",
+      "4": "Çerez Politikası",
+      "5": "Özel Sayfa"
+    },
+    "status": {
+      "published": "Yayında",
+      "draft": "Taslak"
+    },
+    "revisionReasons": {
+      "1": "Kaydedildi",
+      "2": "Yayınlandı",
+      "3": "Yayından kaldırıldı"
     }
   }
 }

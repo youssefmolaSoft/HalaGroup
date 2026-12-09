@@ -6,6 +6,7 @@ using Booths.Application.Exhibitions.Interfaces;
 using Booths.Application.Sectors.Interfaces;
 using Booths.Application.SiteContent.Interfaces;
 using Booths.Application.HomeSections.Interfaces;
+using Booths.Application.LegalPages.Interfaces;
 using Booths.Application.ServicePages.Interfaces;
 using Booths.Application.SiteSettings.Interfaces;
 using Booths.Application.Statistics.Interfaces;
@@ -87,6 +88,8 @@ public static class DependencyInjection
         services.AddScoped<ISiteSettingsService, SiteSettingsService>();
         services.AddScoped<IHomeSectionsService, HomeSectionsService>();
         services.AddScoped<IServicePagesService, ServicePagesService>();
+        services.AddScoped<ILegalPagesService, LegalPagesService>();
+        services.AddSingleton<ILegalPageHtmlSanitizer, LegalPageHtmlSanitizer>();
 
         // Storage & Services
         services.AddMemoryCache();

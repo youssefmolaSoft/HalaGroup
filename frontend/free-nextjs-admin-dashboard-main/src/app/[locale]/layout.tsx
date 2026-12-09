@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Cairo, Outfit } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -10,16 +11,52 @@ import { ThemeProvider } from "@/context/ThemeContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
 
-export const metadata: Metadata = {
-  title: "هلا جروب - إكسبو | بوابتك إلى أهم المعارض الدولية في تركيا",
-  description:
-    "ننظم مشاركتك من الفكرة حتى التنفيذ: حجز الجناح وتصميمه، دعوات الزوار، الوفود التجارية ولقاءات B2B مع المصنّعين والمورّدين الأتراك.",
-  icons: {
-    icon: "/images/logos/favicon/favicon.ico",
-    shortcut: "/images/logos/favicon/hala-icon-HG-32.png",
-    apple: "/images/logos/favicon/hala-icon-HG-180.png",
-  },
+import { buildHomeMetadata } from "@/lib/seo/homeSeo";
+
+const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  display: "swap",
+  adjustFontFallback: true,
+  variable: "--next-font-cairo",
+});
+
+const outfit = Outfit({
+  subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: true,
+  variable: "--next-font-outfit",
+});
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0c0d0e" },
+  ],
 };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const homeMeta = buildHomeMetadata(locale);
+
+  return {
+    title: homeMeta.title,
+    description: homeMeta.description,
+    alternates: homeMeta.alternates,
+    openGraph: homeMeta.openGraph,
+    twitter: homeMeta.twitter,
+    icons: {
+      icon: [
+        { url: "/images/logos/favicon/hala-icon-HG-16.png", sizes: "16x16", type: "image/png" },
+        { url: "/images/logos/favicon/hala-icon-HG-32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: "/images/logos/favicon/hala-icon-HG-180.png",
+    },
+  };
+}
 
 import { SupportedLanguage } from "@/i18n/translations";
 
@@ -56,7 +93,9 @@ export default async function LocaleLayout({
     >
       <body
         className={`${
-          isArabic ? "font-cairo text-[15px] leading-relaxed" : "font-outfit"
+          isArabic
+            ? `${cairo.variable} ${cairo.className} font-cairo text-[15px] leading-relaxed`
+            : `${outfit.variable} ${outfit.className} font-outfit`
         } dark:bg-gray-900 antialiased overflow-x-clip min-h-screen`}
       >
         <NextIntlClientProvider messages={messages} locale={locale}>

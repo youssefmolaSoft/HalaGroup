@@ -38,7 +38,10 @@ export const SiteHeader: React.FC<{
   return (
     <>
       {/* Top Contact Bar (always rendered for LanguageSwitcher; contact/social items hidden when empty) */}
-      <div className="bg-gray-100 dark:bg-[#131416] border-b border-gray-200 dark:border-gray-800/80 text-[12px] text-gray-600 dark:text-gray-400">
+      <div
+        data-legal-no-print="true"
+        className="bg-gray-100 dark:bg-[#131416] border-b border-gray-200 dark:border-gray-800/80 text-[12px] text-gray-600 dark:text-gray-400 print:hidden"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[44px] flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1 sm:gap-3">
             {phone && (

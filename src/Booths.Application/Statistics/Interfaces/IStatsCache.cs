@@ -9,6 +9,7 @@ public static class StatsCacheTags
     public const string ServicePages = "stats:service-pages";
     public const string HomeSections = "stats:home-sections";
     public const string SiteSettings = "stats:site-settings";
+    public const string LegalPages = "stats:legal-pages";
     public const string Audit = "stats:audit";
 
     public static readonly IReadOnlyList<string> AllOverviewTags = new[]
@@ -20,6 +21,7 @@ public static class StatsCacheTags
         ServicePages,
         HomeSections,
         SiteSettings,
+        LegalPages,
         Audit
     };
 }

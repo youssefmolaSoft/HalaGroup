@@ -27,6 +27,11 @@ public class SiteSettingsTranslation : BaseEntity<Guid>
     public string Locale { get; set; } = null!;
     public string? Address { get; set; }
     public string? WhatsAppNote { get; set; }
+    public string? HomeSeoTitle { get; set; }
+    public string? HomeSeoDescription { get; set; }
+    public string? HomeOgImageUrl { get; set; }
+    public int? HomeOgImageWidth { get; set; }
+    public int? HomeOgImageHeight { get; set; }
 }
 
 public class SocialLink : BaseEntity<Guid>

@@ -33,6 +33,9 @@ public class SiteSettingsService : ISiteSettingsService
 
         var (address, resolvedLocale) = ResolveAddress(settings.Translations, normalizedLocale);
         var whatsAppNote = ResolveTranslatedField(settings.Translations, normalizedLocale, t => t.WhatsAppNote);
+        var homeSeoTitle = ResolveTranslatedField(settings.Translations, normalizedLocale, t => t.HomeSeoTitle);
+        var homeSeoDescription = ResolveTranslatedField(settings.Translations, normalizedLocale, t => t.HomeSeoDescription);
+        var ogTranslation = ResolveTranslationWithField(settings.Translations, normalizedLocale, t => t.HomeOgImageUrl);
 
         return new PublicSiteSettingsDto
         {
@@ -42,6 +45,12 @@ public class SiteSettingsService : ISiteSettingsService
             WhatsAppNumber = settings.WhatsAppNumber,
             WhatsAppNote = whatsAppNote,
             Address = address,
+            HomeSeoTitle = homeSeoTitle,
+            HomeSeoDescription = homeSeoDescription,
+            HomeOgImageUrl = ogTranslation?.HomeOgImageUrl,
+            HomeOgImageWidth = ogTranslation?.HomeOgImageWidth,
+            HomeOgImageHeight = ogTranslation?.HomeOgImageHeight,
+            LastModifiedAtUtc = settings.LastModifiedAtUtc ?? settings.CreatedAtUtc,
             SocialLinks = settings.SocialLinks
                 .Where(l => l.IsActive && !string.IsNullOrWhiteSpace(l.Url))
                 .OrderBy(l => l.DisplayOrder)
@@ -132,6 +141,9 @@ public class SiteSettingsService : ISiteSettingsService
             var loc = NormalizeLocale(item.Locale);
             var nextAddress = NormalizeOptional(item.Address);
             var nextWhatsAppNote = NormalizeOptional(item.WhatsAppNote);
+            var nextHomeSeoTitle = item.HomeSeoTitle != null ? NormalizeSingleLine(item.HomeSeoTitle) : null;
+            var nextHomeSeoDesc = item.HomeSeoDescription != null ? NormalizeSingleLine(item.HomeSeoDescription) : null;
+            var nextOgUrl = item.HomeOgImageUrl != null ? NormalizeOptional(item.HomeOgImageUrl) : null;
             var existing = settings.Translations.FirstOrDefault(t => t.Locale.Equals(loc, StringComparison.OrdinalIgnoreCase));
 
             if (existing != null)
@@ -146,6 +158,27 @@ public class SiteSettingsService : ISiteSettingsService
                 }
                 existing.Address = nextAddress;
                 existing.WhatsAppNote = nextWhatsAppNote;
+
+                if (item.HomeSeoTitle != null)
+                {
+                    if (!string.Equals(existing.HomeSeoTitle, nextHomeSeoTitle, StringComparison.Ordinal))
+                        auditChanges.Add($"HomeSeoTitle.{loc} updated");
+                    existing.HomeSeoTitle = nextHomeSeoTitle;
+                }
+                if (item.HomeSeoDescription != null)
+                {
+                    if (!string.Equals(existing.HomeSeoDescription, nextHomeSeoDesc, StringComparison.Ordinal))
+                        auditChanges.Add($"HomeSeoDescription.{loc} updated");
+                    existing.HomeSeoDescription = nextHomeSeoDesc;
+                }
+                if (item.HomeOgImageUrl != null)
+                {
+                    if (!string.Equals(existing.HomeOgImageUrl, nextOgUrl, StringComparison.Ordinal))
+                        auditChanges.Add($"HomeOgImageUrl.{loc} updated");
+                    existing.HomeOgImageUrl = nextOgUrl;
+                    existing.HomeOgImageWidth = nextOgUrl != null ? item.HomeOgImageWidth : null;
+                    existing.HomeOgImageHeight = nextOgUrl != null ? item.HomeOgImageHeight : null;
+                }
             }
             else
             {
@@ -162,7 +195,12 @@ public class SiteSettingsService : ISiteSettingsService
                     SiteSettingsId = settings.Id,
                     Locale = loc,
                     Address = nextAddress,
-                    WhatsAppNote = nextWhatsAppNote
+                    WhatsAppNote = nextWhatsAppNote,
+                    HomeSeoTitle = nextHomeSeoTitle,
+                    HomeSeoDescription = nextHomeSeoDesc,
+                    HomeOgImageUrl = nextOgUrl,
+                    HomeOgImageWidth = nextOgUrl != null ? item.HomeOgImageWidth : null,
+                    HomeOgImageHeight = nextOgUrl != null ? item.HomeOgImageHeight : null
                 });
             }
         }
@@ -282,7 +320,12 @@ public class SiteSettingsService : ISiteSettingsService
                 {
                     Locale = loc,
                     Address = existing?.Address,
-                    WhatsAppNote = existing?.WhatsAppNote
+                    WhatsAppNote = existing?.WhatsAppNote,
+                    HomeSeoTitle = existing?.HomeSeoTitle,
+                    HomeSeoDescription = existing?.HomeSeoDescription,
+                    HomeOgImageUrl = existing?.HomeOgImageUrl,
+                    HomeOgImageWidth = existing?.HomeOgImageWidth,
+                    HomeOgImageHeight = existing?.HomeOgImageHeight
                 };
             }).ToList(),
             SocialLinks = settings.SocialLinks
@@ -335,9 +378,29 @@ public class SiteSettingsService : ISiteSettingsService
         return !string.IsNullOrWhiteSpace(val) ? val : null;
     }
 
+    private static SiteSettingsTranslation? ResolveTranslationWithField(
+        IEnumerable<SiteSettingsTranslation> translations,
+        string requestedLocale,
+        Func<SiteSettingsTranslation, string?> selector)
+    {
+        var (matched, _) = Booths.Application.Common.Helpers.LocaleHelper.ResolveTranslationOrDefault(
+            translations,
+            requestedLocale,
+            t => t.Locale,
+            t => !string.IsNullOrWhiteSpace(selector(t)));
+
+        return matched != null && !string.IsNullOrWhiteSpace(selector(matched)) ? matched : null;
+    }
+
     private static string NormalizeLocale(string? locale) =>
         Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
     private static string? NormalizeOptional(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? NormalizeSingleLine(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        return System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " ");
+    }
 }

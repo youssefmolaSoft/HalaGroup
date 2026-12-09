@@ -147,4 +147,66 @@ public class SiteSettingsValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "WhatsAppNumber");
         result.Errors.Should().Contain(e => e.PropertyName == "Email");
     }
+
+    [Fact]
+    public async Task HomeSeo_ArabicRequired_EmptyTitleOrDescription_ShouldFail()
+    {
+        var req = CreateBaseRequest();
+        req.Translations[0].HomeSeoTitle = "";
+        req.Translations[0].HomeSeoDescription = "";
+
+        var result = await _validator.ValidateAsync(req);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName.Contains("HomeSeoTitle"));
+        result.Errors.Should().Contain(e => e.PropertyName.Contains("HomeSeoDescription"));
+    }
+
+    [Fact]
+    public async Task HomeSeo_ExceedingLengthLimits_ShouldFail()
+    {
+        var req = CreateBaseRequest();
+        req.Translations[0].HomeSeoTitle = new string('A', 71);
+        req.Translations[0].HomeSeoDescription = new string('B', 171);
+
+        var result = await _validator.ValidateAsync(req);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName.Contains("HomeSeoTitle"));
+        result.Errors.Should().Contain(e => e.PropertyName.Contains("HomeSeoDescription"));
+    }
+
+    [Theory]
+    [InlineData("<b>Title</b>", "Desc")]
+    [InlineData("Line1\nLine2", "Desc")]
+    [InlineData("[TODO: fill]", "Desc")]
+    [InlineData("Valid Title", "<script>alert(1)</script>")]
+    [InlineData("Valid Title", "[TODO description]")]
+    public async Task HomeSeo_HtmlNewlinesOrTodo_ShouldFail(string title, string desc)
+    {
+        var req = CreateBaseRequest();
+        req.Translations[0].HomeSeoTitle = title;
+        req.Translations[0].HomeSeoDescription = desc;
+
+        var result = await _validator.ValidateAsync(req);
+
+        result.IsValid.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("http://halaexpo.com.tr/og.jpg", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("/uploads/site-settings/seo/og.jpg", true)]
+    [InlineData("https://halaexpo.com.tr/uploads/og.png", true)]
+    public async Task HomeSeo_OgImageUrlRules_ShouldValidateCorrectly(string url, bool expectedValid)
+    {
+        var req = CreateBaseRequest();
+        req.Translations[0].HomeSeoTitle = "هلا جروب | تنظيم المعارض";
+        req.Translations[0].HomeSeoDescription = "تصفح المعارض والمؤتمرات القادمة مع هلا جروب في تركيا والمنطقة العربية.";
+        req.Translations[0].HomeOgImageUrl = url;
+
+        var result = await _validator.ValidateAsync(req);
+
+        result.IsValid.Should().Be(expectedValid);
+    }
 }

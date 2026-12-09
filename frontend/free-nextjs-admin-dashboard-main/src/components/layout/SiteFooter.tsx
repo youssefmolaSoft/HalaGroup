@@ -3,21 +3,36 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { buildLocalizedPath } from "@/lib/seo/eventSeo";
 import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { useLanguage } from "@/context/LanguageContext";
 import { PublicSiteSettingsDto } from "@/lib/api/siteSettings";
 import { PublicServiceListItemDto } from "@/lib/api/servicePages";
+import { LEGAL_PAGE_KINDS, PublicLegalNavItemDto } from "@/lib/api/legalPages";
 import { getPlatformLabel, SocialPlatformIcon } from "@/components/common/SocialPlatformIcon";
 
 export const SiteFooter: React.FC<{
   settings?: PublicSiteSettingsDto | null;
   servicePages?: PublicServiceListItemDto[];
-}> = ({ settings, servicePages = [] }) => {
+  legalPages?: PublicLegalNavItemDto[];
+}> = ({ settings, servicePages = [], legalPages = [] }) => {
   const { language: currentLocale } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const isAr = currentLocale === "ar";
   const navServices = servicePages.filter((sp) => sp.showInNavigation);
+  const footerLegalPages = [...legalPages]
+    .filter((lp) => lp.showInFooter)
+    .sort((a, b) => a.footerOrder - b.footerOrder);
+  const hasLegalColumn = footerLegalPages.length > 0;
+  const bottomLegalLinks = footerLegalPages
+    .filter(
+      (lp) =>
+        lp.kind === LEGAL_PAGE_KINDS.PrivacyPolicy ||
+        lp.kind === LEGAL_PAGE_KINDS.Kvkk ||
+        lp.kind === LEGAL_PAGE_KINDS.Terms
+    )
+    .slice(0, 3);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
@@ -50,7 +65,11 @@ export const SiteFooter: React.FC<{
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-4 md:gap-8 pb-8 md:pb-10 border-b border-gray-200 dark:border-gray-800/80">
           {/* Brand Column */}
-          <div className="md:col-span-3 lg:col-span-5 space-y-4 pb-4 md:pb-0 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+          <div
+            className={`md:col-span-3 ${
+              hasLegalColumn ? "lg:col-span-4" : "lg:col-span-5"
+            } space-y-4 pb-4 md:pb-0 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0`}
+          >
             <Link href="/" className="inline-flex items-center gap-3 group">
               <div className="relative w-11 h-11 shrink-0">
                 <Image
@@ -157,7 +176,11 @@ export const SiteFooter: React.FC<{
           </div>
 
           {/* Company Column */}
-          <div className="lg:col-span-3 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0">
+          <div
+            className={`${
+              hasLegalColumn ? "lg:col-span-2" : "lg:col-span-3"
+            } border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0`}
+          >
             <button
               type="button"
               onClick={() => toggleSection("company")}
@@ -194,6 +217,40 @@ export const SiteFooter: React.FC<{
               )}
             </ul>
           </div>
+
+          {/* Legal Column (rendered ONLY when at least one published legal page has showInFooter) */}
+          {hasLegalColumn && (
+            <div
+              data-testid="footer-legal-column"
+              className="lg:col-span-2 border-b border-gray-200/80 dark:border-gray-800/80 md:border-b-0"
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection("legal")}
+                aria-expanded={Boolean(openSections.legal)}
+                aria-controls="footer-section-legal"
+                className="w-full min-h-[44px] md:min-h-0 py-2 md:py-0 flex items-center justify-between text-start font-bold text-gray-900 dark:text-white text-sm md:mb-3 md:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-lg"
+              >
+                <span>{isAr ? "قانوني" : currentLocale === "tr" ? "Yasal" : "Legal"}</span>
+                {renderChevron(Boolean(openSections.legal))}
+              </button>
+              <ul
+                id="footer-section-legal"
+                className={`${openSections.legal ? "block pb-4" : "hidden"} md:block space-y-2.5`}
+              >
+                {footerLegalPages.map((lp) => (
+                  <li key={lp.id}>
+                    <Link
+                      href={`/legal/${lp.slug}`}
+                      className="hover:text-brand-500 transition-colors"
+                    >
+                      {lp.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {/* Contact Details (hidden completely when all contact details are empty) */}
           {hasContactInfo && (
@@ -255,23 +312,36 @@ export const SiteFooter: React.FC<{
         </div>
 
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-gray-500 dark:text-gray-400">
-          <p>
-            © {new Date().getFullYear()}{" "}
-            <span className="font-bold text-gray-700 dark:text-gray-200">Mola Soft</span>.{" "}
-            {isAr
-              ? "جميع الحقوق محفوظة."
-              : currentLocale === "tr"
-              ? "Tüm hakları saklıdır."
-              : "All rights reserved."}
-          </p>
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
+            <p>
+              © {new Date().getFullYear()}{" "}
+              <span className="font-bold text-gray-700 dark:text-gray-200">Mola Soft</span>.{" "}
+              {isAr
+                ? "جميع الحقوق محفوظة."
+                : currentLocale === "tr"
+                ? "Tüm hakları saklıdır."
+                : "All rights reserved."}
+            </p>
+            {bottomLegalLinks.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                {bottomLegalLinks.map((lp) => (
+                  <React.Fragment key={lp.id}>
+                    <span aria-hidden="true">·</span>
+                    <Link href={`/legal/${lp.slug}`} className="hover:text-brand-500 transition-colors">
+                      {lp.title}
+                    </Link>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-3">
-            <Link
-              href={pathname || "/"}
-              locale="ar"
+            <a
+              href={buildLocalizedPath("ar", pathname || "/")}
               className={`hover:text-brand-500 transition-colors ${currentLocale === "ar" ? "font-bold text-gray-800 dark:text-gray-200" : ""}`}
             >
               العربية
-            </Link>
+            </a>
             <span aria-hidden="true">•</span>
             <Link
               href={pathname || "/"}

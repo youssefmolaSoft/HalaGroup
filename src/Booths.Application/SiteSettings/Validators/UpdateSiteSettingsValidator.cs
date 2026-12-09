@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Booths.Application.Common.Helpers;
 using Booths.Application.SiteSettings.Dtos;
 using Booths.Application.SiteSettings.Helpers;
@@ -5,8 +6,34 @@ using FluentValidation;
 
 namespace Booths.Application.SiteSettings.Validators;
 
-public class UpdateSiteSettingsValidator : AbstractValidator<UpdateSiteSettingsRequest>
+public partial class UpdateSiteSettingsValidator : AbstractValidator<UpdateSiteSettingsRequest>
 {
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex HtmlTagRegex();
+
+    private static bool IsSingleLinePlainText(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return true;
+        if (value.Contains('\r') || value.Contains('\n')) return false;
+        return !HtmlTagRegex().IsMatch(value);
+    }
+
+    private static bool DoesNotContainTodo(string? value)
+        => string.IsNullOrEmpty(value) || !value.Contains("[TODO", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsValidOgImageUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        var trimmed = value.Trim();
+        if (trimmed.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("/images/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        return Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+               string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+    }
+
     public UpdateSiteSettingsValidator()
     {
         RuleFor(x => x.Phone)
@@ -39,6 +66,33 @@ public class UpdateSiteSettingsValidator : AbstractValidator<UpdateSiteSettingsR
             t.RuleFor(x => x.WhatsAppNote)
                 .MaximumLength(100)
                 .WithMessage("ملاحظة الواتساب يجب ألا تتجاوز 100 حرف.");
+
+            t.RuleFor(x => x.HomeSeoTitle)
+                .NotEmpty()
+                .When(x => x.Locale.Trim().Equals("ar", StringComparison.OrdinalIgnoreCase) && x.HomeSeoTitle != null)
+                .WithMessage("عنوان SEO للغة العربية مطلوب.");
+
+            t.RuleFor(x => x.HomeSeoTitle)
+                .MaximumLength(SiteSettingsConstants.MaxHomeSeoTitleLength)
+                .Must(IsSingleLinePlainText).WithMessage("عنوان SEO يجب أن يكون سطراً واحداً بدون وسوم HTML.")
+                .Must(DoesNotContainTodo).WithMessage("عنوان SEO لا يمكن أن يحتوي على [TODO.")
+                .When(x => x.HomeSeoTitle != null);
+
+            t.RuleFor(x => x.HomeSeoDescription)
+                .NotEmpty()
+                .When(x => x.Locale.Trim().Equals("ar", StringComparison.OrdinalIgnoreCase) && x.HomeSeoDescription != null)
+                .WithMessage("وصف SEO للغة العربية مطلوب.");
+
+            t.RuleFor(x => x.HomeSeoDescription)
+                .MaximumLength(SiteSettingsConstants.MaxHomeSeoDescriptionLength)
+                .Must(IsSingleLinePlainText).WithMessage("وصف SEO يجب أن يكون سطراً واحداً بدون وسوم HTML.")
+                .Must(DoesNotContainTodo).WithMessage("وصف SEO لا يمكن أن يحتوي على [TODO.")
+                .When(x => x.HomeSeoDescription != null);
+
+            t.RuleFor(x => x.HomeOgImageUrl)
+                .MaximumLength(SiteSettingsConstants.MaxHomeOgImageUrlLength)
+                .Must(IsValidOgImageUrl).WithMessage("رابط صورة المشاركة غير صالح.")
+                .When(x => !string.IsNullOrWhiteSpace(x.HomeOgImageUrl));
         });
 
         RuleFor(x => x.SocialLinks)

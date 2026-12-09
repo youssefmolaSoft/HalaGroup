@@ -52,6 +52,9 @@ public class SiteSettingsTranslationConfiguration : IEntityTypeConfiguration<Sit
         builder.Property(t => t.Locale).IsRequired().HasMaxLength(10);
         builder.Property(t => t.Address).HasMaxLength(300);
         builder.Property(t => t.WhatsAppNote).HasMaxLength(100);
+        builder.Property(t => t.HomeSeoTitle).HasMaxLength(70);
+        builder.Property(t => t.HomeSeoDescription).HasMaxLength(170);
+        builder.Property(t => t.HomeOgImageUrl).HasMaxLength(500);
 
         builder.HasOne(t => t.SiteSettings)
             .WithMany(s => s.Translations)
@@ -66,21 +69,27 @@ public class SiteSettingsTranslationConfiguration : IEntityTypeConfiguration<Sit
                 Id = SiteSettingsSeedIds.ArTranslationId,
                 SiteSettingsId = SiteSettingsSeedIds.SingletonId,
                 Locale = "ar",
-                Address = null
+                Address = null,
+                HomeSeoTitle = "هلا جروب | تنظيم المعارض والمؤتمرات الدولية في تركيا",
+                HomeSeoDescription = "تصفح المعارض والمؤتمرات القادمة مع هلا جروب في تركيا والمنطقة العربية، وتعرف على خدمات تنظيم الأجنحة والفعاليات والتواصل المباشر."
             },
             new SiteSettingsTranslation
             {
                 Id = SiteSettingsSeedIds.EnTranslationId,
                 SiteSettingsId = SiteSettingsSeedIds.SingletonId,
                 Locale = "en",
-                Address = null
+                Address = null,
+                HomeSeoTitle = "Hala Group | International Exhibitions in Turkey",
+                HomeSeoDescription = "Explore upcoming exhibitions and conferences organized by Hala Group in Turkey and the Arab region, discover our services, and contact us."
             },
             new SiteSettingsTranslation
             {
                 Id = SiteSettingsSeedIds.TrTranslationId,
                 SiteSettingsId = SiteSettingsSeedIds.SingletonId,
                 Locale = "tr",
-                Address = null
+                Address = null,
+                HomeSeoTitle = "Hala Group | Türkiye'deki Uluslararası Fuarlar",
+                HomeSeoDescription = "Hala Group ile Türkiye ve Arap bölgesindeki yaklaşan fuar ve konferansları keşfedin, hizmetlerimizi inceleyin ve bizimle iletişime geçin."
             });
     }
 }

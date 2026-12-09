@@ -190,6 +190,41 @@ public static class AuthServiceExtensions
                         QueueLimit = 0
                     });
             });
+
+            // Legal Pages Admin Rate Limiter
+            options.AddPolicy("legal-pages-admin", httpContext =>
+            {
+                var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+                var permitLimit = cfg.GetValue<int?>("RateLimiting:LegalPagesAdminPermitLimit") ?? 60;
+                var key = httpContext.User?.Identity?.Name ?? httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: key,
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = permitLimit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    });
+            });
+
+            // Legal Pages Public Rate Limiter
+            options.AddPolicy("legal-pages-public", httpContext =>
+            {
+                var cfg = httpContext.RequestServices.GetRequiredService<IConfiguration>();
+                var permitLimit = cfg.GetValue<int?>("RateLimiting:LegalPagesPublicPermitLimit") ?? 120;
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = permitLimit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                        QueueLimit = 0
+                    });
+            });
         });
 
         return services;

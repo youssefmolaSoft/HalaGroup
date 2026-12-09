@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 import { EyeCloseIcon, EyeIcon } from "@/icons";
+import { buildLocalizedPath } from "@/lib/seo/eventSeo";
 
 export default function SignInForm() {
   const { login } = useAuth();
@@ -30,7 +31,7 @@ export default function SignInForm() {
       if (returnUrl) {
         router.push(decodeURIComponent(returnUrl));
       } else {
-        router.push(`/${locale}/admin/exhibitions`);
+        router.push(buildLocalizedPath(locale, "/admin/exhibitions"));
       }
     } catch (err: unknown) {
       const apiErr = err as { status?: number; problemDetails?: { detail?: string } };

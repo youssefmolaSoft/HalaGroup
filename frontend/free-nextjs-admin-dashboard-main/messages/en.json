@@ -660,8 +660,54 @@
         "ExhibitionUpdated": "Updated event",
         "ExhibitionPublished": "Published event",
         "ExhibitionArchived": "Archived event",
-        "ExhibitionDeleted": "Deleted event"
+        "ExhibitionDeleted": "Deleted event",
+        "LegalPageCreated": "Created Legal Page",
+        "LegalPageUpdated": "Updated Legal Page",
+        "LegalPagePublished": "Published Legal Page",
+        "LegalPageUnpublished": "Unpublished Legal Page",
+        "LegalPageDeleted": "Deleted Legal Page"
       }
+    }
+  },
+  "legalPages": {
+    "title": "Legal Pages",
+    "subtitle": "Manage Privacy Policy, KVKK Notice, Terms & Conditions, Cookies Policy, and custom legal pages.",
+    "createCustom": "New Custom Legal Page",
+    "breadcrumbRoot": "Legal",
+    "home": "Home",
+    "lastUpdated": "Last updated",
+    "print": "Print",
+    "backToTop": "Back to top",
+    "tocTitle": "Table of Contents",
+    "noHeadingsToc": "No subsections in this document.",
+    "fallbackNotice": "This page is not available in your language yet; showing the {localeName} version.",
+    "localeNames": {
+      "ar": "Arabic",
+      "en": "English",
+      "tr": "Turkish"
+    },
+    "footerLegalHeading": "Legal",
+    "previewBanner": "Preview — not published. Only authorized administrators can view this draft.",
+    "unauthorizedTitle": "Unauthorized Preview",
+    "unauthorizedDesc": "You do not have permission to preview unpublished legal drafts.",
+    "backHome": "Back to Home",
+    "missingPrivacyWarningTitle": "WhatsApp Registration Privacy Link Warning",
+    "missingPrivacyWarningDesc": "WhatsApp registration is active on published events, but neither Privacy Policy nor KVKK Notice is published yet. Consent notice will appear without a link until one is published.",
+    "kinds": {
+      "1": "Privacy Policy",
+      "2": "KVKK Notice",
+      "3": "Terms & Conditions",
+      "4": "Cookies Policy",
+      "5": "Custom Page"
+    },
+    "status": {
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "revisionReasons": {
+      "1": "Saved",
+      "2": "Published",
+      "3": "Unpublished"
     }
   }
 }

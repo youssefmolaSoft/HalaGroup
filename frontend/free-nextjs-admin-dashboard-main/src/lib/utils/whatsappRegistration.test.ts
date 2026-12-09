@@ -25,6 +25,7 @@ test("validateRegistrationForm enforces exhibitor company requirement", () => {
       fullName: "Omar Ali",
       phone: "+905551234567",
       company: "",
+      consent: true,
     },
     "en"
   );
@@ -36,10 +37,22 @@ test("validateRegistrationForm enforces exhibitor company requirement", () => {
       fullName: "Omar Ali",
       phone: "+905551234567",
       company: "",
+      consent: true,
     },
     "en"
   );
   assert.ok(exhibitorMissingCompany.company);
+
+  const missingConsent = validateRegistrationForm(
+    {
+      type: "visitor",
+      fullName: "Omar Ali",
+      phone: "+905551234567",
+      consent: false,
+    },
+    "ar"
+  );
+  assert.ok(missingConsent.consent);
 });
 
 test("buildWhatsAppRegistrationUrl builds localized message, omits empty fields, and strips control chars", () => {

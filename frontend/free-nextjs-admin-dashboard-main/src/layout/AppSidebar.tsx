@@ -76,6 +76,13 @@ const navItems: NavItem[] = [
   },
   {
     icon: <PageIcon />,
+    name: "LegalPages",
+    path: "/admin/pages/legal",
+    requiredPermission: "Permissions.LegalPages.Read",
+    labels: { ar: "الصفحات القانونية", en: "Legal Pages", tr: "Yasal Sayfalar" },
+  },
+  {
+    icon: <PageIcon />,
     name: "AboutPage",
     path: "/admin/pages/about",
     requiredPermission: "Permissions.AboutPage.Manage",

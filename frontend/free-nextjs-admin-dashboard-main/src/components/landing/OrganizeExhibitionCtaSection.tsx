@@ -201,6 +201,7 @@ export const OrganizeExhibitionCtaSection: React.FC<OrganizeExhibitionCtaSection
               >
                 {typeof featured.rating === "number" && featured.rating > 0 && (
                   <div
+                    role="img"
                     className="flex items-center gap-1 text-amber-400 mb-2.5"
                     aria-label={`${featured.rating} / 5`}
                   >

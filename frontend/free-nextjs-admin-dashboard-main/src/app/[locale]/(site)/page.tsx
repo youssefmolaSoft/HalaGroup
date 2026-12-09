@@ -11,12 +11,19 @@ import {
 import { ExhibitionType } from "@/types/adminExhibitions";
 import { getPublicSectors } from "@/lib/api/sectors";
 import { getPublicHero } from "@/lib/api/siteContent";
+import { getPublicSiteSettings } from "@/lib/api/siteSettings";
+import { buildHomeJsonLd, buildHomeMetadata } from "@/lib/seo/homeSeo";
 
-export const metadata: Metadata = {
-  title: "Hala Expo | بوابة المعارض الدولية في تركيا",
-  description:
-    "اكتشف المعارض والفعاليات الدولية في تركيا، استعرض التفاصيل والقطاعات وخطط لحضورك بسهولة.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const activeLocale = locale || "ar";
+  const settings = await getPublicSiteSettings(activeLocale);
+  return buildHomeMetadata(activeLocale, settings);
+}
 
 export default async function HomePage({
   params,
@@ -26,7 +33,7 @@ export default async function HomePage({
   const { locale } = await params;
   const activeLocale = locale || "ar";
 
-  const [featuredRes, upcomingRes, upcomingConferencesRes, sectorsRes, filtersRes, heroRes] =
+  const [featuredRes, upcomingRes, upcomingConferencesRes, sectorsRes, filtersRes, heroRes, settingsRes] =
     await Promise.allSettled([
       getFeaturedExhibition(activeLocale, ExhibitionType.Exhibition),
       getUpcomingExhibitions(6, activeLocale, ExhibitionType.Exhibition),
@@ -34,7 +41,13 @@ export default async function HomePage({
       getPublicSectors(activeLocale),
       getPublicExhibitionFilters(activeLocale, ExhibitionType.Exhibition),
       getPublicHero(activeLocale),
+      getPublicSiteSettings(activeLocale),
     ]);
+
+  const homeJsonLd = buildHomeJsonLd(
+    activeLocale,
+    settingsRes.status === "fulfilled" ? settingsRes.value : null
+  );
 
   const initialCities: string[] = [];
   if (filtersRes.status === "fulfilled" && filtersRes.value) {
@@ -52,6 +65,10 @@ export default async function HomePage({
 
   return (
     <div dir={activeLocale === "ar" ? "rtl" : "ltr"}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       <HalaExpoLandingPage
         initialFeatured={featuredRes.status === "fulfilled" ? featuredRes.value : null}
         initialUpcoming={upcomingRes.status === "fulfilled" ? upcomingRes.value : []}

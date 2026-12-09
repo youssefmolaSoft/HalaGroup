@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicServicePageBySlug } from "@/lib/api/servicePages";
 import { resolveMediaUrl } from "@/lib/api/config";
+import { buildAlternatesMetadata } from "@/lib/seo/eventSeo";
 import { PublicServicePageClient } from "@/components/services/PublicServicePageClient";
 
 interface ServiceDetailPageProps {
@@ -25,13 +26,7 @@ export async function generateMetadata({ params }: ServiceDetailPageProps): Prom
   return {
     title,
     description,
-    alternates: {
-      languages: {
-        ar: `/ar/services/${service.slug}`,
-        en: `/en/services/${service.slug}`,
-        tr: `/tr/services/${service.slug}`,
-      },
-    },
+    alternates: buildAlternatesMetadata(activeLocale, `/services/${service.slug}`),
     openGraph: ogImage
       ? {
           title,

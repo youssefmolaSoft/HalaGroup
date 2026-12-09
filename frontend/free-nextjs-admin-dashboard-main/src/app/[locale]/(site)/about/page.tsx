@@ -7,8 +7,9 @@ import {
   PublicAboutPageClient,
   PublicAboutPreviewLoader,
 } from "@/components/about/PublicAboutPageClient";
+import { buildAlternatesMetadata, getSiteBaseUrl } from "@/lib/seo/eventSeo";
 
-const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const SITE_ORIGIN = getSiteBaseUrl();
 
 export async function generateMetadata({
   params,
@@ -26,19 +27,11 @@ export async function generateMetadata({
 
   const title = data.seoTitle || data.title;
   const description = data.seoDescription || data.subtitle || undefined;
-  const canonicalPath = locale === "ar" ? "/about" : `/${locale}/about`;
 
   return {
     title,
     description,
-    alternates: {
-      canonical: `${SITE_ORIGIN}${canonicalPath}`,
-      languages: {
-        ar: `${SITE_ORIGIN}/ar/about`,
-        en: `${SITE_ORIGIN}/en/about`,
-        tr: `${SITE_ORIGIN}/tr/about`,
-      },
-    },
+    alternates: buildAlternatesMetadata(locale || "ar", "/about"),
     openGraph: {
       title,
       description,

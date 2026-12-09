@@ -38,5 +38,10 @@ public enum SecurityEventType
     ExhibitionUpdated = 34,
     ExhibitionPublished = 35,
     ExhibitionArchived = 36,
-    ExhibitionDeleted = 37
+    ExhibitionDeleted = 37,
+    LegalPageCreated = 38,
+    LegalPageUpdated = 39,
+    LegalPagePublished = 40,
+    LegalPageUnpublished = 41,
+    LegalPageDeleted = 42
 }

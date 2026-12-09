@@ -1,7 +1,11 @@
 using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Interfaces;
+using Booths.Application.SiteSettings.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -36,6 +40,7 @@ public class AdminMediaController : ControllerBase
     public async Task<ActionResult<MediaUploadResponse>> Upload(
         IFormFile? file,
         [FromQuery] string folder = "exhibitions",
+        [FromQuery] bool shareImage = false,
         CancellationToken cancellationToken = default)
     {
         if (file == null || file.Length == 0)
@@ -103,6 +108,102 @@ public class AdminMediaController : ControllerBase
             }
         }
 
+        int? width = null;
+        int? height = null;
+        long savedSize = file.Length;
+        string? savedContentType = file.ContentType;
+        bool sizeWarning = false;
+        string? warningMessage = null;
+
+        if (shareImage)
+        {
+            await using var readStream = file.OpenReadStream();
+            using var image = await Image.LoadAsync(readStream, cancellationToken);
+            width = image.Width;
+            height = image.Height;
+
+            var check = ShareImageValidationHelper.Validate(image.Width, image.Height, file.Length, file.ContentType);
+            if (!check.IsValid)
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "Invalid share image",
+                    Detail = check.ErrorMessage,
+                    Status = StatusCodes.Status400BadRequest,
+                    Instance = HttpContext.Request.Path
+                });
+            }
+
+            // Strip EXIF / XMP / IPTC metadata and re-encode as JPEG or PNG (never WebP)
+            image.Metadata.ExifProfile = null;
+            image.Metadata.IptcProfile = null;
+            image.Metadata.XmpProfile = null;
+            image.Metadata.IccProfile = null;
+
+            using var outStream = new MemoryStream();
+            var keepPng = string.Equals(file.ContentType, "image/png", StringComparison.OrdinalIgnoreCase);
+            string targetFileName;
+            if (keepPng)
+            {
+                await image.SaveAsPngAsync(outStream, new PngEncoder(), cancellationToken);
+                savedContentType = "image/png";
+                targetFileName = Path.ChangeExtension(file.FileName, ".png");
+            }
+            else
+            {
+                await image.SaveAsJpegAsync(outStream, new JpegEncoder { Quality = 88 }, cancellationToken);
+                savedContentType = "image/jpeg";
+                targetFileName = Path.ChangeExtension(file.FileName, ".jpg");
+            }
+
+            savedSize = outStream.Length;
+            if (savedSize > ShareImageValidationHelper.MaxFileSizeBytes)
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "Invalid share image",
+                    Detail = ShareImageValidationHelper.FileTooLargeMessage(),
+                    Status = StatusCodes.Status400BadRequest,
+                    Instance = HttpContext.Request.Path
+                });
+            }
+            sizeWarning = savedSize > ShareImageValidationHelper.WarnFileSizeBytes;
+            if (sizeWarning)
+            {
+                warningMessage = ShareImageValidationHelper.FileSizeWarningMessage(savedSize);
+            }
+
+            outStream.Position = 0;
+            var relativeUrl = await _fileStorageService.SaveFileAsync(
+                outStream,
+                targetFileName,
+                folder,
+                cancellationToken);
+
+            return Ok(new MediaUploadResponse
+            {
+                Url = relativeUrl,
+                OriginalName = file.FileName,
+                Size = savedSize,
+                ContentType = savedContentType,
+                Width = width,
+                Height = height,
+                SizeWarning = sizeWarning,
+                WarningMessage = warningMessage
+            });
+        }
+
+        if (!isBrochureFolder && extension != ".pdf")
+        {
+            await using var dimStream = file.OpenReadStream();
+            var info = await Image.IdentifyAsync(dimStream, cancellationToken);
+            if (info != null)
+            {
+                width = info.Width;
+                height = info.Height;
+            }
+        }
+
         try
         {
             using var stream = file.OpenReadStream();
@@ -116,8 +217,10 @@ public class AdminMediaController : ControllerBase
             {
                 Url = relativeUrl,
                 OriginalName = file.FileName,
-                Size = file.Length,
-                ContentType = file.ContentType
+                Size = savedSize,
+                ContentType = savedContentType,
+                Width = width,
+                Height = height
             });
         }
         catch (ArgumentException ex)
@@ -210,6 +313,10 @@ public class MediaUploadResponse
     public string OriginalName { get; set; } = null!;
     public long Size { get; set; }
     public string? ContentType { get; set; }
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public bool SizeWarning { get; set; }
+    public string? WarningMessage { get; set; }
 }
 
 public class MultipleMediaUploadResponse

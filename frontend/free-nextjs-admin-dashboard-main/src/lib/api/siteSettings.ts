@@ -15,6 +15,12 @@ export interface PublicSiteSettingsDto {
   whatsAppNumber?: string | null;
   whatsAppNote?: string | null;
   address?: string | null;
+  homeSeoTitle?: string | null;
+  homeSeoDescription?: string | null;
+  homeOgImageUrl?: string | null;
+  homeOgImageWidth?: number | null;
+  homeOgImageHeight?: number | null;
+  lastModifiedAtUtc?: string | null;
   socialLinks: PublicSocialLinkDto[];
 }
 
@@ -22,6 +28,11 @@ export interface AdminSiteSettingsTranslationDto {
   locale: SettingsLocale;
   address?: string | null;
   whatsAppNote?: string | null;
+  homeSeoTitle?: string | null;
+  homeSeoDescription?: string | null;
+  homeOgImageUrl?: string | null;
+  homeOgImageWidth?: number | null;
+  homeOgImageHeight?: number | null;
 }
 
 export interface AdminSocialLinkDto {

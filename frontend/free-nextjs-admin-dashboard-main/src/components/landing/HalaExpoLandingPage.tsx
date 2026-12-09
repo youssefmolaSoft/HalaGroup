@@ -453,7 +453,7 @@ export default function HalaExpoLandingPage({
                   {/* Search Submit Button */}
                   <button
                     type="submit"
-                    className="w-full h-full min-h-[46px] px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                    className="w-full h-full min-h-[46px] px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -494,7 +494,7 @@ export default function HalaExpoLandingPage({
                         </span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-500 bg-brand-50 dark:bg-brand-950/60 px-2.5 py-0.5 rounded-full border border-brand-200/60 dark:border-brand-900/60">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/60 px-2.5 py-0.5 rounded-full border border-brand-200/60 dark:border-brand-900/60">
                         <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
                         <span>
                           {currentLocale === "ar"
@@ -543,9 +543,9 @@ export default function HalaExpoLandingPage({
 
                   {/* Exhibition Details */}
                   <div className="mb-2">
-                    <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-white mb-0.5 leading-snug line-clamp-2">
+                    <h2 className="text-sm sm:text-base font-black text-gray-900 dark:text-white mb-0.5 leading-snug line-clamp-2">
                       {heroExpo.name}
-                    </h3>
+                    </h2>
                     {heroExpo.shortDescription && (
                       <p className="text-[11px] sm:text-xs text-gray-600 dark:text-gray-300 line-clamp-2 leading-relaxed mb-1.5">
                         {heroExpo.shortDescription}
@@ -624,7 +624,7 @@ export default function HalaExpoLandingPage({
                           </div>
                         </div>
                         <div className="bg-gray-50 dark:bg-[#1a1b1e] rounded-lg py-1 px-1.5 border border-gray-100 dark:border-gray-800">
-                          <div className="text-sm sm:text-base font-black text-brand-500" suppressHydrationWarning>
+                          <div className="text-sm sm:text-base font-black text-brand-600 dark:text-brand-400" suppressHydrationWarning>
                             {String(timeLeft.seconds).padStart(2, "0")}
                           </div>
                           <div className="text-[9px] text-gray-500 dark:text-gray-400 mt-0.5">
@@ -709,7 +709,7 @@ export default function HalaExpoLandingPage({
                         className={
                           !isHeroCompleted && heroRegistrationWhatsApp
                             ? "px-3 py-1.5 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-800 dark:text-gray-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
-                            : "px-4 py-1.5 bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                            : "px-4 py-1.5 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                         }
                       >
                         <span>
@@ -742,7 +742,7 @@ export default function HalaExpoLandingPage({
 
             <Link
               href="/exhibitions"
-              className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors"
+              className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
             >
               {currentLocale === "ar" ? "الكل" : currentLocale === "tr" ? "Tümü" : "All"}
             </Link>

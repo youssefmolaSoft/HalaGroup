@@ -104,7 +104,7 @@ export function UpcomingEventsCarouselSection({
           <div>
             <Link
               href={basePath}
-              className="text-xs font-bold text-gray-500 hover:text-brand-500 transition-colors"
+              className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
             >
               <span>{allLabel}</span>
             </Link>
@@ -158,7 +158,7 @@ export function UpcomingEventsCarouselSection({
                     )}
 
                     <div className="absolute top-3 start-3 flex flex-col rounded-xl overflow-hidden shadow-md text-center min-w-[48px] z-10">
-                      <span className="bg-brand-500 text-white text-[10px] font-bold py-0.5 px-2">
+                      <span className="bg-brand-600 text-white text-[10px] font-bold py-0.5 px-2">
                         {dateBadge.month}
                       </span>
                       <span className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-md text-gray-900 dark:text-white font-black text-base py-0.5 px-2 border-x border-b border-gray-200/50 dark:border-gray-700/50">

@@ -1408,6 +1408,313 @@ namespace Booths.Infrastructure.Data.Migrations
                     b.ToTable("SecurityAuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateOnly?>("EffectiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("FooterOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<bool>("HasBeenPublished")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsPublished")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastModifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("ShowInFooter")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind")
+                        .IsUnique()
+                        .HasFilter("Kind <> 5");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("IsPublished", "ShowInFooter", "FooterOrder");
+
+                    b.ToTable("LegalPages", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("eeee0001-0000-0000-0000-000000000001"),
+                            CreatedAtUtc = new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "system-migration",
+                            FooterOrder = 1,
+                            HasBeenPublished = false,
+                            IsPublished = false,
+                            Kind = 1,
+                            RowVersion = "legal-privacy-v1",
+                            ShowInFooter = true,
+                            Slug = "privacy-policy"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0001-0000-0000-0000-000000000002"),
+                            CreatedAtUtc = new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "system-migration",
+                            FooterOrder = 2,
+                            HasBeenPublished = false,
+                            IsPublished = false,
+                            Kind = 2,
+                            RowVersion = "legal-kvkk-v1",
+                            ShowInFooter = true,
+                            Slug = "kvkk"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0001-0000-0000-0000-000000000003"),
+                            CreatedAtUtc = new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "system-migration",
+                            FooterOrder = 3,
+                            HasBeenPublished = false,
+                            IsPublished = false,
+                            Kind = 3,
+                            RowVersion = "legal-terms-v1",
+                            ShowInFooter = true,
+                            Slug = "terms"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0001-0000-0000-0000-000000000004"),
+                            CreatedAtUtc = new DateTime(2026, 12, 8, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CreatedBy = "system-migration",
+                            FooterOrder = 4,
+                            HasBeenPublished = false,
+                            IsPublished = false,
+                            Kind = 4,
+                            RowVersion = "legal-cookies-v1",
+                            ShowInFooter = true,
+                            Slug = "cookies"
+                        });
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPageRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ChangedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ContentHtml")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("LegalPageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TitleSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalPageId", "Locale", "ChangedAtUtc");
+
+                    b.ToTable("LegalPageRevisions", (string)null);
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPageTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentHtml")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("LegalPageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("SeoDescription")
+                        .HasMaxLength(170)
+                        .HasColumnType("nvarchar(170)");
+
+                    b.Property<string>("SeoTitle")
+                        .HasMaxLength(70)
+                        .HasColumnType("nvarchar(70)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalPageId", "Locale")
+                        .IsUnique();
+
+                    b.ToTable("LegalPageTranslations", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("eeee0010-0000-0000-0000-000000000001"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000001"),
+                            Locale = "ar",
+                            Title = "سياسة الخصوصية"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0010-0000-0000-0000-000000000002"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000001"),
+                            Locale = "en",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0010-0000-0000-0000-000000000003"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000001"),
+                            Locale = "tr",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0020-0000-0000-0000-000000000001"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000002"),
+                            Locale = "ar",
+                            Title = "إشعار KVKK"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0020-0000-0000-0000-000000000002"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000002"),
+                            Locale = "en",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0020-0000-0000-0000-000000000003"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000002"),
+                            Locale = "tr",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0030-0000-0000-0000-000000000001"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000003"),
+                            Locale = "ar",
+                            Title = "الشروط والأحكام"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0030-0000-0000-0000-000000000002"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000003"),
+                            Locale = "en",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0030-0000-0000-0000-000000000003"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000003"),
+                            Locale = "tr",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0040-0000-0000-0000-000000000001"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000004"),
+                            Locale = "ar",
+                            Title = "سياسة ملفات تعريف الارتباط"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0040-0000-0000-0000-000000000002"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000004"),
+                            Locale = "en",
+                            Title = "[TODO]"
+                        },
+                        new
+                        {
+                            Id = new Guid("eeee0040-0000-0000-0000-000000000003"),
+                            ContentHtml = "<p>[TODO: legal text to be provided by the client / their lawyer]</p>",
+                            LegalPageId = new Guid("eeee0001-0000-0000-0000-000000000004"),
+                            Locale = "tr",
+                            Title = "[TODO]"
+                        });
+                });
+
             modelBuilder.Entity("Booths.Domain.Entities.Sector", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2119,6 +2426,24 @@ namespace Booths.Infrastructure.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("HomeOgImageHeight")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HomeOgImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("HomeOgImageWidth")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HomeSeoDescription")
+                        .HasMaxLength(170)
+                        .HasColumnType("nvarchar(170)");
+
+                    b.Property<string>("HomeSeoTitle")
+                        .HasMaxLength(70)
+                        .HasColumnType("nvarchar(70)");
+
                     b.Property<string>("Locale")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -2142,18 +2467,24 @@ namespace Booths.Infrastructure.Data.Migrations
                         new
                         {
                             Id = new Guid("bbbb0001-0000-0000-0000-000000000011"),
+                            HomeSeoDescription = "تصفح المعارض والمؤتمرات القادمة مع هلا جروب في تركيا والمنطقة العربية، وتعرف على خدمات تنظيم الأجنحة والفعاليات والتواصل المباشر.",
+                            HomeSeoTitle = "هلا جروب | تنظيم المعارض والمؤتمرات الدولية في تركيا",
                             Locale = "ar",
                             SiteSettingsId = new Guid("bbbb0001-0000-0000-0000-000000000001")
                         },
                         new
                         {
                             Id = new Guid("bbbb0001-0000-0000-0000-000000000012"),
+                            HomeSeoDescription = "Explore upcoming exhibitions and conferences organized by Hala Group in Turkey and the Arab region, discover our services, and contact us.",
+                            HomeSeoTitle = "Hala Group | International Exhibitions in Turkey",
                             Locale = "en",
                             SiteSettingsId = new Guid("bbbb0001-0000-0000-0000-000000000001")
                         },
                         new
                         {
                             Id = new Guid("bbbb0001-0000-0000-0000-000000000013"),
+                            HomeSeoDescription = "Hala Group ile Türkiye ve Arap bölgesindeki yaklaşan fuar ve konferansları keşfedin, hizmetlerimizi inceleyin ve bizimle iletişime geçin.",
+                            HomeSeoTitle = "Hala Group | Türkiye'deki Uluslararası Fuarlar",
                             Locale = "tr",
                             SiteSettingsId = new Guid("bbbb0001-0000-0000-0000-000000000001")
                         });
@@ -2736,6 +3067,28 @@ namespace Booths.Infrastructure.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPageRevision", b =>
+                {
+                    b.HasOne("Booths.Domain.Entities.LegalPage", "LegalPage")
+                        .WithMany("Revisions")
+                        .HasForeignKey("LegalPageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LegalPage");
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPageTranslation", b =>
+                {
+                    b.HasOne("Booths.Domain.Entities.LegalPage", "LegalPage")
+                        .WithMany("Translations")
+                        .HasForeignKey("LegalPageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LegalPage");
+                });
+
             modelBuilder.Entity("Booths.Domain.Entities.SectorTranslation", b =>
                 {
                     b.HasOne("Booths.Domain.Entities.Sector", "Sector")
@@ -2974,6 +3327,13 @@ namespace Booths.Infrastructure.Data.Migrations
             modelBuilder.Entity("Booths.Domain.Entities.Identity.ApplicationUser", b =>
                 {
                     b.Navigation("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.LegalPage", b =>
+                {
+                    b.Navigation("Revisions");
+
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("Booths.Domain.Entities.Sector", b =>
