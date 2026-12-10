@@ -207,6 +207,38 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<BoothsDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
+    {
+        if (context.Database.IsRelational() && await context.Database.CanConnectAsync())
+        {
+            var pending = await context.Database.GetPendingMigrationsAsync();
+            if (!pending.Contains("20261210132957_AddNormalizedSearchText", StringComparer.Ordinal))
+            {
+                var needsBackfill =
+                    await context.Exhibitions.AnyAsync(e => EF.Property<string>(e, "SearchText") == "") ||
+                    await context.Venues.AnyAsync(v => EF.Property<string>(v, "SearchText") == "") ||
+                    await context.Sectors.AnyAsync(s => EF.Property<string>(s, "SearchText") == "") ||
+                    await context.Users.AnyAsync(u => EF.Property<string>(u, "SearchText") == "");
+
+                if (needsBackfill)
+                {
+                    var updates = await context.BackfillSearchTextAsync();
+                    logger.LogInformation("Startup search backfill updated {Rows} rows.", updates);
+                }
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        logger.LogWarning(ex, "Could not run automatic search text backfill at startup.");
+    }
+}
+
 app.MapControllers();
 
 try
