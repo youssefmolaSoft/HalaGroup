@@ -1,3 +1,5 @@
+using Booths.Application.Exhibitions.Dtos.Public;
+using Booths.Domain.Entities;
 using Booths.Domain.Enums;
 using Microsoft.AspNetCore.OutputCaching;
 
@@ -6,6 +8,8 @@ namespace Booths.Api.Caching;
 public sealed class TypeScopedEventsOutputCachePolicy : IOutputCachePolicy
 {
     public static readonly TypeScopedEventsOutputCachePolicy Instance = new();
+    internal static readonly object UpcomingEventsKey = new();
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 
     private TypeScopedEventsOutputCachePolicy()
     {
@@ -21,7 +25,7 @@ public sealed class TypeScopedEventsOutputCachePolicy : IOutputCachePolicy
         context.AllowCacheStorage = attemptOutputCaching;
         context.AllowLocking = true;
 
-        context.ResponseExpirationTimeSpan = TimeSpan.FromMinutes(5);
+        context.ResponseExpirationTimeSpan = CacheDuration;
         context.CacheVaryByRules.QueryKeys = "*";
         context.CacheVaryByRules.HeaderNames = "Accept-Language";
 
@@ -50,6 +54,16 @@ public sealed class TypeScopedEventsOutputCachePolicy : IOutputCachePolicy
             response.StatusCode != StatusCodes.Status404NotFound)
         {
             context.AllowCacheStorage = false;
+        }
+
+        if (context.HttpContext.Items[UpcomingEventsKey] is IReadOnlyList<ExhibitionListDto> upcoming)
+        {
+            var clock = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
+            var cacheExpiresAt = clock.GetUtcNow().UtcDateTime.Add(CacheDuration);
+            if (upcoming.Any(e => Exhibition.CalculateTemporalStatus(e.StartDate, e.EndDate, e.TimeZoneId, cacheExpiresAt) == TemporalStatus.Past))
+            {
+                context.AllowCacheStorage = false;
+            }
         }
 
         return ValueTask.CompletedTask;

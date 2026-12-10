@@ -1,4 +1,5 @@
 using System.Globalization;
+using Booths.Api.Caching;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Public;
 using Booths.Application.Exhibitions.Interfaces;
@@ -78,7 +79,7 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets upcoming and ongoing events for the given type (soonest first).
+    /// Gets upcoming and ongoing events for the given type, featured first and then by date.
     /// </summary>
     [HttpGet("upcoming")]
     [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
@@ -94,6 +95,7 @@ public class ExhibitionsController : ControllerBase
             locale,
             type ?? ExhibitionType.Exhibition,
             cancellationToken);
+        HttpContext.Items[TypeScopedEventsOutputCachePolicy.UpcomingEventsKey] = result;
         return Ok(result);
     }
 

@@ -10,10 +10,12 @@ namespace Booths.Infrastructure.Repositories;
 public class ExhibitionRepository : IExhibitionRepository
 {
     private readonly BoothsDbContext _context;
+    private readonly TimeProvider _timeProvider;
 
-    public ExhibitionRepository(BoothsDbContext context)
+    public ExhibitionRepository(BoothsDbContext context, TimeProvider? timeProvider = null)
     {
         _context = context;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<PagedResult<Exhibition>> GetPublicPagedAsync(
@@ -198,12 +200,34 @@ public class ExhibitionRepository : IExhibitionRepository
         ExhibitionType type = ExhibitionType.Exhibition,
         CancellationToken cancellationToken = default)
     {
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
-
-        return await _context.Exhibitions
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        var utcToday = DateOnly.FromDateTime(utcNow);
+        var earliestLocalToday = utcToday.AddDays(-1);
+        var latestLocalToday = utcToday.AddDays(1);
+        var eligible = _context.Exhibitions
             .AsNoTracking()
-            .Where(e => e.Status == ExhibitionStatus.Published && e.Type == type && e.EndDate >= today)
-            .OrderBy(e => e.StartDate)
+            .Where(e => e.Status == ExhibitionStatus.Published && e.Type == type && e.EndDate >= earliestLocalToday);
+
+        // Only events ending near the UTC date boundary require a per-event time zone calculation.
+        var boundaryEvents = await eligible
+            .Where(e => e.EndDate < latestLocalToday)
+            .Select(e => new { e.Id, e.StartDate, e.EndDate, e.TimeZoneId })
+            .ToListAsync(cancellationToken);
+        var completedIds = boundaryEvents
+            .Where(e => Exhibition.CalculateTemporalStatus(e.StartDate, e.EndDate, e.TimeZoneId, utcNow) == TemporalStatus.Past)
+            .Select(e => e.Id)
+            .ToArray();
+
+        if (completedIds.Length != 0)
+        {
+            eligible = eligible.Where(e => !completedIds.Contains(e.Id));
+        }
+
+        return await eligible
+            .OrderByDescending(e => e.IsFeatured)
+            .ThenBy(e => e.StartDate)
+            .ThenBy(e => e.EndDate)
+            .ThenBy(e => e.Id)
             .Take(count)
             .Include(e => e.Translations)
             .Include(e => e.Venue)
