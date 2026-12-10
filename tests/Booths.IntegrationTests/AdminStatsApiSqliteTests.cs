@@ -72,8 +72,7 @@ public class SqliteWebApplicationFactory : WebApplicationFactory<Program>, IDisp
                 services.Remove(d);
             }
 
-            services.AddDbContext<BoothsDbContext>(options =>
-                options.UseSqlite(_connection));
+            services.AddDbContext<BoothsDbContext>(ConfigureDatabase);
 
             var sp = services.BuildServiceProvider();
             using var scope = sp.CreateScope();
@@ -90,6 +89,8 @@ public class SqliteWebApplicationFactory : WebApplicationFactory<Program>, IDisp
             CreateTestUser(userManager, "viewer@halagroup.com", "Viewer@Hala2026!", "System Viewer", AppRoles.Viewer);
         });
     }
+
+    protected virtual void ConfigureDatabase(DbContextOptionsBuilder options) => options.UseSqlite(_connection);
 
     private static void CreateTestUser(UserManager<ApplicationUser> userManager, string email, string password, string fullName, string role)
     {

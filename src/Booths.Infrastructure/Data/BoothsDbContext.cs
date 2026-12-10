@@ -1,3 +1,4 @@
+using System.Data;
 using Booths.Domain.Common;
 using Booths.Domain.Entities;
 using Booths.Domain.Entities.Identity;
@@ -69,9 +70,10 @@ public class BoothsDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
         modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("UserTokens");
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BoothsDbContext).Assembly);
+        SearchTextIndex.Configure(modelBuilder, Database.IsSqlServer());
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         var entries = ChangeTracker.Entries<AuditableEntity>();
         var utcNow = DateTime.UtcNow;
@@ -88,6 +90,46 @@ public class BoothsDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        var changes = SearchTextIndex.Capture(ChangeTracker);
+        if (!changes.HasChanges)
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+
+        var index = new SearchTextIndex(this);
+        if (!Database.IsRelational())
+        {
+            SearchTextIndex.InitializeNonRelationalDefaults(ChangeTracker);
+            var saved = await base.SaveChangesAsync(true, cancellationToken);
+            await index.RefreshAsync(changes, cancellationToken);
+            await base.SaveChangesAsync(cancellationToken);
+            return saved;
+        }
+
+        // Source and index must commit together. Serialize dependency reads with competing writes.
+        var strategy = Database.CreateExecutionStrategy();
+        var count = await strategy.ExecuteAsync(async token =>
+        {
+            await using var transaction = Database.CurrentTransaction is null
+                ? await Database.BeginTransactionAsync(IsolationLevel.Serializable, token)
+                : null;
+            var saved = await base.SaveChangesAsync(false, token);
+            await index.RefreshAsync(changes, token);
+            if (transaction is not null) await transaction.CommitAsync(token);
+            return saved;
+        }, cancellationToken);
+
+        if (acceptAllChangesOnSuccess) ChangeTracker.AcceptAllChanges();
+        return count;
+    }
+
+    public Task<int> BackfillSearchTextAsync(CancellationToken cancellationToken = default)
+    {
+        var strategy = Database.CreateExecutionStrategy();
+        return strategy.ExecuteAsync(async token =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+            var updates = await new SearchTextIndex(this).BackfillAsync(token);
+            await transaction.CommitAsync(token);
+            return updates;
+        }, cancellationToken);
     }
 }

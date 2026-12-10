@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesSearch, searchTokens } from "@/lib/utils/search";
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { Link } from "@/i18n/routing";
@@ -121,18 +123,14 @@ export default function AdminLegalPagesListPage() {
 
   const filteredItems = useMemo(() => {
     const items = data?.items ?? [];
-    const q = search.trim().toLowerCase();
+    const tokens = searchTokens(search);
+    const hasQuery = Boolean(search.trim());
     return items.filter((item) => {
       if (statusFilter === "published" && !item.isPublished) return false;
       if (statusFilter === "draft" && item.isPublished) return false;
       if (kindFilter === "system" && item.kind === LEGAL_PAGE_KINDS.Custom) return false;
       if (kindFilter === "custom" && item.kind !== LEGAL_PAGE_KINDS.Custom) return false;
-      if (q) {
-        const matchesTitle = item.title.toLowerCase().includes(q);
-        const matchesSlug = item.slug.toLowerCase().includes(q);
-        if (!matchesTitle && !matchesSlug) return false;
-      }
-      return true;
+      return !hasQuery || matchesSearch(tokens, item.title, item.slug);
     });
   }, [data?.items, kindFilter, search, statusFilter]);
 

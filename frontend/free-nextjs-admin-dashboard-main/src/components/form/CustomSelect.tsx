@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useId, useCallback } from "react";
+import { matchesSearch, searchTokens } from "@/lib/utils/search";
 
 export interface CustomSelectOption {
   value: string;
@@ -62,13 +63,10 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     ? options.filter((opt) => selectedSet.has(opt.value))
     : [];
 
+  const tokens = searchable ? searchTokens(searchTerm) : [];
   const filteredOptions =
     searchable && searchTerm.trim()
-      ? options.filter(
-          (opt) =>
-            opt.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            opt.description?.toLowerCase().includes(searchTerm.toLowerCase())
-        )
+      ? options.filter((opt) => matchesSearch(tokens, opt.label, opt.description))
       : options;
 
   const isOptionSelected = useCallback(

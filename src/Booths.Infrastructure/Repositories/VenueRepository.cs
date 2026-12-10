@@ -1,3 +1,4 @@
+using Booths.Application.Common.Helpers;
 using Booths.Application.Venues.Dtos;
 using Booths.Application.Venues.Interfaces;
 using Booths.Domain.Entities;
@@ -38,27 +39,17 @@ public class VenueRepository : IVenueRepository
 
         if (!string.IsNullOrWhiteSpace(country))
         {
-            var co = country.Trim();
-            query = query.Where(v => v.Translations.Any(t => t.Country == co));
+            var co = SearchNormalizer.Normalize(country);
+            query = query.Where(v => v.Translations.Any(t => EF.Property<string>(t, SearchTextIndex.Country) == co));
         }
 
         if (!string.IsNullOrWhiteSpace(city))
         {
-            var ci = city.Trim();
-            query = query.Where(v => v.Translations.Any(t => t.City == ci));
+            var ci = SearchNormalizer.Normalize(city);
+            query = query.Where(v => v.Translations.Any(t => EF.Property<string>(t, SearchTextIndex.City) == ci));
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = search.Trim();
-            query = query.Where(v =>
-                (v.WebsiteUrl != null && v.WebsiteUrl.Contains(s)) ||
-                v.Translations.Any(t =>
-                    t.Name.Contains(s) ||
-                    t.City.Contains(s) ||
-                    t.Country.Contains(s) ||
-                    t.Address.Contains(s)));
-        }
+        query = query.MatchSearchText(search);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query
@@ -97,8 +88,8 @@ public class VenueRepository : IVenueRepository
         var citiesQuery = translationsQuery;
         if (!string.IsNullOrWhiteSpace(country))
         {
-            var co = country.Trim();
-            citiesQuery = citiesQuery.Where(t => t.Country == co);
+            var co = SearchNormalizer.Normalize(country);
+            citiesQuery = citiesQuery.Where(t => EF.Property<string>(t, SearchTextIndex.Country) == co);
         }
 
         var cities = await citiesQuery

@@ -1,3 +1,4 @@
+using Booths.Api.Extensions;
 using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Statistics.Interfaces;
@@ -48,7 +49,7 @@ public class AdminVenuesController : ControllerBase
     {
         var locale = GetCurrentLocale(lang);
         var result = await _venueService.GetPagedVenuesAsync(
-            search,
+            Request.Query.ReadSearch() ?? search,
             country,
             city,
             locale,

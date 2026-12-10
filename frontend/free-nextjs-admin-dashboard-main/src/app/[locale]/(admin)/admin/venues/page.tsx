@@ -1,5 +1,7 @@
 "use client";
 
+import { serverSearchQuery } from "@/lib/utils/search";
+
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "@/context/LanguageContext";
@@ -118,7 +120,7 @@ export default function AdminVenuesPage() {
   // Debounce search input before calling backend
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setDebouncedSearch(searchQuery);
+      setDebouncedSearch(serverSearchQuery(searchQuery));
     }, 300);
     return () => window.clearTimeout(timer);
   }, [searchQuery]);

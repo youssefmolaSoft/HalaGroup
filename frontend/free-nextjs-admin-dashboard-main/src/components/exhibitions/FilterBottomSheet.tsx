@@ -201,7 +201,7 @@ export function FilterBottomSheet({
           type: eventType,
           pageNumber: 1,
           pageSize: 1,
-          search: committedSearch.trim() || undefined,
+          search: committedSearch || undefined,
           sectorSlug: nextDraft.sectorSlug || undefined,
           country: nextDraft.country || undefined,
           city: nextDraft.city || undefined,

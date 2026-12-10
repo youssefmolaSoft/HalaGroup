@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Booths.Api.Extensions;
 using Booths.Application.Auth.Constants;
 using Booths.Application.Auth.Dtos;
 using Booths.Application.Auth.Interfaces;
@@ -43,7 +44,7 @@ public class AdminUsersController : ControllerBase
         [FromQuery] string? status = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await _adminUserService.GetUsersAsync(pageNumber, pageSize, search, role, isActive, status, cancellationToken);
+        var result = await _adminUserService.GetUsersAsync(pageNumber, pageSize, Request.Query.ReadSearch() ?? search, role, isActive, status, cancellationToken);
         return Ok(result);
     }
 

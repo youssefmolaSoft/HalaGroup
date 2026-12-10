@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Booths.Api.Extensions;
 using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Admin;
@@ -62,6 +63,7 @@ public class AdminExhibitionsController : ControllerBase
         }
 
         var locale = GetCurrentLocale();
+        filters.Search = Request.Query.ReadSearch();
         var result = await _exhibitionService.GetAdminExhibitionsAsync(filters, locale, cancellationToken);
         return Ok(result);
     }

@@ -30,7 +30,7 @@ export async function getAdminSectorsPaged(
 ): Promise<PagedResult<Sector>> {
   return apiFetch<PagedResult<Sector>>("/api/v1/admin/sectors/paged", {
     params: {
-      search: params.search?.trim() || undefined,
+      search: params.search || undefined,
       localeFilter: params.localeFilter || undefined,
       pageNumber: params.pageNumber || 1,
       pageSize: params.pageSize || 10,

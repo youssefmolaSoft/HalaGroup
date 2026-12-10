@@ -6,12 +6,14 @@ import {
   getPublicExhibitions,
 } from "@/lib/api/exhibitions";
 import { getPublicSectors } from "@/lib/api/sectors";
+import { serverSearchQuery } from "@/lib/utils/search";
 import { PublicExhibitionsClient } from "@/components/exhibitions/PublicExhibitionsClient";
 import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
 import { PublicExhibitionListItem, Sector } from "@/types/entities";
 
 export interface EventListingSearchParams {
   search?: string;
+  q?: string;
   sector?: string;
   sectorSlug?: string;
   country?: string;
@@ -35,7 +37,7 @@ export async function EventListingPageServer({
   searchParams: sp,
 }: EventListingPageServerProps) {
   const pageNumber = sp.page ? Math.max(1, Number(sp.page) || 1) : 1;
-  const search = sp.search || undefined;
+  const search = serverSearchQuery(sp.search ?? sp.q ?? "") || undefined;
   const sectorSlug = sp.sector || sp.sectorSlug || undefined;
   const country = sp.country || undefined;
   const city = sp.city || undefined;

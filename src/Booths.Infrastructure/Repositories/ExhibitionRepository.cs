@@ -41,14 +41,14 @@ public class ExhibitionRepository : IExhibitionRepository
 
         if (!string.IsNullOrWhiteSpace(filters.Country))
         {
-            var country = filters.Country.Trim();
-            query = query.Where(e => e.Venue.Translations.Any(vt => vt.Country.Contains(country)));
+            var venues = _context.VenueTranslations.MatchSearchText(filters.Country, SearchTextIndex.Country).Select(t => t.VenueId);
+            query = query.Where(e => venues.Contains(e.VenueId));
         }
 
         if (!string.IsNullOrWhiteSpace(filters.City))
         {
-            var city = filters.City.Trim();
-            query = query.Where(e => e.Venue.Translations.Any(vt => vt.City.Contains(city)));
+            var venues = _context.VenueTranslations.MatchSearchText(filters.City, SearchTextIndex.City).Select(t => t.VenueId);
+            query = query.Where(e => venues.Contains(e.VenueId));
         }
 
         if (filters.Year.HasValue)
@@ -72,13 +72,7 @@ public class ExhibitionRepository : IExhibitionRepository
             query = query.Where(e => e.StartDate <= filters.StartDateTo.Value);
         }
 
-        if (!string.IsNullOrWhiteSpace(filters.Search))
-        {
-            var search = filters.Search.Trim();
-            query = query.Where(e =>
-                (e.OrganizerName != null && e.OrganizerName.Contains(search)) ||
-                e.Translations.Any(t => t.Name.Contains(search) || (t.ShortDescription != null && t.ShortDescription.Contains(search))));
-        }
+        query = query.MatchSearchText(filters.Search);
 
         var isDesc = string.Equals(filters.SortDirection?.Trim(), "desc", StringComparison.OrdinalIgnoreCase);
 
@@ -259,22 +253,18 @@ public class ExhibitionRepository : IExhibitionRepository
             query = query.Where(e => e.ExhibitionSectors.Any(es => es.SectorId == filters.SectorId.Value));
         }
 
-        if (!string.IsNullOrWhiteSpace(filters.Search))
-        {
-            var search = filters.Search.Trim();
-            query = query.Where(e => e.Translations.Any(t => t.Name.Contains(search)));
-        }
+        query = query.MatchSearchText(filters.Search);
 
         if (!string.IsNullOrWhiteSpace(filters.Country))
         {
-            var country = filters.Country.Trim();
-            query = query.Where(e => e.Venue.Translations.Any(vt => vt.Country.Contains(country)));
+            var venues = _context.VenueTranslations.MatchSearchText(filters.Country, SearchTextIndex.Country).Select(t => t.VenueId);
+            query = query.Where(e => venues.Contains(e.VenueId));
         }
 
         if (!string.IsNullOrWhiteSpace(filters.City))
         {
-            var city = filters.City.Trim();
-            query = query.Where(e => e.Venue.Translations.Any(vt => vt.City.Contains(city)));
+            var venues = _context.VenueTranslations.MatchSearchText(filters.City, SearchTextIndex.City).Select(t => t.VenueId);
+            query = query.Where(e => venues.Contains(e.VenueId));
         }
 
         if (filters.StartDate.HasValue)

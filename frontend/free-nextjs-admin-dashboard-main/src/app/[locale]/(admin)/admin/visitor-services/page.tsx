@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesSearch, searchTokens } from "@/lib/utils/search";
+
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { AuthGuard } from "@/components/auth/AuthGuard";
@@ -115,14 +117,9 @@ export default function AdminVisitorServicesPage() {
   }, [fetchServices]);
 
   const filteredServices = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return services;
-    return services.filter(
-      (s) =>
-        s.name.toLowerCase().includes(q) ||
-        s.slug.toLowerCase().includes(q) ||
-        s.translations.some((t) => t.name.toLowerCase().includes(q))
-    );
+    if (!searchQuery.trim()) return services;
+    const tokens = searchTokens(searchQuery);
+    return services.filter((s) => matchesSearch(tokens, s.name, s.slug, ...s.translations.map((t) => t.name)));
   }, [services, searchQuery]);
 
   const openCreateModal = () => {

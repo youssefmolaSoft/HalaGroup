@@ -1,5 +1,7 @@
 "use client";
 
+import { matchesSearch, searchTokens } from "@/lib/utils/search";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "@/i18n/routing";
@@ -303,11 +305,9 @@ export const ServicePageEditor: React.FC<ServicePageEditorProps> = ({ initialDat
   };
 
   const filteredExhibitions = useMemo(() => {
-    const q = exSearch.trim().toLowerCase();
-    if (!q) return allExhibitions;
-    return allExhibitions.filter((e) =>
-      e.defaultName.toLowerCase().includes(q)
-    );
+    if (!exSearch.trim()) return allExhibitions;
+    const tokens = searchTokens(exSearch);
+    return allExhibitions.filter((e) => matchesSearch(tokens, e.defaultName));
   }, [allExhibitions, exSearch]);
 
   const handleSubmit = async (e: React.FormEvent) => {

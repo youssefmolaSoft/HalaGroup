@@ -8,7 +8,9 @@ using Booths.Infrastructure.Data.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-var builder = WebApplication.CreateBuilder(args);
+const string backfillSearchCommand = "--backfill-search";
+var backfillSearch = args.Contains(backfillSearchCommand, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != backfillSearchCommand).ToArray());
 
 // Ensure wwwroot exists and is set as WebRootPath
 if (string.IsNullOrEmpty(builder.Environment.WebRootPath))
@@ -122,6 +124,15 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (backfillSearch)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var context = scope.ServiceProvider.GetRequiredService<BoothsDbContext>();
+    var updates = await context.BackfillSearchTextAsync();
+    app.Logger.LogInformation("Search backfill updated {Rows} rows.", updates);
+    return;
+}
+
 // 8. Global Exception Handler (ProblemDetails)
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
@@ -169,10 +180,18 @@ if (autoMigrateOnStartup && !app.Environment.IsEnvironment("Testing"))
         var context = services.GetRequiredService<BoothsDbContext>();
         if (context.Database.IsRelational() && context.Database.CanConnect())
         {
-            await context.Database.MigrateAsync();
-            await DbInitializer.SeedAsync(context);
-            await DbInitializer.SeedDevelopmentVisitorServicesAsync(context);
-            await DbInitializer.SeedIdentityAsync(services, builder.Configuration);
+            var pending = await context.Database.GetPendingMigrationsAsync();
+            if (pending.Contains("20261210132957_AddNormalizedSearchText", StringComparer.Ordinal))
+            {
+                app.Logger.LogInformation("Apply AddNormalizedSearchText and run --backfill-search explicitly before startup migration and seeding.");
+            }
+            else
+            {
+                await context.Database.MigrateAsync();
+                await DbInitializer.SeedAsync(context);
+                await DbInitializer.SeedDevelopmentVisitorServicesAsync(context);
+                await DbInitializer.SeedIdentityAsync(services, builder.Configuration);
+            }
         }
     }
     catch (Exception ex)

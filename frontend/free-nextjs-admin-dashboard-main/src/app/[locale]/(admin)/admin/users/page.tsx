@@ -1,5 +1,7 @@
 "use client";
 
+import { serverSearchQuery } from "@/lib/utils/search";
+
 import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -43,7 +45,7 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery.trim());
+      setDebouncedSearch(serverSearchQuery(searchQuery));
     }, 350);
     return () => clearTimeout(timer);
   }, [searchQuery]);

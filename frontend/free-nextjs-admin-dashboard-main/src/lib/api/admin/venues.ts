@@ -36,7 +36,7 @@ export async function getAdminVenuesPaged(
 ): Promise<PagedResult<Venue>> {
   return apiFetch<PagedResult<Venue>>("/api/v1/admin/venues/paged", {
     params: {
-      search: params.search?.trim() || undefined,
+      search: params.search || undefined,
       country: params.country || undefined,
       city: params.city || undefined,
       pageNumber: params.pageNumber || 1,

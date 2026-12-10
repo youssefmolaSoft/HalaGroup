@@ -1,5 +1,7 @@
 "use client";
 
+import { serverSearchQuery } from "@/lib/utils/search";
+
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
@@ -272,6 +274,7 @@ export function PublicExhibitionsClient({
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const lastUrlQsRef = useRef<string | null>(null);
   const isFirstMountRef = useRef(true);
+  const latestRequest = useRef(0);
 
   // Filter state
   const [searchInput, setSearchInput] = useState(initialFilters.search || "");
@@ -410,13 +413,16 @@ export function PublicExhibitionsClient({
       isFeatured?: boolean;
       sortDirection?: "asc" | "desc";
       pageNumber?: number;
-    }) => {
+    }, replaceUrl = false) => {
+      const request = ++latestRequest.current;
       setLoading(true);
       setErrorMsg(null);
 
       const activeSort = next.sortDirection ?? sortDirection;
+      const search = serverSearchQuery(next.search ?? "");
+      setAppliedSearch(search);
       const query = new URLSearchParams();
-      if (next.search?.trim()) query.set("search", next.search.trim());
+      if (search) query.set("search", search);
       if (next.sectorSlug) query.set("sector", next.sectorSlug);
       if (next.country) query.set("country", next.country);
       if (next.city) query.set("city", next.city);
@@ -428,13 +434,18 @@ export function PublicExhibitionsClient({
 
       const qs = query.toString();
       lastUrlQsRef.current = qs;
-      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      const url = qs ? `${pathname}?${qs}` : pathname;
+      if (replaceUrl) {
+        const localizedPath = window.location.pathname;
+        window.history.replaceState(null, "", qs ? `${localizedPath}?${qs}` : localizedPath);
+      }
+      else router.push(url, { scroll: false });
 
       const apiParams: PublicExhibitionFilterParams = {
         type: eventType,
         pageNumber: next.pageNumber || 1,
         pageSize: 9,
-        search: next.search?.trim() || undefined,
+        search: search || undefined,
         sectorSlug: next.sectorSlug || undefined,
         country: next.country || undefined,
         city: next.city || undefined,
@@ -446,11 +457,11 @@ export function PublicExhibitionsClient({
 
       try {
         const res = await getPublicExhibitions(apiParams, currentLocale);
-        setData(res);
+        if (request === latestRequest.current) setData(res);
       } catch {
-        setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad);
+        if (request === latestRequest.current) setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad);
       } finally {
-        setLoading(false);
+        if (request === latestRequest.current) setLoading(false);
       }
     },
     [currentLocale, eventType, isConference, pathname, router, sortDirection, t.conferencesErrorLoad, t.errorLoad]
@@ -487,7 +498,7 @@ export function PublicExhibitionsClient({
     lastUrlQsRef.current = currentSearchParamsString;
 
     const sp = new URLSearchParams(currentSearchParamsString);
-    const nextSearch = sp.get("search") || "";
+    const nextSearch = serverSearchQuery(sp.get("search") ?? sp.get("q") ?? "");
     const nextSector = sp.get("sector") || sp.get("sectorSlug") || "";
     const nextCountry = sp.get("country") || "";
     const nextCity = sp.get("city") || "";
@@ -509,6 +520,7 @@ export function PublicExhibitionsClient({
     setSortDirection(nextSort);
     setPageNumber(nextPage);
 
+    const request = ++latestRequest.current;
     setLoading(true);
     setErrorMsg(null);
     getPublicExhibitions(
@@ -516,7 +528,7 @@ export function PublicExhibitionsClient({
         type: eventType,
         pageNumber: nextPage,
         pageSize: 9,
-        search: nextSearch.trim() || undefined,
+        search: nextSearch || undefined,
         sectorSlug: nextSector || undefined,
         country: nextCountry || undefined,
         city: nextCity || undefined,
@@ -527,10 +539,23 @@ export function PublicExhibitionsClient({
       },
       currentLocale
     )
-      .then((res) => setData(res))
-      .catch(() => setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad))
-      .finally(() => setLoading(false));
+      .then((res) => { if (request === latestRequest.current) setData(res); })
+      .catch(() => { if (request === latestRequest.current) setErrorMsg(isConference ? t.conferencesErrorLoad : t.errorLoad); })
+      .finally(() => { if (request === latestRequest.current) setLoading(false); });
   }, [currentSearchParamsString, currentLocale, eventType, isConference, t.conferencesErrorLoad, t.errorLoad]);
+
+  const commitSearch = useCallback((search: string, replaceUrl: boolean) => {
+    setPageNumber(1);
+    void syncUrlAndFetch({ search, sectorSlug, country, city, year, temporalStatus, isFeatured, pageNumber: 1 }, replaceUrl);
+  }, [syncUrlAndFetch, sectorSlug, country, city, year, temporalStatus, isFeatured]);
+
+  useEffect(() => {
+    if (searchInput.trim() && searchInput.trim().length < 2) return;
+    const pending = serverSearchQuery(searchInput);
+    if (pending === appliedSearch) return;
+    const timer = window.setTimeout(() => commitSearch(pending, true), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, appliedSearch, commitSearch]);
 
   const handleApplyDraftFromSheet = (draft: DraftFilterValues) => {
     setSectorSlug(draft.sectorSlug);
@@ -540,7 +565,7 @@ export function PublicExhibitionsClient({
     setPageNumber(1);
     setSheetOpen(false);
     syncUrlAndFetch({
-      search: searchInput,
+      search: appliedSearch,
       sectorSlug: draft.sectorSlug,
       country: draft.country,
       city: draft.city,
@@ -553,18 +578,9 @@ export function PublicExhibitionsClient({
 
   const handleApplySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setAppliedSearch(searchInput);
-    setPageNumber(1);
-    syncUrlAndFetch({
-      search: searchInput,
-      sectorSlug,
-      country,
-      city,
-      year,
-      temporalStatus,
-      isFeatured,
-      pageNumber: 1,
-    });
+    if (searchInput.trim() && searchInput.trim().length < 2) return;
+    const search = serverSearchQuery(searchInput);
+    if (search !== appliedSearch || pageNumber !== 1) commitSearch(search, false);
   };
 
   const handleClearAll = () => {
@@ -585,7 +601,7 @@ export function PublicExhibitionsClient({
     setTemporalStatus(nextStatus);
     setPageNumber(1);
     syncUrlAndFetch({
-      search: searchInput,
+      search: appliedSearch,
       sectorSlug,
       country,
       city,
@@ -601,7 +617,7 @@ export function PublicExhibitionsClient({
     setIsFeatured(next);
     setPageNumber(1);
     syncUrlAndFetch({
-      search: searchInput,
+      search: appliedSearch,
       sectorSlug,
       country,
       city,
@@ -912,7 +928,7 @@ export function PublicExhibitionsClient({
                   setSectorSlug(val);
                   setPageNumber(1);
                   syncUrlAndFetch({
-                    search: searchInput,
+                    search: appliedSearch,
                     sectorSlug: val,
                     country,
                     city,
@@ -939,7 +955,7 @@ export function PublicExhibitionsClient({
                   setCity("");
                   setPageNumber(1);
                   syncUrlAndFetch({
-                    search: searchInput,
+                    search: appliedSearch,
                     sectorSlug,
                     country: val,
                     city: "",
@@ -965,7 +981,7 @@ export function PublicExhibitionsClient({
                   setCity(val);
                   setPageNumber(1);
                   syncUrlAndFetch({
-                    search: searchInput,
+                    search: appliedSearch,
                     sectorSlug,
                     country,
                     city: val,
@@ -992,7 +1008,7 @@ export function PublicExhibitionsClient({
                     setYear(val);
                     setPageNumber(1);
                     syncUrlAndFetch({
-                      search: searchInput,
+                      search: appliedSearch,
                       sectorSlug,
                       country,
                       city,
@@ -1236,7 +1252,7 @@ export function PublicExhibitionsClient({
                 setSortDirection(nextSort);
                 setPageNumber(1);
                 syncUrlAndFetch({
-                  search: searchInput,
+                  search: appliedSearch,
                   sectorSlug,
                   country,
                   city,
@@ -1471,7 +1487,7 @@ export function PublicExhibitionsClient({
         onApply={handleApplyDraftFromSheet}
         triggerRef={filtersButtonRef}
         committedValues={{ sectorSlug, country, city, year }}
-        committedSearch={searchInput}
+        committedSearch={appliedSearch}
         committedTemporalStatus={temporalStatus}
         committedIsFeatured={isFeatured}
         committedSortDirection={sortDirection}

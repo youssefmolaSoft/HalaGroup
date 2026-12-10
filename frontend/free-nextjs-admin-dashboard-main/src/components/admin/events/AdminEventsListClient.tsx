@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { useLanguage } from "@/context/LanguageContext";
@@ -32,6 +32,7 @@ import {
 import Badge from "@/components/ui/badge/Badge";
 import { ConfirmModal } from "@/components/ui/modal/ConfirmModal";
 import CustomSelect from "@/components/form/CustomSelect";
+import { matchesSearch, searchTokens, serverSearchQuery } from "@/lib/utils/search";
 
 interface AdminEventsListClientProps {
   eventType: ExhibitionType;
@@ -58,6 +59,8 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [search, setSearch] = useState<string>("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const latestRequest = useRef(0);
   const [sectorId, setSectorId] = useState<string>("");
   const [country, setCountry] = useState<string>("");
   const [city, setCity] = useState<string>("");
@@ -115,14 +118,14 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
       { value: "", label: t("common.allCities") },
     ];
     const uniqueCities = new Set<string>();
+    const countryTokens = searchTokens(country);
 
     venues.forEach((v) => {
       if (country) {
         const transForCountry = v.translations?.find((tr) => tr.locale === language);
         const venueCountry = (transForCountry?.country || v.country || "").trim();
-        const matchesCountry =
-          venueCountry.toLowerCase().includes(country.toLowerCase()) ||
-          v.translations?.some((tr) => tr.country?.toLowerCase().includes(country.toLowerCase()));
+        const matchesCountry = [venueCountry, ...(v.translations?.map((tr) => tr.country) ?? [])]
+          .some((name) => matchesSearch(countryTokens, name));
 
         if (!matchesCountry) return;
       }
@@ -151,6 +154,7 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
   );
 
   const fetchEvents = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -161,7 +165,7 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
           pageNumber,
           pageSize,
           status: statusFilter === -1 ? undefined : statusFilter,
-          search: search.trim() || undefined,
+          search: appliedSearch || undefined,
           country: country.trim() || undefined,
           city: city.trim() || undefined,
           startDate: startDate || undefined,
@@ -170,15 +174,16 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
         },
         language
       );
-      setData(result);
+      if (request === latestRequest.current) setData(result);
     } catch (err: unknown) {
+      if (request !== latestRequest.current) return;
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError(t("common.serverError"));
       }
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [
     eventType,
@@ -186,7 +191,7 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
     pageNumber,
     pageSize,
     statusFilter,
-    search,
+    appliedSearch,
     country,
     city,
     startDate,
@@ -199,10 +204,24 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
     fetchEvents();
   }, [fetchEvents]);
 
+  useEffect(() => {
+    if (search.trim() && search.trim().length < 2) return;
+    const next = serverSearchQuery(search);
+    if (next === appliedSearch) return;
+    const timer = window.setTimeout(() => {
+      setPageNumber(1);
+      setAppliedSearch(next);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, appliedSearch]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (search.trim() && search.trim().length < 2) return;
+    const next = serverSearchQuery(search);
+    if (next === appliedSearch && pageNumber === 1) return;
     setPageNumber(1);
-    fetchEvents();
+    setAppliedSearch(next);
   };
 
   const [confirmState, setConfirmState] = useState<{
@@ -227,6 +246,7 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
 
   const handleResetFilters = () => {
     setSearch("");
+    setAppliedSearch("");
     setSectorId("");
     setCountry("");
     setCity("");

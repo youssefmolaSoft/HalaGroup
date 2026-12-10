@@ -51,11 +51,7 @@ public class AdminUserService : IAdminUserService
 
         var query = _userManager.Users.AsNoTracking();
 
-        if (!string.IsNullOrWhiteSpace(searchTerm))
-        {
-            var term = searchTerm.Trim().ToLower();
-            query = query.Where(u => u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)));
-        }
+        query = query.MatchSearchText(searchTerm);
 
         if (!string.IsNullOrWhiteSpace(status))
         {

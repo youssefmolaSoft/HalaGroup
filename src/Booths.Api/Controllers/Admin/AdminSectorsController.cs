@@ -1,3 +1,4 @@
+using Booths.Api.Extensions;
 using Booths.Application.Auth.Constants;
 using Booths.Application.Common.Models;
 using Booths.Application.Sectors.Dtos;
@@ -47,7 +48,7 @@ public class AdminSectorsController : ControllerBase
     {
         var locale = GetCurrentLocale(lang);
         var result = await _sectorService.GetPagedSectorsAsync(
-            search,
+            Request.Query.ReadSearch() ?? search,
             localeFilter,
             locale,
             pageNumber,

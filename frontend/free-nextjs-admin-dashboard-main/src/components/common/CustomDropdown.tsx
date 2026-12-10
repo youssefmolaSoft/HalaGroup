@@ -1,5 +1,7 @@
 "use client";
 
+import { normalizeSearchText } from "@/lib/utils/search";
+
 import React, {
   useState,
   useRef,
@@ -226,13 +228,14 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
         if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
           if (!isOpen) openDropdown();
           if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-          searchQueryRef.current += e.key.toLowerCase();
+          searchQueryRef.current += e.key;
           searchTimeoutRef.current = setTimeout(() => {
             searchQueryRef.current = "";
           }, 500);
 
+          const prefix = normalizeSearchText(searchQueryRef.current);
           const matchingIndex = options.findIndex((opt) =>
-            opt.label.toLowerCase().startsWith(searchQueryRef.current)
+            prefix && !opt.disabled && normalizeSearchText(opt.label).startsWith(prefix)
           );
           if (matchingIndex !== -1) {
             setActiveIndex(matchingIndex);

@@ -41,11 +41,7 @@ public class SectorRepository : ISectorRepository
             query = query.Where(s => s.Translations.Any(t => t.Locale == loc));
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var q = search.Trim();
-            query = query.Where(s => s.Translations.Any(t => t.Name.Contains(q) || t.Slug.Contains(q)));
-        }
+        query = query.MatchSearchText(search);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query

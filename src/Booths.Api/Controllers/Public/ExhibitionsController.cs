@@ -1,5 +1,6 @@
 using System.Globalization;
 using Booths.Api.Caching;
+using Booths.Api.Extensions;
 using Booths.Application.Common.Models;
 using Booths.Application.Exhibitions.Dtos.Public;
 using Booths.Application.Exhibitions.Interfaces;
@@ -24,6 +25,7 @@ public class ExhibitionsController : ControllerBase
     /// <summary>
     /// Gets a paged list of published events (exhibitions or conferences) with filtering and sorting.
     /// </summary>
+    /// <remarks>Use search for text queries. q is an alias when search is omitted.</remarks>
     [HttpGet]
     [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
     [ProducesResponseType(typeof(PagedResult<ExhibitionListDto>), StatusCodes.Status200OK)]
@@ -32,6 +34,7 @@ public class ExhibitionsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var locale = GetCurrentLocale();
+        filters.Search = Request.Query.ReadSearch(publicAlias: true);
         var result = await _exhibitionService.GetPublicExhibitionsAsync(filters, locale, cancellationToken);
         return Ok(result);
     }
