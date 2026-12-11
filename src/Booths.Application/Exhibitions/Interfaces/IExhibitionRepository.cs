@@ -11,6 +11,7 @@ public interface IExhibitionRepository
     Task<Exhibition?> GetPublicBySlugAsync(string slug, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<Exhibition?> GetFeaturedAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<List<Exhibition>> GetUpcomingAsync(int count, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
+    Task<List<Exhibition>> GetPublishedForSitemapAsync(CancellationToken cancellationToken = default);
 
     Task<PagedResult<Exhibition>> GetAdminPagedAsync(AdminExhibitionFilterParams filters, CancellationToken cancellationToken = default);
     Task<Exhibition?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default);

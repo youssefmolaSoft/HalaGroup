@@ -21,6 +21,8 @@ public class UpcomingExhibitionsTests
     {
         public int LastRequestedCount { get; private set; }
         public void AddTranslation(ExhibitionTranslation translation) { }
+        public Task<List<Exhibition>> GetPublishedForSitemapAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(new List<Exhibition>());
 
         public Task<List<Exhibition>> GetUpcomingAsync(int count, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default)
         {

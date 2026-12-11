@@ -2,9 +2,19 @@ import type { Metadata } from "next";
 import arMessages from "../../../messages/ar.json";
 import enMessages from "../../../messages/en.json";
 import trMessages from "../../../messages/tr.json";
+import { ApiError } from "@/lib/api/config";
 import { getPublicExhibitionBySlug } from "@/lib/api/exhibitions";
 import { ExhibitionType } from "@/types/adminExhibitions";
 import { routing } from "@/i18n/routing";
+import {
+  buildEventCanonicalUrl,
+  buildEventDescription,
+  buildEventHreflangMap,
+  buildEventOgImageUrl,
+  buildEventTitle,
+  getEventBrandName,
+  resolveEventLocale,
+} from "./eventSeoCore";
 
 type LocaleKey = "ar" | "en" | "tr";
 
@@ -82,6 +92,12 @@ export function generateEventListingMetadata(
   };
 }
 
+const OG_LOCALE_BY_LANG: Record<LocaleKey, string> = {
+  ar: "ar_AR",
+  en: "en_US",
+  tr: "tr_TR",
+};
+
 export async function generateEventDetailMetadata(
   slug: string,
   locale: string,
@@ -93,32 +109,66 @@ export async function generateEventDetailMetadata(
 
   try {
     const expo = await getPublicExhibitionBySlug(slug, loc, eventType);
-    const messages = MESSAGES_MAP[loc];
-    const word = isConference
-      ? messages.publicEvents.conferences.detailsWord
-      : messages.publicEvents.exhibitions.detailsWord;
+    const resolvedLoc = resolveEventLocale(expo.resolvedLocale);
+    const isFallback = resolvedLoc !== loc;
 
-    const title = expo.seoTitle || `${expo.name} | ${word} — Hala Group Expo`;
-    const description = expo.seoDescription || expo.shortDescription || undefined;
+    const { title } = buildEventTitle(expo.name, expo.seoTitle, resolvedLoc);
+    const { description } = buildEventDescription(expo);
+    const canonicalSlug = expo.slug || slug;
+    const canonicalUrl = buildEventCanonicalUrl(resolvedLoc, `${basePath}/${canonicalSlug}`);
+    const ogImageUrl = buildEventOgImageUrl(expo, resolvedLoc);
+    const brandName = getEventBrandName(resolvedLoc);
+
+    const { languages, alternateOgLocales } = buildEventHreflangMap(expo.alternates, eventType);
+
+    const imageAlt =
+      expo.venue?.name && expo.venue?.city && expo.venue.name !== "N/A"
+        ? `${expo.name} — ${expo.venue.name}, ${expo.venue.city}`
+        : expo.name;
 
     return {
       title,
       description,
-      alternates: buildAlternatesMetadata(
-        loc,
-        `${basePath}/${slug}`,
-        expo.availableLocales
-      ),
+      robots: isFallback ? { index: false, follow: true } : undefined,
+      alternates: isFallback
+        ? { canonical: canonicalUrl }
+        : {
+            canonical: canonicalUrl,
+            languages,
+          },
       openGraph: {
         title,
         description,
-        url: buildCanonicalUrl(loc, `${basePath}/${slug}`),
-        type: "article",
+        url: canonicalUrl,
+        siteName: brandName,
+        locale: OG_LOCALE_BY_LANG[resolvedLoc],
+        alternateLocale: isFallback
+          ? undefined
+          : alternateOgLocales.filter((l) => l !== OG_LOCALE_BY_LANG[resolvedLoc]),
+        type: "website",
+        images: [
+          {
+            url: ogImageUrl,
+            width: 1200,
+            height: 630,
+            alt: imageAlt,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [ogImageUrl],
       },
     };
-  } catch {
-    return {
-      title: isConference ? "Conference | Hala Group Expo" : "Exhibition | Hala Group Expo",
-    };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return {
+        title: isConference ? "Conference Not Found" : "Exhibition Not Found",
+        robots: { index: false, follow: false },
+      };
+    }
+    throw err;
   }
 }

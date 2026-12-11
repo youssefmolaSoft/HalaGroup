@@ -32,6 +32,9 @@ public class ExhibitionDetailDto
     public string? OrganizerName { get; set; }
     public string? RegistrationWhatsAppNumber { get; set; }
 
+    public DateTime UpdatedAt { get; set; }
+    public List<ExhibitionAlternateSlugDto> Alternates { get; set; } = new();
+
     public VenueBriefDto Venue { get; set; } = null!;
     public List<SectorBriefDto> Sectors { get; set; } = new();
     public List<VisitorServiceBriefDto> VisitorServices { get; set; } = new();
@@ -44,7 +47,21 @@ public class VenueBriefDto
     public string Address { get; set; } = null!;
     public string City { get; set; } = null!;
     public string Country { get; set; } = null!;
+    public string? CountryCode { get; set; }
     public string? WebsiteUrl { get; set; }
     public string? Latitude { get; set; }
     public string? Longitude { get; set; }
+}
+
+public class ExhibitionAlternateSlugDto
+{
+    public string Locale { get; set; } = null!;
+    public string Slug { get; set; } = null!;
+}
+
+public class ExhibitionSitemapItemDto
+{
+    public ExhibitionType Type { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public List<ExhibitionAlternateSlugDto> Alternates { get; set; } = new();
 }

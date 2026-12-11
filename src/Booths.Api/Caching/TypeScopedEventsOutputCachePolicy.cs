@@ -29,11 +29,19 @@ public sealed class TypeScopedEventsOutputCachePolicy : IOutputCachePolicy
         context.CacheVaryByRules.QueryKeys = "*";
         context.CacheVaryByRules.HeaderNames = "Accept-Language";
 
-        var typeRaw = request.Query["type"].FirstOrDefault();
-        var isConference = string.Equals(typeRaw, "Conference", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(typeRaw, ((int)ExhibitionType.Conference).ToString(), StringComparison.Ordinal);
+        if (request.Path.StartsWithSegments("/api/v1/exhibitions/sitemap", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Tags.Add("exhibitions");
+            context.Tags.Add("conferences");
+        }
+        else
+        {
+            var typeRaw = request.Query["type"].FirstOrDefault();
+            var isConference = string.Equals(typeRaw, "Conference", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(typeRaw, ((int)ExhibitionType.Conference).ToString(), StringComparison.Ordinal);
 
-        context.Tags.Add(isConference ? "conferences" : "exhibitions");
+            context.Tags.Add(isConference ? "conferences" : "exhibitions");
+        }
 
         if (request.Path.StartsWithSegments("/api/v1/sectors", StringComparison.OrdinalIgnoreCase))
         {

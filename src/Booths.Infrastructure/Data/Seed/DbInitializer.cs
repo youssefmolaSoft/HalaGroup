@@ -183,7 +183,7 @@ public static class DbInitializer
                         Slug = "istanbul-tech-expo-2027-ar",
                         ShortDescription = "أكبر ملتقى سنوي للحلول الرقمية والتقنيات الصناعية المتقدمة في المنطقة [TODO: وصف مختصر].",
                         Description = "<p>يجمع المعرض نخبة الشركات الرائدة في مجالات الذكاء الاصطناعي والحوسبة السحابية وحلول الأتمتة [TODO: تفاصيل كاملة].</p><ul><li>منطقة متخصصة للشركات الناشئة</li><li>فرص تشبيك B2B</li></ul>",
-                        SeoTitle = "معرض إسطنبول للتقنية 2027 | Booths",
+                        SeoTitle = "معرض إسطنبول للتقنية 2027 | هلا جروب",
                         SeoDescription = "ملتقى تقني دولي في إسطنبول لعام 2027."
                     },
                     new()
@@ -194,7 +194,7 @@ public static class DbInitializer
                         Slug = "istanbul-tech-expo-2027",
                         ShortDescription = "The premier regional technology and industrial innovation exhibition [TODO: short description].",
                         Description = "<p>Connecting global tech innovators, cloud leaders, and enterprise solutions under one roof [TODO: full description].</p><ul><li>Startup innovation arena</li><li>B2B matchmaking</li></ul>",
-                        SeoTitle = "Istanbul Tech Expo 2027 | Booths",
+                        SeoTitle = "Istanbul Tech Expo 2027 | Hala Group",
                         SeoDescription = "Industry showcase at Istanbul International Tech Expo 2027."
                     },
                     new()
@@ -205,7 +205,7 @@ public static class DbInitializer
                         Slug = "istanbul-tech-expo-2027-tr",
                         ShortDescription = "Bölgenin en büyük dijital çözümler ve ileri teknoloji fuarı [TODO: kısa açıklama].",
                         Description = "<p>Yapay zeka, bulut teknolojileri ve otomasyon liderlerini tek çatı altında buluşturan prestijli etkinlik [TODO: tam açıklama].</p><ul><li>Girişimcilik inovasyon alanı</li><li>B2B iş görüşmeleri</li></ul>",
-                        SeoTitle = "İstanbul Teknoloji Fuarı 2027 | Booths",
+                        SeoTitle = "İstanbul Teknoloji Fuarı 2027 | Hala Group",
                         SeoDescription = "İstanbul Uluslararası Teknoloji Fuarı 2027."
                     }
                 },

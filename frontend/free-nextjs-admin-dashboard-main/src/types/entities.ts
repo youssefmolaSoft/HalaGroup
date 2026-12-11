@@ -93,12 +93,21 @@ export interface PublicExhibitionDetail {
   temporalStatus: number;
   editionYear: number;
   editionNumber?: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  resolvedLocale?: string;
+  updatedAt?: string;
+  alternates?: Array<{
+    locale: string;
+    slug: string;
+  }>;
   venue: {
     id: string;
     name: string;
     address: string;
     city: string;
     country: string;
+    countryCode?: string | null;
     websiteUrl?: string;
     latitude?: string;
     longitude?: string;
@@ -111,8 +120,6 @@ export interface PublicExhibitionDetail {
   }>;
   visitorServices?: VisitorServiceBrief[];
   availableLocales: string[];
-  seoTitle?: string;
-  seoDescription?: string;
 }
 
 export interface VisitorServiceBrief {

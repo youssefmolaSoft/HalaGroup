@@ -771,6 +771,124 @@ export function AdminEventFormClient({
                 placeholder={isAr ? "اكتب التفاصيل وأهم المميزات كقائمة نقطية..." : "Write details and highlights as bullet points..."}
               />
             </div>
+
+            {/* Per-Locale SEO Settings & SERP Preview */}
+            <div className="pt-4 mt-4 border-t border-gray-100 dark:border-gray-700 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-800 dark:text-gray-200">
+                  {isAr ? `تحسين محركات البحث (SEO — ${activeTab.toUpperCase()})` : `SEO Metadata (${activeTab.toUpperCase()})`}
+                </h3>
+                <span className="text-xs text-gray-400">
+                  {isAr ? "اتركهما فارغين للتوليد التلقائي من اسم ووصف الفعالية" : "Leave empty to auto-generate from name & description"}
+                </span>
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {isAr ? "عنوان SEO (Meta Title)" : "SEO Title"}
+                  </label>
+                  <span
+                    className={`text-xs ${
+                      (translations[activeTab].seoTitle?.length || 0) > 60
+                        ? "text-amber-600 font-bold"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {translations[activeTab].seoTitle?.length || 0} / 60
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={translations[activeTab].seoTitle || ""}
+                  onChange={(e) => handleTranslationChange(activeTab, "seoTitle", e.target.value)}
+                  placeholder={
+                    translations[activeTab].name
+                      ? `${translations[activeTab].name} | ${activeTab === "ar" ? "هلا جروب" : "Hala Group"}`
+                      : isAr
+                      ? "توليد تلقائي: اسم المعرض | هلا جروب"
+                      : "Auto-generated: Event Name | Hala Group"
+                  }
+                  className={`w-full px-3.5 py-2 rounded-lg border dark:bg-gray-900 text-sm ${
+                    fieldErrors[`translations.${activeTab}.seoTitle`]
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-gray-300 dark:border-gray-700"
+                  }`}
+                />
+                {fieldErrors[`translations.${activeTab}.seoTitle`] && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldErrors[`translations.${activeTab}.seoTitle`]}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {isAr ? "وصف SEO (Meta Description)" : "SEO Description"}
+                  </label>
+                  <span
+                    className={`text-xs ${
+                      (translations[activeTab].seoDescription?.length || 0) > 160
+                        ? "text-amber-600 font-bold"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {translations[activeTab].seoDescription?.length || 0} / 160
+                  </span>
+                </div>
+                <textarea
+                  rows={2}
+                  maxLength={200}
+                  value={translations[activeTab].seoDescription || ""}
+                  onChange={(e) => handleTranslationChange(activeTab, "seoDescription", e.target.value)}
+                  placeholder={
+                    translations[activeTab].shortDescription ||
+                    (isAr
+                      ? "توليد تلقائي من الوصف المختصر أو التفاصيل الكاملة..."
+                      : "Auto-generated from short description or full details...")
+                  }
+                  className={`w-full px-3.5 py-2 rounded-lg border dark:bg-gray-900 text-sm ${
+                    fieldErrors[`translations.${activeTab}.seoDescription`]
+                      ? "border-red-500 focus:border-red-500"
+                      : "border-gray-300 dark:border-gray-700"
+                  }`}
+                />
+                {(translations[activeTab].seoDescription?.trim().length || 0) > 0 &&
+                  (translations[activeTab].seoDescription?.trim().length || 0) < 70 && (
+                    <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                      {isAr
+                        ? "تنبيه (غير مانع للحفظ): يفضّل أن يكون وصف SEO بين 70 و 160 حرفاً لتحسين الظهور في نتائج البحث."
+                        : "Advisory: SEO descriptions between 70 and 160 characters perform better in search results."}
+                    </p>
+                  )}
+                {fieldErrors[`translations.${activeTab}.seoDescription`] && (
+                  <p className="mt-1 text-xs text-red-600">
+                    {fieldErrors[`translations.${activeTab}.seoDescription`]}
+                  </p>
+                )}
+              </div>
+
+              {/* Live Google SERP Preview */}
+              <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 p-4">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+                  {isAr ? "معاينة نتيجة البحث (Google SERP Preview)" : "Google SERP Preview"}
+                </span>
+                <p className="text-xs text-emerald-700 dark:text-emerald-400 truncate" dir="ltr">
+                  {`https://halagroup.com.tr${activeTab === "ar" ? "" : `/${activeTab}`}/${isConference ? "conferences" : "exhibitions"}/${translations[activeTab].slug || "event-slug"}`}
+                </p>
+                <p className="text-base font-medium text-blue-700 dark:text-blue-400 mt-0.5 line-clamp-1">
+                  {translations[activeTab].seoTitle?.trim() ||
+                    `${translations[activeTab].name || (isAr ? "اسم الفعالية" : "Event Name")} | ${activeTab === "ar" ? "هلا جروب" : "Hala Group"}`}
+                </p>
+                <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 line-clamp-2">
+                  {translations[activeTab].seoDescription?.trim() ||
+                    translations[activeTab].shortDescription?.trim() ||
+                    (isAr ? "سيتم توليد الوصف تلقائياً من تفاصيل الفعالية." : "Description will be auto-generated from event details.")}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 

@@ -202,6 +202,20 @@ public class ExhibitionService : IExhibitionService
         return exhibitions.Select(e => MapToListDto(e, locale)).ToList();
     }
 
+    public async Task<List<ExhibitionSitemapItemDto>> GetPublishedSitemapItemsAsync(CancellationToken cancellationToken = default)
+    {
+        var exhibitions = await _repository.GetPublishedForSitemapAsync(cancellationToken);
+        return exhibitions
+            .Select(e => new ExhibitionSitemapItemDto
+            {
+                Type = e.Type,
+                UpdatedAt = DateTime.SpecifyKind(e.LastModifiedAtUtc ?? e.CreatedAtUtc, DateTimeKind.Utc),
+                Alternates = BuildAlternates(e.Translations)
+            })
+            .Where(item => item.Alternates.Count > 0)
+            .ToList();
+    }
+
     public async Task<PagedResult<AdminExhibitionListDto>> GetAdminExhibitionsAsync(
         AdminExhibitionFilterParams filters, 
         string? locale = null,
@@ -762,6 +776,8 @@ public class ExhibitionService : IExhibitionService
             OfficialWebsiteUrl = e.OfficialWebsiteUrl,
             OrganizerName = e.OrganizerName,
             RegistrationWhatsAppNumber = resolvedRegistrationWhatsApp,
+            UpdatedAt = DateTime.SpecifyKind(e.LastModifiedAtUtc ?? e.CreatedAtUtc, DateTimeKind.Utc),
+            Alternates = BuildAlternates(e.Translations),
             Venue = new VenueBriefDto
             {
                 Id = e.VenueId,
@@ -769,6 +785,7 @@ public class ExhibitionService : IExhibitionService
                 Address = venueTrans?.Address ?? "N/A",
                 City = venueTrans?.City ?? "N/A",
                 Country = venueTrans?.Country ?? "N/A",
+                CountryCode = CountryCodeHelper.ResolveIso2(e.Venue?.Translations),
                 WebsiteUrl = e.Venue?.WebsiteUrl,
                 Latitude = e.Venue?.Latitude,
                 Longitude = e.Venue?.Longitude
@@ -776,6 +793,26 @@ public class ExhibitionService : IExhibitionService
             Sectors = sectors,
             VisitorServices = visitorServices
         };
+    }
+
+    private static List<ExhibitionAlternateSlugDto> BuildAlternates(IEnumerable<ExhibitionTranslation> translations)
+    {
+        var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            [LocaleHelper.PrimaryDefaultLocale] = 0,
+            [LocaleHelper.SecondaryFallbackLocale] = 1,
+            [LocaleHelper.TertiaryFallbackLocale] = 2
+        };
+
+        return translations
+            .Where(t => !string.IsNullOrWhiteSpace(t.Locale) && !string.IsNullOrWhiteSpace(t.Slug))
+            .OrderBy(t => order.TryGetValue(t.Locale.Trim(), out var idx) ? idx : 99)
+            .Select(t => new ExhibitionAlternateSlugDto
+            {
+                Locale = t.Locale.Trim().ToLowerInvariant(),
+                Slug = t.Slug.Trim()
+            })
+            .ToList();
     }
 
     private async Task<List<Guid>> ValidateVisitorServiceIdsAsync(

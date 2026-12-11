@@ -1,6 +1,13 @@
+import { cache } from "react";
 import { apiFetch } from "./config";
 import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
 import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
+
+export interface ExhibitionSitemapItem {
+  type: ExhibitionType;
+  updatedAt: string;
+  alternates: Array<{ locale: string; slug: string }>;
+}
 
 export interface PublicExhibitionFilterParams {
   type?: ExhibitionType;
@@ -88,16 +95,23 @@ export async function getPublicExhibitions(
   });
 }
 
-export async function getPublicExhibitionBySlug(
+export const getPublicExhibitionBySlug = cache(async (
   slug: string,
   locale: string = "ar",
   type: ExhibitionType = ExhibitionType.Exhibition
-): Promise<PublicExhibitionDetail> {
+): Promise<PublicExhibitionDetail> => {
   const baseTag = getBaseTag(type);
   return apiFetch<PublicExhibitionDetail>(`/api/v1/exhibitions/${slug}`, {
     params: { type },
     lang: locale,
     tags: [baseTag, `${baseTag}:${slug}`],
+    revalidate: 300,
+  });
+});
+
+export async function getExhibitionSitemapItems(): Promise<ExhibitionSitemapItem[]> {
+  return apiFetch<ExhibitionSitemapItem[]>("/api/v1/exhibitions/sitemap", {
+    tags: ["exhibitions", "conferences"],
     revalidate: 300,
   });
 }

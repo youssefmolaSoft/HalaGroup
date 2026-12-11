@@ -522,4 +522,94 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
         var putRes = await _client.SendAsync(putReq);
         putRes.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
+
+    [Fact]
+    public async Task PublicExhibitionDetail_And_SitemapEndpoint_ReturnAlternates_UpdatedAt_AndCountryCode()
+    {
+        var token = await LoginAdminAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // Create Venue in Turkey
+        var venueReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/venues");
+        venueReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        venueReq.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = $"قاعة-{suffix}", address = "يشيل كوي", city = "إسطنبول", country = "تركيا" },
+                new { locale = "en", name = $"Hall-{suffix}", address = "Yesilkoy", city = "Istanbul", country = "Turkey" }
+            }
+        });
+        var venueRes = await _client.SendAsync(venueReq);
+        venueRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var venueId = (await venueRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var arSlug = $"seo-expo-ar-{suffix}";
+        var enSlug = $"seo-expo-en-{suffix}";
+        var draftSlug = $"seo-draft-ar-{suffix}";
+
+        // Create & publish exhibition with ar + en translations
+        var createPub = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        createPub.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        createPub.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Exhibition,
+            StartDate = today.AddDays(30),
+            EndDate = today.AddDays(33),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = $"معرض {suffix}", Slug = arSlug, ShortDescription = "وصف" },
+                new() { Locale = "en", Name = $"Expo {suffix}", Slug = enSlug, ShortDescription = "Desc" }
+            }
+        });
+        var pubCreateRes = await _client.SendAsync(createPub);
+        pubCreateRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var pubId = (await pubCreateRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var publishReq = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/admin/exhibitions/{pubId}/publish");
+        publishReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        (await _client.SendAsync(publishReq)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Create draft exhibition (must NOT appear in sitemap)
+        var createDraft = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/exhibitions");
+        createDraft.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        createDraft.Content = JsonContent.Create(new CreateExhibitionRequest
+        {
+            Type = ExhibitionType.Exhibition,
+            StartDate = today.AddDays(40),
+            EndDate = today.AddDays(42),
+            TimeZoneId = "Europe/Istanbul",
+            VenueId = venueId,
+            Translations = new List<AdminExhibitionTranslationDto>
+            {
+                new() { Locale = "ar", Name = $"مسودة {suffix}", Slug = draftSlug, ShortDescription = "وصف" }
+            }
+        });
+        (await _client.SendAsync(createDraft)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // 1. Detail DTO includes alternates, updatedAt, and venue.countryCode = TR
+        var detailRes = await _client.GetAsync($"/api/v1/exhibitions/{arSlug}?type=1&lang=ar");
+        detailRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var detail = await detailRes.Content.ReadFromJsonAsync<ExhibitionDetailDto>(JsonOptions);
+        detail.Should().NotBeNull();
+        detail!.UpdatedAt.Should().BeAfter(DateTime.UtcNow.AddMinutes(-5));
+        detail.Venue.CountryCode.Should().Be("TR");
+        detail.Alternates.Should().HaveCount(2);
+        detail.Alternates.Should().Contain(a => a.Locale == "ar" && a.Slug == arSlug);
+        detail.Alternates.Should().Contain(a => a.Locale == "en" && a.Slug == enSlug);
+
+        // 2. Sitemap endpoint includes published exhibition with its alternates and excludes draft
+        var sitemapRes = await _client.GetAsync("/api/v1/exhibitions/sitemap");
+        sitemapRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var sitemapItems = await sitemapRes.Content.ReadFromJsonAsync<List<ExhibitionSitemapItemDto>>(JsonOptions);
+        sitemapItems.Should().NotBeNull();
+        sitemapItems!.Should().Contain(item =>
+            item.Type == ExhibitionType.Exhibition &&
+            item.Alternates.Any(a => a.Locale == "ar" && a.Slug == arSlug) &&
+            item.Alternates.Any(a => a.Locale == "en" && a.Slug == enSlug));
+        sitemapItems.Should().NotContain(item => item.Alternates.Any(a => a.Slug == draftSlug));
+    }
 }

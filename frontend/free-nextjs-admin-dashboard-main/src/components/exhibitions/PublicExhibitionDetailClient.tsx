@@ -5,7 +5,7 @@ import Image from "next/image";
 import { createPortal } from "react-dom";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
-import { PublicExhibitionDetail } from "@/types/entities";
+import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
 import { resolveMediaUrl } from "@/lib/api/config";
 import { ServiceIcon } from "@/components/common/ServiceIcon";
 import { ExhibitionRegisterModal } from "@/components/exhibitions/ExhibitionRegisterModal";
@@ -17,6 +17,7 @@ interface Props {
   visitorProgramTitle: string;
   visitorProgramSubtitle: string;
   eventType?: number;
+  relatedEvents?: PublicExhibitionListItem[];
 }
 
 const exhibitionLabels = {
@@ -31,6 +32,8 @@ const exhibitionLabels = {
     past: "منتهي",
     edition: (n: number, y: number) => `النسخة ${n} · ${y}`,
     downloadBrochure: "تحميل البروشور (PDF)",
+    officialWebsite: "الموقع الرسمي",
+    relatedTitle: "معارض ذات صلة",
     date: "التاريخ",
     openingHours: "ساعات العمل",
     venue: "المكان",
@@ -62,6 +65,8 @@ const exhibitionLabels = {
     past: "Past",
     edition: (n: number, y: number) => `Edition ${n} · ${y}`,
     downloadBrochure: "Download Brochure (PDF)",
+    officialWebsite: "Official Website",
+    relatedTitle: "Related Exhibitions",
     date: "Date",
     openingHours: "Opening Hours",
     venue: "Venue",
@@ -93,6 +98,8 @@ const exhibitionLabels = {
     past: "Tamamlandı",
     edition: (n: number, y: number) => `${n}. Edisyon · ${y}`,
     downloadBrochure: "Broşürü İndir (PDF)",
+    officialWebsite: "Resmi Web Sitesi",
+    relatedTitle: "Benzer Fuarlar",
     date: "Tarih",
     openingHours: "Ziyaret Saatleri",
     venue: "Fuar Alanı",
@@ -127,6 +134,7 @@ const conferenceLabels = {
     discoverMore: "اكتشف المزيد من المؤتمرات",
     discoverMoreSub: "مؤتمرات ومنتديات دولية في قطاعات متعددة على مدار العام",
     browseAll: "تصفح كل المؤتمرات",
+    relatedTitle: "مؤتمرات ذات صلة",
   },
   en: {
     ...exhibitionLabels.en,
@@ -139,6 +147,7 @@ const conferenceLabels = {
     discoverMore: "Discover More Conferences",
     discoverMoreSub: "International conferences and summits across multiple industries year-round",
     browseAll: "Browse All Conferences",
+    relatedTitle: "Related Conferences",
   },
   tr: {
     ...exhibitionLabels.tr,
@@ -152,6 +161,7 @@ const conferenceLabels = {
     discoverMore: "Daha Fazla Konferans Keşfedin",
     discoverMoreSub: "Yıl boyunca birçok sektörde uluslararası konferanslar ve zirveler",
     browseAll: "Tüm Konferansları Gör",
+    relatedTitle: "Benzer Konferanslar",
   },
 };
 
@@ -161,6 +171,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
   visitorProgramTitle,
   visitorProgramSubtitle,
   eventType,
+  relatedEvents = [],
 }) => {
   const isAr = locale === "ar";
   const dir = isAr ? "rtl" : "ltr";
@@ -319,7 +330,11 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                 {expo.coverImageUrl ? (
                   <Image
                     src={resolveMediaUrl(expo.coverImageUrl)}
-                    alt={expo.name}
+                    alt={
+                      expo.venue?.name && expo.venue?.city && expo.venue.name !== "N/A"
+                        ? `${expo.name} — ${expo.venue.name}, ${expo.venue.city}`
+                        : expo.name
+                    }
                     fill
                     priority
                     unoptimized
@@ -345,9 +360,12 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
               </div>
               <div className="min-w-0">
                 <span className="block text-[11px] font-medium text-gray-400">{t.date}</span>
-                <span className="block text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate">
+                <time
+                  dateTime={expo.startDate}
+                  className="block text-xs sm:text-sm font-bold text-gray-900 dark:text-white truncate"
+                >
                   {formatDateRange(expo.startDate, expo.endDate)}
-                </span>
+                </time>
               </div>
             </div>
 
@@ -435,7 +453,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                     >
                       <Image
                         src={resolveMediaUrl(imgUrl)}
-                        alt={`${expo.name} ${idx + 1}`}
+                        alt={`${expo.name} — ${isAr ? "صورة" : locale === "tr" ? "Fotoğraf" : "Photo"} ${idx + 1}`}
                         fill
                         unoptimized
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -455,13 +473,14 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                 </div>
                 <div className="flex flex-wrap gap-2.5">
                   {expo.sectors.map((sec) => (
-                    <span
+                    <Link
                       key={sec.id}
-                      className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-800/70 dark:text-gray-200"
+                      href={`${basePath}?sectorSlug=${encodeURIComponent(sec.slug)}`}
+                      className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 hover:border-brand-400 hover:text-brand-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-800/70 dark:text-gray-200 dark:hover:border-brand-500 transition-colors"
                     >
                       <ServiceIcon iconUrl={sec.iconUrl} alt={sec.name} sizeClass="w-4 h-4" />
                       <span>{sec.name}</span>
-                    </span>
+                    </Link>
                   ))}
                 </div>
               </section>
@@ -583,11 +602,22 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
 
             {/* Quick Links Card */}
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-[#141518] divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+              {expo.officialWebsiteUrl && (
+                <a
+                  href={expo.officialWebsiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between py-3 font-semibold text-gray-700 hover:text-brand-600 dark:text-gray-200 dark:hover:text-brand-400 transition-colors"
+                >
+                  <span>{t.officialWebsite}</span>
+                  <span>↗</span>
+                </a>
+              )}
               {expo.brochureUrl && (
                 <a
                   href={resolveMediaUrl(expo.brochureUrl)}
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                   className="flex items-center justify-between py-3 font-semibold text-gray-700 hover:text-brand-600 dark:text-gray-200 dark:hover:text-brand-400 transition-colors"
                 >
                   <span>{t.downloadBrochure}</span>
@@ -618,6 +648,45 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
             </div>
           </aside>
         </div>
+
+        {/* Related Events */}
+        {relatedEvents.length > 0 && (
+          <section className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-800">
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-2.5">
+                <span className="h-5 w-1 rounded-full bg-brand-600" />
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t.relatedTitle}</h2>
+              </div>
+              <Link
+                href={basePath}
+                className="text-xs sm:text-sm font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400"
+              >
+                {t.browseAll}
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {relatedEvents.map((rel) => (
+                <Link
+                  key={rel.id}
+                  href={`${basePath}/${rel.slug}`}
+                  className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-xs hover:border-brand-400 hover:shadow-md transition-all dark:border-gray-800 dark:bg-[#141518]"
+                >
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 line-clamp-2">
+                    {rel.name}
+                  </h3>
+                  <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                    {rel.venueCity}, {rel.venueCountry} · {formatDateRange(rel.startDate, rel.endDate)}
+                  </p>
+                  {rel.shortDescription && (
+                    <p className="mt-2 text-xs text-gray-600 dark:text-gray-300 line-clamp-2">
+                      {rel.shortDescription}
+                    </p>
+                  )}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       {/* Gallery Lightbox */}

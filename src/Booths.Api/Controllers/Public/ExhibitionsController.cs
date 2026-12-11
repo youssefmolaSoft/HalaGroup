@@ -103,6 +103,18 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
+    /// Lightweight sitemap endpoint returning published exhibitions and conferences with alternates and updatedAt.
+    /// </summary>
+    [HttpGet("sitemap")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
+    [ProducesResponseType(typeof(List<ExhibitionSitemapItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<ExhibitionSitemapItemDto>>> GetSitemap(CancellationToken cancellationToken = default)
+    {
+        var items = await _exhibitionService.GetPublishedSitemapItemsAsync(cancellationToken);
+        return Ok(items);
+    }
+
+    /// <summary>
     /// Gets an exhibition or conference by slug in the requested locale and type (default Exhibition).
     /// </summary>
     [HttpGet("{slug}")]

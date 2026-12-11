@@ -134,6 +134,17 @@ public class ExhibitionRepository : IExhibitionRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<Exhibition>> GetPublishedForSitemapAsync(CancellationToken cancellationToken = default)
+    {
+        return await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published)
+            .Include(e => e.Translations)
+            .OrderBy(e => e.Type)
+            .ThenBy(e => e.StartDate)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Exhibition?> GetPublicBySlugAsync(
         string slug, 
         ExhibitionType type = ExhibitionType.Exhibition,
