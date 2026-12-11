@@ -20,7 +20,6 @@ import {
   publishExhibitionAction,
   archiveExhibitionAction,
   deleteExhibitionAction,
-  seedExhibitionsAction,
 } from "@/actions/exhibitions";
 import {
   Table,
@@ -346,25 +345,6 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
     });
   };
 
-  const handleSeed = async () => {
-    setLoading(true);
-    setError(null);
-    setSuccessMsg(null);
-    try {
-      const res = await seedExhibitionsAction(language, getAccessToken() || undefined);
-      if (!res.success) {
-        setError(res.error || t("common.seedFailed"));
-      } else {
-        setSuccessMsg(t("common.seedSuccess"));
-        fetchEvents();
-      }
-    } catch {
-      setError(t("common.seedFailed"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const getStatusBadge = (status: ExhibitionStatus) => {
     switch (status) {
       case ExhibitionStatus.Published:
@@ -413,16 +393,6 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
         </div>
 
         <div className="flex items-center gap-3">
-          {!isConference && (
-            <button
-              onClick={handleSeed}
-              type="button"
-              className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {t("common.seedBtn")}
-            </button>
-          )}
-
           <Link
             href={`${basePath}/new`}
             className="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-600 transition-colors"
