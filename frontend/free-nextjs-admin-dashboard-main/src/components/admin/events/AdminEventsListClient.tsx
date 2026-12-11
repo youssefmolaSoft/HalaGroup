@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
 import { useLanguage } from "@/context/LanguageContext";
+import { getPaginationRange } from "@/lib/utils/pagination";
 import { getAdminExhibitions } from "@/lib/api/admin/exhibitions";
 import { getAdminVenues } from "@/lib/api/admin/venues";
 import { getAdminSectors } from "@/lib/api/admin/sectors";
@@ -780,24 +781,31 @@ export function AdminEventsListClient({ eventType }: AdminEventsListClientProps)
             </button>
 
             {data && data.totalPages > 0 && (
-              <div className="flex items-center gap-1">
-                {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((num) => {
-                  const isCurrent = num === data.pageNumber;
-                  return (
+              <div className="flex flex-wrap items-center gap-1">
+                {getPaginationRange(data.pageNumber, data.totalPages, 1).map((token, idx) =>
+                  token === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      aria-hidden="true"
+                      className="px-1.5 text-xs font-semibold text-gray-400 select-none"
+                    >
+                      …
+                    </span>
+                  ) : (
                     <button
-                      key={num}
-                      onClick={() => setPageNumber(num)}
+                      key={token}
+                      onClick={() => setPageNumber(token)}
                       disabled={loading}
                       className={`min-w-[32px] h-8 rounded-lg px-2 text-xs font-semibold transition-colors ${
-                        isCurrent
+                        token === data.pageNumber
                           ? "bg-brand-500 text-white shadow-sm"
                           : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
                       }`}
                     >
-                      {num}
+                      {token}
                     </button>
-                  );
-                })}
+                  )
+                )}
               </div>
             )}
 

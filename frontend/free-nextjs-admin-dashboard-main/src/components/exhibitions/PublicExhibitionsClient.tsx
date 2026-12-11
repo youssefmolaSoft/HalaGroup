@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Link, useRouter, usePathname } from "@/i18n/routing";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
+import { getPaginationRange } from "@/lib/utils/pagination";
 import { PublicExhibitionListItem, Sector } from "@/types/entities";
 import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
 import {
@@ -1443,36 +1444,52 @@ export function PublicExhibitionsClient({
 
         {/* Pagination */}
         {data.totalPages > 1 && (
-          <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-1.5">
+          <nav
+            aria-label="Pagination"
+            className="mt-10 flex flex-wrap items-center justify-center gap-1.5 px-2"
+          >
             <button
               type="button"
+              aria-label={isAr ? "الصفحة السابقة" : "Previous page"}
               disabled={!data.hasPreviousPage}
               onClick={() => handlePageChange(pageNumber - 1)}
-              className="h-9 w-9 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
             >
               {isAr ? "→" : "←"}
             </button>
 
-            {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => handlePageChange(p)}
-                className={`h-9 min-w-[36px] px-2.5 rounded-lg text-sm font-bold transition-colors ${
-                  p === data.pageNumber
-                    ? "bg-brand-600 text-white shadow-xs"
-                    : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
+            {getPaginationRange(data.pageNumber, data.totalPages, 1).map((token, idx) =>
+              token === "ellipsis" ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  aria-hidden="true"
+                  className="px-1.5 text-sm font-bold text-gray-400 select-none"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={token}
+                  type="button"
+                  aria-current={token === data.pageNumber ? "page" : undefined}
+                  onClick={() => handlePageChange(token)}
+                  className={`h-9 min-w-[36px] px-2.5 rounded-lg text-sm font-bold transition-colors ${
+                    token === data.pageNumber
+                      ? "bg-brand-600 text-white shadow-xs"
+                      : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+                  }`}
+                >
+                  {token}
+                </button>
+              )
+            )}
 
             <button
               type="button"
+              aria-label={isAr ? "الصفحة التالية" : "Next page"}
               disabled={!data.hasNextPage}
               onClick={() => handlePageChange(pageNumber + 1)}
-              className="h-9 w-9 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
             >
               {isAr ? "←" : "→"}
             </button>
