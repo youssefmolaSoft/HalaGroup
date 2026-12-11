@@ -498,10 +498,10 @@ export default function HalaExpoLandingPage({
                         <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse"></span>
                         <span>
                           {currentLocale === "ar"
-                            ? "المعرض القادم"
+                            ? "أهم معارضنا"
                             : currentLocale === "tr"
-                            ? "Gelecek Fuar"
-                            : "Upcoming Featured Expo"}
+                            ? "Öne Çıkan Fuarlarımız"
+                            : "Our Featured Exhibitions"}
                         </span>
                       </span>
                     )}

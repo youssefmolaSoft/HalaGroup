@@ -180,7 +180,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
       searchBtn: "ابحث",
     },
     card: {
-      badge: "المعرض القادم",
+      badge: "أهم معارضنا",
       allExpos: "كل المعارض",
       title: "معرض إسطنبول الدولي للصناعات والتقنية [اسم المعرض]",
       date: "[15 - 18 أكتوبر 2027]",
@@ -324,7 +324,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
       searchBtn: "Search",
     },
     card: {
-      badge: "Upcoming Exhibition",
+      badge: "Our Featured Exhibitions",
       allExpos: "All Exhibitions",
       title: "Istanbul International Industry & Tech Expo [Expo Name]",
       date: "[Oct 15 - 18, 2027]",
@@ -469,7 +469,7 @@ export const translations: Record<SupportedLanguage, Translations> = {
       searchBtn: "Ara",
     },
     card: {
-      badge: "Gelecek Fuar",
+      badge: "Öne Çıkan Fuarlarımız",
       allExpos: "Tüm Fuarlar",
       title: "İstanbul Uluslararası Sanayi ve Teknoloji Fuarı [Fuar Adı]",
       date: "[15 - 18 Ekim 2027]",
