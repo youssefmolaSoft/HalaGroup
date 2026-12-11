@@ -182,9 +182,20 @@ export function resolveEventWrongLocaleRedirect(
   eventType: ExhibitionType
 ): string | null {
   const reqLoc = resolveEventLocale(requestedLocale);
-  const reqSlug = requestedSlug.trim().toLowerCase();
-  const basePath = eventType === ExhibitionType.Conference ? "/conferences" : "/exhibitions";
+  const resolvedLoc = resolveEventLocale(expo.resolvedLocale);
 
+  // Never redirect when the event fell back to another locale (e.g. Arabic-only event viewed under /en or /tr):
+  // those URLs must stay in the user's chosen UI locale and emit `noindex, follow` + canonical to resolvedLocale.
+  if (resolvedLoc !== reqLoc) {
+    return null;
+  }
+
+  const reqSlug = requestedSlug.trim().toLowerCase();
+  if (expo.slug && expo.slug.trim().toLowerCase() === reqSlug) {
+    return null;
+  }
+
+  const basePath = eventType === ExhibitionType.Conference ? "/conferences" : "/exhibitions";
   const matchedAlt = expo.alternates?.find(
     (a) => a.slug.trim().toLowerCase() === reqSlug
   );

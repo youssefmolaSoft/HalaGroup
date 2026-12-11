@@ -81,6 +81,15 @@ test("buildEventHreflangMap and resolveEventWrongLocaleRedirect handle per-local
     ExhibitionType.Exhibition
   );
   assert.equal(redirect, "/exhibitions/expo-ar");
+
+  // Fallback-only event (Arabic-only viewed under /en) must NOT redirect away from /en
+  const noRedirectOnFallback = resolveEventWrongLocaleRedirect(
+    "en",
+    "expo-ar",
+    { slug: "expo-ar", resolvedLocale: "ar", alternates: [{ locale: "ar", slug: "expo-ar" }] },
+    ExhibitionType.Exhibition
+  );
+  assert.equal(noRedirectOnFallback, null);
 });
 
 test("formatEventJsonLdDates uses date-only by default and DST-aware offset when openingHours has times", () => {
