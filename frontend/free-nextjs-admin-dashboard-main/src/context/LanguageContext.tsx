@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
 import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/routing";
 import { SupportedLanguage, Translations, translations } from "@/i18n/translations";
@@ -8,6 +8,7 @@ import { SupportedLanguage, Translations, translations } from "@/i18n/translatio
 interface LanguageContextType {
   language: SupportedLanguage;
   setLanguage: (lang: SupportedLanguage) => void;
+  setLocaleAlternates: (alternates: Partial<Record<SupportedLanguage, string>> | null) => void;
   dir: "rtl" | "ltr";
   t: Translations;
 }
@@ -32,13 +33,22 @@ export const LanguageProvider: React.FC<{
 
   const router = useRouter();
   const pathname = usePathname();
+  const [localeAlternates, setLocaleAlternatesState] = useState<Partial<Record<SupportedLanguage, string>> | null>(null);
+
+  const setLocaleAlternates = useCallback(
+    (alternates: Partial<Record<SupportedLanguage, string>> | null) => {
+      setLocaleAlternatesState(alternates);
+    },
+    []
+  );
 
   const setLanguage = (lang: SupportedLanguage) => {
     try {
       if (typeof document !== "undefined") {
         document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000; SameSite=Lax`;
       }
-      router.replace(pathname, { locale: lang });
+      const targetPath = localeAlternates?.[lang] || pathname;
+      router.replace(targetPath, { locale: lang });
     } catch {
       // Fallback
       window.location.href = lang === "ar" ? "/" : `/${lang}`;
@@ -53,6 +63,7 @@ export const LanguageProvider: React.FC<{
       value={{
         language: currentLocale,
         setLanguage,
+        setLocaleAlternates,
         dir,
         t,
       }}

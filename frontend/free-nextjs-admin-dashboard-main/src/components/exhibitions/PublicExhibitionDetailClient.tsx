@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
+import { useLanguage } from "@/context/LanguageContext";
+import { SupportedLanguage } from "@/i18n/translations";
 import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
 import { resolveMediaUrl } from "@/lib/api/config";
@@ -185,8 +187,24 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const { setLocaleAlternates } = useLanguage();
   const [registerOpen, setRegisterOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (!expo.alternates || expo.alternates.length === 0) {
+      setLocaleAlternates(null);
+      return;
+    }
+    const map: Partial<Record<SupportedLanguage, string>> = {};
+    for (const alt of expo.alternates) {
+      if (alt.locale === "ar" || alt.locale === "en" || alt.locale === "tr") {
+        map[alt.locale] = `${basePath}/${alt.slug}`;
+      }
+    }
+    setLocaleAlternates(map);
+    return () => setLocaleAlternates(null);
+  }, [expo.alternates, basePath, setLocaleAlternates]);
 
   const regMessages = useMemo(() => getRegistrationMessages(locale, resolvedType), [locale, resolvedType]);
   const canRegister = expo.temporalStatus !== 2 && Boolean(expo.registrationWhatsAppNumber);
