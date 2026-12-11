@@ -372,7 +372,7 @@ export const HomeSeoTab: React.FC<{
     ? resolvedImage
     : resolveMediaUrl(resolvedImage);
   const isFallbackSquare = !cur.ogImageUrl.trim() && !fields.ar.ogImageUrl.trim();
-  const previewPath = activeLocale === "ar" ? "https://halaexpo.com.tr/" : `https://halaexpo.com.tr/${activeLocale}`;
+  const previewPath = activeLocale === "ar" ? "https://halagroup.com.tr/" : `https://halagroup.com.tr/${activeLocale}`;
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
@@ -412,11 +412,10 @@ export const HomeSeoTab: React.FC<{
                     setActiveLocale(loc.key);
                     setUploadError(null);
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${
-                    activeLocale === loc.key
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition-colors ${activeLocale === loc.key
                       ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
                       : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300"
-                  }`}
+                    }`}
                 >
                   {loc.label}
                   {loc.required ? " *" : ""}
@@ -565,18 +564,16 @@ export const HomeSeoTab: React.FC<{
                 <button
                   type="button"
                   onClick={() => setSerpMode("desktop")}
-                  className={`rounded-md px-2 py-1 font-semibold ${
-                    serpMode === "desktop" ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-500"
-                  }`}
+                  className={`rounded-md px-2 py-1 font-semibold ${serpMode === "desktop" ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-500"
+                    }`}
                 >
                   Desktop
                 </button>
                 <button
                   type="button"
                   onClick={() => setSerpMode("mobile")}
-                  className={`rounded-md px-2 py-1 font-semibold ${
-                    serpMode === "mobile" ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-500"
-                  }`}
+                  className={`rounded-md px-2 py-1 font-semibold ${serpMode === "mobile" ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "text-gray-500"
+                    }`}
                 >
                   Mobile
                 </button>
@@ -585,9 +582,8 @@ export const HomeSeoTab: React.FC<{
 
             <div
               dir={activeDir}
-              className={`rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-950/60 p-4 space-y-1.5 ${
-                serpMode === "mobile" ? "max-w-[340px]" : "w-full"
-              }`}
+              className={`rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-950/60 p-4 space-y-1.5 ${serpMode === "mobile" ? "max-w-[340px]" : "w-full"
+                }`}
             >
               <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate" dir="ltr">
                 {previewPath}

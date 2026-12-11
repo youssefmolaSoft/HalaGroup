@@ -197,7 +197,7 @@ public class SiteSettingsValidatorTests
     [InlineData("http://halaexpo.com.tr/og.jpg", false)]
     [InlineData("javascript:alert(1)", false)]
     [InlineData("/uploads/site-settings/seo/og.jpg", true)]
-    [InlineData("https://halaexpo.com.tr/uploads/og.png", true)]
+    [InlineData("https://halagroup.com.tr/uploads/og.png", true)]
     public async Task HomeSeo_OgImageUrlRules_ShouldValidateCorrectly(string url, bool expectedValid)
     {
         var req = CreateBaseRequest();

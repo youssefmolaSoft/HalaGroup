@@ -6,7 +6,7 @@
  */
 
 const BASE_URL = (process.env.SEO_CHECK_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
-const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "https://halaexpo.com.tr").replace(/\/+$/, "");
+const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "https://halagroup.com.tr").replace(/\/+$/, "");
 
 const failures = [];
 const passes = [];

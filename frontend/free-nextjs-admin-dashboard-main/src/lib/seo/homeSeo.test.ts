@@ -72,7 +72,7 @@ test("buildHomeJsonLd puts 4 social profiles in sameAs, WhatsApp in contactPoint
 
   assert.equal(org.name, "هلا جروب");
   assert.equal(org.alternateName, "Hala Group");
-  assert.equal(org.url, "https://halaexpo.com.tr/");
+  assert.equal(org.url, "https://halagroup.com.tr/");
   assert.deepEqual(org.sameAs, [
     "https://www.snapchat.com/@uniexpo",
     "https://www.tiktok.com/@u.expo",
@@ -115,21 +115,21 @@ test("buildHomeJsonLd includes email in contactPoint when provided", () => {
 
 test("buildHomeMetadata produces canonical, hreflang alternates, brand siteName, and valid fallback image", () => {
   const arMeta = buildHomeMetadata("ar");
-  assert.equal(arMeta.alternates?.canonical, "https://halaexpo.com.tr/");
+  assert.equal(arMeta.alternates?.canonical, "https://halagroup.com.tr/");
   assert.equal(arMeta.openGraph?.siteName, "هلا جروب");
 
   const enMeta = buildHomeMetadata("en");
-  assert.equal(enMeta.alternates?.canonical, "https://halaexpo.com.tr/en");
+  assert.equal(enMeta.alternates?.canonical, "https://halagroup.com.tr/en");
   assert.equal(enMeta.openGraph?.siteName, "Hala Group");
   assert.deepEqual(enMeta.alternates?.languages, {
-    ar: "https://halaexpo.com.tr/",
-    en: "https://halaexpo.com.tr/en",
-    tr: "https://halaexpo.com.tr/tr",
-    "x-default": "https://halaexpo.com.tr/",
+    ar: "https://halagroup.com.tr/",
+    en: "https://halagroup.com.tr/en",
+    tr: "https://halagroup.com.tr/tr",
+    "x-default": "https://halagroup.com.tr/",
   });
 
   const images = enMeta.openGraph?.images as Array<{ url: string; width: number; height: number }>;
-  assert.equal(images[0].url, `https://halaexpo.com.tr${DEFAULT_BRAND_IMAGE_PATH}`);
+  assert.equal(images[0].url, `https://halagroup.com.tr${DEFAULT_BRAND_IMAGE_PATH}`);
   assert.equal(images[0].width, 1024);
   assert.equal(images[0].height, 1024);
 

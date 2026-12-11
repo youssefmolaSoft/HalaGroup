@@ -22,7 +22,7 @@ export function resolveSupportedLocale(locale?: string): LocaleKey {
 
 export function getSiteBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  return raw ? raw.replace(/\/+$/, "") : "https://halaexpo.com.tr";
+  return raw ? raw.replace(/\/+$/, "") : "https://halagroup.com.tr";
 }
 
 export function buildLocalizedPath(locale: string, path: string): string {
