@@ -79,6 +79,7 @@ public class AdminSiteSettingsController : ControllerBase
         var updated = await _siteSettingsService.UpdateAsync(
             request, ifMatch, userId, email, ip, ua, cancellationToken);
 
+        await _outputCache.EvictByTagAsync("site-settings", cancellationToken);
         await _outputCache.EvictByTagAsync("home-cta", cancellationToken);
         await _outputCache.EvictByTagAsync("home-sections", cancellationToken);
         await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);

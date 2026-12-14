@@ -14,4 +14,7 @@ export async function revalidateSiteSettingsAction() {
   revalidateTag("home-cta");
   revalidateTag("home-sections");
   revalidatePath("/", "layout");
+  revalidatePath("/[locale]", "layout");
+  revalidatePath("/[locale]/(site)", "layout");
+  revalidatePath("/sitemap.xml");
 }

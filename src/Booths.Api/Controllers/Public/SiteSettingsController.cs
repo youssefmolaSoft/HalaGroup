@@ -2,6 +2,7 @@ using System.Globalization;
 using Booths.Application.SiteSettings.Dtos;
 using Booths.Application.SiteSettings.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Net.Http.Headers;
 
 namespace Booths.Api.Controllers.Public;
@@ -22,6 +23,7 @@ public class SiteSettingsController : ControllerBase
     /// Gets public contact details and active ordered social links in the requested locale (English fallback).
     /// </summary>
     [HttpGet]
+    [OutputCache(PolicyName = "SiteSettingsPolicy")]
     [ProducesResponseType(typeof(PublicSiteSettingsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<PublicSiteSettingsDto>> Get(
         [FromQuery] string? lang,

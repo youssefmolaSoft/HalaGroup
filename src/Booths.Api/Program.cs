@@ -98,6 +98,12 @@ builder.Services.AddOutputCache(options =>
 
     options.AddPolicy("LegalPagesPolicy", LegalPagesOutputCachePolicy.Instance);
 
+    options.AddPolicy("SiteSettingsPolicy", policy => policy
+        .Expire(TimeSpan.FromMinutes(5))
+        .SetVaryByQuery("lang")
+        .SetVaryByHeader("Accept-Language")
+        .Tag("site-settings"));
+
     options.AddPolicy("TypeScopedEventsPolicy", TypeScopedEventsOutputCachePolicy.Instance);
 });
 

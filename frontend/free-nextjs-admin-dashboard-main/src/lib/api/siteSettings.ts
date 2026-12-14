@@ -92,5 +92,6 @@ export async function updateAdminSiteSettings(
   return apiFetch<AdminSiteSettingsDto>("/api/admin/site-settings", {
     method: "PUT",
     body: JSON.stringify(payload),
+    cache: "no-store",
   });
 }
