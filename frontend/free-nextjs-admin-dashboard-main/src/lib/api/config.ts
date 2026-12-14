@@ -225,10 +225,18 @@ async function handleFailedResponse<T>(response: Response): Promise<T> {
 
 export function resolveMediaUrl(url: string | null | undefined): string {
   if (!url) return "";
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
-    return url;
+  const trimmed = url.trim();
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    // Request a web-sized variant for bare Google Drive lh3 URLs instead of full 1600px+ originals
+    if (/^https?:\/\/lh3\.googleusercontent\.com\/d\/[A-Za-z0-9_-]+$/i.test(trimmed)) {
+      return `${trimmed}=w900`;
+    }
+    return trimmed;
   }
-  const cleanPath = url.startsWith("/") ? url : `/${url}`;
+  if (trimmed.startsWith("data:")) {
+    return trimmed;
+  }
+  const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   return `${API_BASE_URL}${cleanPath}`;
 }
 

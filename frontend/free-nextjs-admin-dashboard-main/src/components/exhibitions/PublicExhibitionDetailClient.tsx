@@ -8,7 +8,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { SupportedLanguage } from "@/i18n/translations";
 import { navigateToHomeSection } from "@/lib/utils/scrollToHomeSection";
 import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
-import { resolveMediaUrl } from "@/lib/api/config";
+import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
 import { ServiceIcon } from "@/components/common/ServiceIcon";
 import { ExhibitionRegisterModal } from "@/components/exhibitions/ExhibitionRegisterModal";
 import { getRegistrationMessages } from "@/lib/utils/whatsappRegistration";
@@ -355,7 +355,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                     }
                     fill
                     priority
-                    unoptimized
+                    unoptimized={isLocalMediaUrl(resolveMediaUrl(expo.coverImageUrl))}
                     className="object-cover"
                     sizes="(max-width: 1024px) 100vw, 480px"
                   />
@@ -473,7 +473,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                         src={resolveMediaUrl(imgUrl)}
                         alt={`${expo.name} — ${isAr ? "صورة" : locale === "tr" ? "Fotoğraf" : "Photo"} ${idx + 1}`}
                         fill
-                        unoptimized
+                        unoptimized={isLocalMediaUrl(resolveMediaUrl(imgUrl))}
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </button>
@@ -728,7 +728,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
               src={resolveMediaUrl(galleryImages[lightboxIndex])}
               alt={expo.name}
               fill
-              unoptimized
+              unoptimized={isLocalMediaUrl(resolveMediaUrl(galleryImages[lightboxIndex]))}
               className="object-contain"
             />
           </div>
