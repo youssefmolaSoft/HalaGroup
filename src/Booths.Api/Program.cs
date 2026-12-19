@@ -120,6 +120,10 @@ builder.Services.AddCors(options =>
                     return true;
                 if (uri.Scheme == Uri.UriSchemeHttps && uri.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase))
                     return true;
+                if (uri.Scheme == Uri.UriSchemeHttps &&
+                    (uri.Host.Equals("halagroup.com.tr", StringComparison.OrdinalIgnoreCase) ||
+                     uri.Host.EndsWith(".halagroup.com.tr", StringComparison.OrdinalIgnoreCase)))
+                    return true;
                 return configuredCorsOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase);
             })
             .AllowAnyHeader()
@@ -142,11 +146,11 @@ if (backfillSearch)
 // 8. Global Exception Handler (ProblemDetails)
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-// 9. Rate Limiter Middleware
-app.UseRateLimiter();
-
-// 10. CORS Middleware
+// 9. CORS Middleware (before RateLimiter and OutputCache so all responses include CORS headers)
 app.UseCors("AllowFrontend");
+
+// 10. Rate Limiter & Output Cache Middleware
+app.UseRateLimiter();
 app.UseOutputCache();
 
 // 11. Static Files (Serve uploaded images from wwwroot)
