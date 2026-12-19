@@ -79,6 +79,7 @@ export default async function HomePage({
         initialCities={initialCities}
         initialHero={heroRes.status === "fulfilled" ? heroRes.value : null}
         locale={activeLocale}
+        ssrLoaded
       />
       <Suspense fallback={<HomeSectionsSkeleton />}>
         <HomeSectionsStream locale={activeLocale} />

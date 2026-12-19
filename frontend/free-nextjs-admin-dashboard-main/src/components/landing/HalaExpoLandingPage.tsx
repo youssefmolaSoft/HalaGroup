@@ -40,6 +40,7 @@ interface HalaExpoLandingPageProps {
   initialCities?: string[];
   initialHero?: PublicHeroDto | null;
   locale?: string;
+  ssrLoaded?: boolean;
 }
 
 // Use shared formatEventDates from UpcomingEventsCarouselSection
@@ -73,6 +74,7 @@ export default function HalaExpoLandingPage({
   initialCities = EMPTY_CITIES,
   initialHero,
   locale: propLocale,
+  ssrLoaded = false,
 }: HalaExpoLandingPageProps) {
   const { t, dir, language } = useLanguage();
   const router = useRouter();
@@ -241,15 +243,16 @@ export default function HalaExpoLandingPage({
     return () => clearInterval(interval);
   }, [targetTimerDate]);
 
-  // Client-side fetch fallback if props were empty or locale changed
+  // Client-side fetch fallback only if SSR did not run or locale changed client-side
   useEffect(() => {
     let isMounted = true;
     const needsFetch =
-      !initialFeatured ||
-      initialUpcoming.length === 0 ||
-      initialSectors.length === 0 ||
-      initialCities.length === 0 ||
-      currentLocale !== propLocale;
+      currentLocale !== propLocale ||
+      (!ssrLoaded &&
+        (!initialFeatured ||
+          initialUpcoming.length === 0 ||
+          initialSectors.length === 0 ||
+          initialCities.length === 0));
     if (!needsFetch) return;
 
     async function loadData() {
