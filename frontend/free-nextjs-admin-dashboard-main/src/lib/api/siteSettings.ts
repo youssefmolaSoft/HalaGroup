@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { apiFetch } from "./config";
 import type { SocialPlatform } from "@/components/common/SocialPlatformIcon";
 
@@ -64,9 +65,9 @@ export interface UpdateSiteSettingsRequest {
   socialLinks: AdminSocialLinkDto[];
 }
 
-export async function getPublicSiteSettings(
+export const getPublicSiteSettings = cache(async (
   locale: string = "ar"
-): Promise<PublicSiteSettingsDto | null> {
+): Promise<PublicSiteSettingsDto | null> => {
   try {
     return await apiFetch<PublicSiteSettingsDto>("/api/v1/site-settings", {
       params: { lang: locale },
@@ -78,7 +79,7 @@ export async function getPublicSiteSettings(
   } catch {
     return null;
   }
-}
+});
 
 export async function getAdminSiteSettings(): Promise<AdminSiteSettingsDto> {
   return apiFetch<AdminSiteSettingsDto>("/api/admin/site-settings", {

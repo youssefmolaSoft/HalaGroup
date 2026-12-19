@@ -14,6 +14,8 @@ import { getPublicHero } from "@/lib/api/siteContent";
 import { getPublicSiteSettings } from "@/lib/api/siteSettings";
 import { buildHomeJsonLd, buildHomeMetadata } from "@/lib/seo/homeSeo";
 
+export const revalidate = 60;
+
 export async function generateMetadata({
   params,
 }: {
