@@ -443,6 +443,29 @@ public class ConferencesIntegrationTests : IClassFixture<CustomWebApplicationFac
             translations = new[] { new { locale = "ar", name = $"قطاع-تاني-{suffix}", slug = dupSlug } }
         });
         (await _client.SendAsync(dupReq)).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 8. Updating an Arabic-only sector by adding an English translation succeeds (200 OK, never 500)
+        var arOnlyCreate = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/sectors");
+        arOnlyCreate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        arOnlyCreate.Content = JsonContent.Create(new
+        {
+            translations = new[] { new { locale = "ar", name = $"فنون-{suffix}", slug = $"arts-{suffix}" } }
+        });
+        var arOnlyRes = await _client.SendAsync(arOnlyCreate);
+        arOnlyRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var createdId = (await arOnlyRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var addEnUpdate = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/admin/sectors/{createdId}");
+        addEnUpdate.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        addEnUpdate.Content = JsonContent.Create(new
+        {
+            translations = new[]
+            {
+                new { locale = "ar", name = $"فنون-{suffix}", slug = $"arts-{suffix}" },
+                new { locale = "en", name = $"Arts-{suffix}", slug = $"arts-en-{suffix}" }
+            }
+        });
+        (await _client.SendAsync(addEnUpdate)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

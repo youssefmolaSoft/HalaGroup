@@ -137,7 +137,7 @@ public class VenueService : IVenueService
             }
             else
             {
-                venue.Translations.Add(new VenueTranslation
+                var newTranslation = new VenueTranslation
                 {
                     VenueId = venue.Id,
                     Locale = locale,
@@ -145,7 +145,9 @@ public class VenueService : IVenueService
                     Address = t.Address!.Trim(),
                     City = t.City!.Trim(),
                     Country = t.Country!.Trim()
-                });
+                };
+                venue.Translations.Add(newTranslation);
+                _repository.AddTranslation(newTranslation);
             }
         }
 
@@ -155,7 +157,6 @@ public class VenueService : IVenueService
             venue.Translations.Remove(r);
         }
 
-        _repository.Update(venue);
         await _repository.SaveChangesAsync(cancellationToken);
 
         return MapToDto(venue, null);

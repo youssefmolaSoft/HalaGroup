@@ -161,13 +161,15 @@ public class SectorService : ISectorService
             }
             else
             {
-                sector.Translations.Add(new SectorTranslation
+                var newTranslation = new SectorTranslation
                 {
                     SectorId = sector.Id,
                     Locale = locale,
                     Name = t.Name!.Trim(),
                     Slug = t.Slug!.Trim().ToLowerInvariant()
-                });
+                };
+                sector.Translations.Add(newTranslation);
+                _repository.AddTranslation(newTranslation);
             }
         }
 
@@ -177,7 +179,6 @@ public class SectorService : ISectorService
             sector.Translations.Remove(r);
         }
 
-        _repository.Update(sector);
         await _repository.SaveChangesAsync(cancellationToken);
 
         return MapToDto(sector, null);

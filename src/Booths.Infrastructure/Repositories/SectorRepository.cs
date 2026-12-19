@@ -98,6 +98,11 @@ public class SectorRepository : ISectorRepository
         await _context.Sectors.AddAsync(sector, cancellationToken);
     }
 
+    public void AddTranslation(SectorTranslation translation)
+    {
+        _context.SectorTranslations.Add(translation);
+    }
+
     public void Update(Sector sector)
     {
         _context.Sectors.Update(sector);

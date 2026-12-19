@@ -20,6 +20,7 @@ public interface IVenueRepository
     Task<Venue?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<bool> IsLinkedToAnyEventAsync(Guid id, CancellationToken cancellationToken = default);
     Task AddAsync(Venue venue, CancellationToken cancellationToken = default);
+    void AddTranslation(VenueTranslation translation);
     void Update(Venue venue);
     void Delete(Venue venue);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

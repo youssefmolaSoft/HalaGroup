@@ -121,6 +121,11 @@ public class VenueRepository : IVenueRepository
         await _context.Venues.AddAsync(venue, cancellationToken);
     }
 
+    public void AddTranslation(VenueTranslation translation)
+    {
+        _context.VenueTranslations.Add(translation);
+    }
+
     public void Update(Venue venue)
     {
         _context.Venues.Update(venue);

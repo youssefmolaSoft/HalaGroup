@@ -17,6 +17,7 @@ public interface ISectorRepository
     Task<bool> SlugExistsAsync(string locale, string slug, Guid? excludeSectorId = null, CancellationToken cancellationToken = default);
     Task<Dictionary<Guid, int>> GetPublishedEventCountsAsync(ExhibitionType type, CancellationToken cancellationToken = default);
     Task AddAsync(Sector sector, CancellationToken cancellationToken = default);
+    void AddTranslation(SectorTranslation translation);
     void Update(Sector sector);
     void Delete(Sector sector);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
