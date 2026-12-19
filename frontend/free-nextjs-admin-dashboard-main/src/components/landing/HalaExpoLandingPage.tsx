@@ -90,6 +90,11 @@ export default function HalaExpoLandingPage({
   const [heroContent, setHeroContent] = useState<PublicHeroDto | null>(initialHero || null);
 
   useEffect(() => {
+    setHeroContent(initialHero || null);
+  }, [initialHero]);
+
+  useEffect(() => {
+    if (initialHero && currentLocale === propLocale) return;
     let active = true;
     getPublicHero(currentLocale)
       .then((res) => {
@@ -99,7 +104,7 @@ export default function HalaExpoLandingPage({
     return () => {
       active = false;
     };
-  }, [currentLocale]);
+  }, [currentLocale, propLocale, initialHero]);
 
   useEffect(() => {
     let targetId: string | null = null;

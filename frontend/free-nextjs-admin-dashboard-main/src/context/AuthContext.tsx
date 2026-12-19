@@ -68,6 +68,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     let isMounted = true;
     const initAuth = async () => {
+      // Skip silent refresh on normal public pages so visitors don't trigger unnecessary auth roundtrips
+      if (typeof window !== "undefined") {
+        const path = window.location.pathname.toLowerCase();
+        const isAdminOrAuthRoute =
+          /\/(admin|signin|forgot-password|reset-password|accept-invite)(\/|$)/.test(path);
+        const isPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+        if (!isAdminOrAuthRoute && !isPreview) {
+          if (isMounted) setIsLoading(false);
+          return;
+        }
+      }
+
       try {
         const token = await silentRefreshToken();
         if (token && isMounted) {
