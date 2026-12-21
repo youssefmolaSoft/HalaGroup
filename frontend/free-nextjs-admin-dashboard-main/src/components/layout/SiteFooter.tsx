@@ -315,7 +315,15 @@ export const SiteFooter: React.FC<{
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-1">
             <p>
               © {new Date().getFullYear()}{" "}
-              <span className="font-bold text-gray-700 dark:text-gray-200">Mola Soft</span>.{" "}
+              <a
+                href="https://molacw.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-gray-700 hover:text-brand-500 dark:text-gray-200 dark:hover:text-brand-400 transition-colors"
+              >
+                Mola Soft
+              </a>
+              .{" "}
               {isAr
                 ? "جميع الحقوق محفوظة."
                 : currentLocale === "tr"

@@ -48,7 +48,15 @@ export default async function NotFound() {
         </Link>
       </div>
       <p className="absolute text-sm text-center text-gray-500 -translate-x-1/2 bottom-6 left-1/2 dark:text-gray-400">
-        &copy; {new Date().getFullYear()} Mola Soft
+        &copy; {new Date().getFullYear()}{" "}
+        <a
+          href="https://molacw.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold hover:text-brand-500 transition-colors"
+        >
+          Mola Soft
+        </a>
       </p>
     </div>
   );
