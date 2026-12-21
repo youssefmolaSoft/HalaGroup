@@ -355,6 +355,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                     }
                     fill
                     priority
+                    fetchPriority="high"
                     unoptimized={isLocalMediaUrl(resolveMediaUrl(expo.coverImageUrl))}
                     className="object-cover"
                     sizes="(max-width: 1024px) 100vw, 480px"

@@ -7,6 +7,7 @@ import { getPublicExhibitionBySlug } from "@/lib/api/exhibitions";
 import { ExhibitionType } from "@/types/adminExhibitions";
 import { routing } from "@/i18n/routing";
 import {
+  DEFAULT_SHARE_IMAGE_PATH,
   buildEventCanonicalUrl,
   buildEventDescription,
   buildEventHreflangMap,
@@ -15,6 +16,61 @@ import {
   getEventBrandName,
   resolveEventLocale,
 } from "./eventSeoCore";
+
+export interface EventListingSeoSearchParams {
+  search?: string;
+  q?: string;
+  sector?: string;
+  sectorSlug?: string;
+  country?: string;
+  city?: string;
+  year?: string;
+  temporalStatus?: string;
+  isFeatured?: string;
+  sort?: string;
+  page?: string;
+}
+
+const LISTING_PAGE_SUFFIX: Record<LocaleKey, (page: number) => string> = {
+  ar: (page) => ` — صفحة ${page}`,
+  en: (page) => ` — Page ${page}`,
+  tr: (page) => ` — Sayfa ${page}`,
+};
+
+export function parseEventListingSeoState(sp?: EventListingSeoSearchParams): {
+  pageNumber: number;
+  hasFilters: boolean;
+} {
+  const rawPage = sp?.page ? Number(sp.page) : 1;
+  const pageNumber = Number.isFinite(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1;
+  const hasFilters = Boolean(
+    sp?.search?.trim() ||
+      sp?.q?.trim() ||
+      sp?.sector?.trim() ||
+      sp?.sectorSlug?.trim() ||
+      sp?.country?.trim() ||
+      sp?.city?.trim() ||
+      sp?.year?.trim() ||
+      (sp?.temporalStatus !== undefined && sp.temporalStatus !== "") ||
+      sp?.isFeatured === "true" ||
+      sp?.sort === "desc"
+  );
+  return { pageNumber, hasFilters };
+}
+
+export function getListingCanonicalUrl(
+  locale: string,
+  eventType: ExhibitionType,
+  sp?: EventListingSeoSearchParams
+): { canonicalUrl: string; pageNumber: number; hasFilters: boolean } {
+  const loc = resolveSupportedLocale(locale);
+  const path = eventType === ExhibitionType.Conference ? "/conferences" : "/exhibitions";
+  const { pageNumber, hasFilters } = parseEventListingSeoState(sp);
+  const baseCanonical = buildCanonicalUrl(loc, path);
+  const canonicalUrl =
+    !hasFilters && pageNumber > 1 ? `${baseCanonical}?page=${pageNumber}` : baseCanonical;
+  return { canonicalUrl, pageNumber, hasFilters };
+}
 
 type LocaleKey = "ar" | "en" | "tr";
 
@@ -71,23 +127,72 @@ export function buildAlternatesMetadata(
 
 export function generateEventListingMetadata(
   locale: string,
-  eventType: ExhibitionType
+  eventType: ExhibitionType,
+  searchParams?: EventListingSeoSearchParams
 ): Metadata {
   const loc = resolveSupportedLocale(locale);
   const messages = MESSAGES_MAP[loc];
   const isConference = eventType === ExhibitionType.Conference;
   const path = isConference ? "/conferences" : "/exhibitions";
   const seo = isConference ? messages.publicEvents.conferences : messages.publicEvents.exhibitions;
+  const { canonicalUrl, pageNumber, hasFilters } = getListingCanonicalUrl(
+    loc,
+    eventType,
+    searchParams
+  );
+  const brandName = getEventBrandName(loc);
+  const shareImageUrl = `${getSiteBaseUrl()}${DEFAULT_SHARE_IMAGE_PATH}`;
+
+  const baseTitle = seo.metaTitle;
+  const title =
+    !hasFilters && pageNumber > 1
+      ? `${baseTitle}${LISTING_PAGE_SUFFIX[loc](pageNumber)}`
+      : baseTitle;
+  const description = seo.metaDesc;
+
+  const pageQuery = !hasFilters && pageNumber > 1 ? `?page=${pageNumber}` : "";
+  const languages: Record<string, string> = {};
+  for (const l of routing.locales) {
+    languages[l] = `${buildCanonicalUrl(l, path)}${pageQuery}`;
+  }
+  languages["x-default"] = `${buildCanonicalUrl(routing.defaultLocale, path)}${pageQuery}`;
+
+  const alternateOgLocales = routing.locales
+    .filter((l) => l !== loc)
+    .map((l) => OG_LOCALE_BY_LANG[l as LocaleKey]);
 
   return {
-    title: seo.metaTitle,
-    description: seo.metaDesc,
-    alternates: buildAlternatesMetadata(loc, path),
+    title,
+    description,
+    robots: hasFilters ? { index: false, follow: true } : undefined,
+    alternates: hasFilters
+      ? { canonical: canonicalUrl }
+      : {
+          canonical: canonicalUrl,
+          languages,
+        },
     openGraph: {
-      title: seo.metaTitle,
-      description: seo.metaDesc,
-      url: buildCanonicalUrl(loc, path),
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: brandName,
+      locale: OG_LOCALE_BY_LANG[loc],
+      alternateLocale: hasFilters ? undefined : alternateOgLocales,
       type: "website",
+      images: [
+        {
+          url: shareImageUrl,
+          width: 1024,
+          height: 1024,
+          alt: brandName,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [shareImageUrl],
     },
   };
 }

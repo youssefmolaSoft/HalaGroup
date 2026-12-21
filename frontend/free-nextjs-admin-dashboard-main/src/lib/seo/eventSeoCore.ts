@@ -1,4 +1,4 @@
-import { PublicExhibitionDetail } from "@/types/entities";
+import { PublicExhibitionDetail, PublicExhibitionListItem } from "@/types/entities";
 import { ExhibitionType } from "@/types/adminExhibitions";
 
 export type SupportedEventLocale = "ar" | "en" | "tr";
@@ -451,5 +451,69 @@ export function buildEventJsonLd(
   return {
     "@context": "https://schema.org",
     "@graph": [eventNode, breadcrumbNode],
+  };
+}
+
+export function buildEventListingJsonLd(options: {
+  locale: string;
+  eventType: ExhibitionType;
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  items: Pick<PublicExhibitionListItem, "name" | "slug">[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+}): Record<string, unknown> {
+  const loc = resolveEventLocale(options.locale);
+  const isConference = options.eventType === ExhibitionType.Conference;
+  const basePath = isConference ? "/conferences" : "/exhibitions";
+  const crumbs = BREADCRUMB_LABELS[loc];
+  const baseUrl = getEventSiteBaseUrl();
+  const startPosition = (Math.max(1, options.pageNumber) - 1) * options.pageSize + 1;
+
+  const collectionNode: Record<string, unknown> = {
+    "@type": "CollectionPage",
+    name: options.title,
+    description: options.description,
+    url: options.canonicalUrl,
+    inLanguage: loc,
+    isPartOf: { "@id": `${baseUrl}/#website` },
+  };
+
+  if (options.items.length > 0) {
+    collectionNode.mainEntity = {
+      "@type": "ItemList",
+      numberOfItems: options.totalCount,
+      itemListElement: options.items.map((item, idx) => ({
+        "@type": "ListItem",
+        position: startPosition + idx,
+        name: item.name,
+        url: buildEventCanonicalUrl(loc, `${basePath}/${item.slug}`),
+      })),
+    };
+  }
+
+  const breadcrumbNode: Record<string, unknown> = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: crumbs.home,
+        item: buildEventCanonicalUrl(loc, "/"),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: isConference ? crumbs.conferences : crumbs.exhibitions,
+        item: buildEventCanonicalUrl(loc, basePath),
+      },
+    ],
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [collectionNode, breadcrumbNode],
   };
 }

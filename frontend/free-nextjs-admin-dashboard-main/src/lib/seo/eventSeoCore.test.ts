@@ -4,6 +4,7 @@ import {
   buildEventDescription,
   buildEventHreflangMap,
   buildEventJsonLd,
+  buildEventListingJsonLd,
   buildEventTitle,
   formatEventJsonLdDates,
   parseGeoCoordinates,
@@ -162,4 +163,39 @@ test("buildEventJsonLd omits offers/aggregateRating and maps past temporalStatus
   assert.equal(event.eventStatus, "https://schema.org/EventScheduled");
   assert.equal(event.offers, undefined);
   assert.equal(event.aggregateRating, undefined);
+});
+
+test("buildEventListingJsonLd emits CollectionPage, ItemList, and BreadcrumbList", () => {
+  const jsonLd = buildEventListingJsonLd({
+    locale: "ar",
+    eventType: ExhibitionType.Exhibition,
+    title: "المعارض التجارية الدولية | هلا جروب",
+    description: "وصف القائمة",
+    canonicalUrl: "https://halagroup.com.tr/exhibitions?page=2",
+    items: [
+      { name: "معرض أ", slug: "expo-a" },
+      { name: "معرض ب", slug: "expo-b" },
+    ],
+    totalCount: 15,
+    pageNumber: 2,
+    pageSize: 9,
+  });
+
+  const graph = jsonLd["@graph"] as Array<Record<string, unknown>>;
+  const collection = graph[0];
+  const breadcrumb = graph[1];
+  assert.equal(collection["@type"], "CollectionPage");
+  assert.equal(collection.url, "https://halagroup.com.tr/exhibitions?page=2");
+  const mainEntity = collection.mainEntity as Record<string, unknown>;
+  assert.equal(mainEntity["@type"], "ItemList");
+  assert.equal(mainEntity.numberOfItems, 15);
+  const elements = mainEntity.itemListElement as Array<Record<string, unknown>>;
+  assert.equal(elements.length, 2);
+  assert.equal(elements[0].position, 10);
+  assert.equal(elements[0].url, "https://halagroup.com.tr/exhibitions/expo-a");
+  assert.equal(breadcrumb["@type"], "BreadcrumbList");
+  const crumbs = breadcrumb.itemListElement as Array<Record<string, unknown>>;
+  assert.equal(crumbs.length, 2);
+  assert.equal(crumbs[0].item, "https://halagroup.com.tr/");
+  assert.equal(crumbs[1].item, "https://halagroup.com.tr/exhibitions");
 });

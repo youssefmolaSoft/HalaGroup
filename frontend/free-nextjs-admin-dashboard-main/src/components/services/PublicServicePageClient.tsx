@@ -130,6 +130,7 @@ export const PublicServicePageClient: React.FC<PublicServicePageClientProps> = (
                     width={data.coverImageWidth || 1200}
                     height={data.coverImageHeight || 900}
                     priority
+                    fetchPriority="high"
                     sizes="(max-width: 1024px) 100vw, 560px"
                     unoptimized={isLocalCover}
                     className="w-full h-full object-cover"

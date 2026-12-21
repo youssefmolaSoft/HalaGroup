@@ -10,6 +10,17 @@ import { serverSearchQuery } from "@/lib/utils/search";
 import { PublicExhibitionsClient } from "@/components/exhibitions/PublicExhibitionsClient";
 import { ExhibitionType, PagedResult } from "@/types/adminExhibitions";
 import { PublicExhibitionListItem, Sector } from "@/types/entities";
+import { getListingCanonicalUrl, resolveSupportedLocale } from "@/lib/seo/eventSeo";
+import { buildEventListingJsonLd } from "@/lib/seo/eventSeoCore";
+import arMessages from "../../../messages/ar.json";
+import enMessages from "../../../messages/en.json";
+import trMessages from "../../../messages/tr.json";
+
+const MESSAGES_MAP = {
+  ar: arMessages,
+  en: enMessages,
+  tr: trMessages,
+};
 
 export interface EventListingSearchParams {
   search?: string;
@@ -128,30 +139,53 @@ export async function EventListingPageServer({
     availableYears = Array.from(yearSet).sort((a, b) => b - a);
   }
 
+  const loc = resolveSupportedLocale(locale);
+  const messages = MESSAGES_MAP[loc];
+  const isConference = eventType === ExhibitionType.Conference;
+  const seo = isConference ? messages.publicEvents.conferences : messages.publicEvents.exhibitions;
+  const { canonicalUrl } = getListingCanonicalUrl(loc, eventType, sp);
+  const listingJsonLd = buildEventListingJsonLd({
+    locale: loc,
+    eventType,
+    title: seo.metaTitle,
+    description: seo.metaDesc,
+    canonicalUrl,
+    items: initialData.items,
+    totalCount: initialData.totalCount,
+    pageNumber: initialData.pageNumber || pageNumber,
+    pageSize: initialData.pageSize || 9,
+  });
+
   return (
-    <PublicExhibitionsClient
-      eventType={eventType}
-      initialData={initialData}
-      sectors={sectors}
-      availableCountries={availableCountries}
-      availableCitiesByCountry={availableCitiesByCountry}
-      availableYears={availableYears}
-      sectorOptionsWithCounts={sectorOptionsWithCounts}
-      cityOptionsWithCounts={cityOptionsWithCounts}
-      countryCounts={countryCounts}
-      yearCounts={yearCounts}
-      initialFilters={{
-        search,
-        sectorSlug,
-        country,
-        city,
-        year,
-        temporalStatus,
-        isFeatured,
-        sortDirection,
-        pageNumber,
-      }}
-      locale={locale}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(listingJsonLd) }}
+      />
+      <PublicExhibitionsClient
+        eventType={eventType}
+        initialData={initialData}
+        sectors={sectors}
+        availableCountries={availableCountries}
+        availableCitiesByCountry={availableCitiesByCountry}
+        availableYears={availableYears}
+        sectorOptionsWithCounts={sectorOptionsWithCounts}
+        cityOptionsWithCounts={cityOptionsWithCounts}
+        countryCounts={countryCounts}
+        yearCounts={yearCounts}
+        initialFilters={{
+          search,
+          sectorSlug,
+          country,
+          city,
+          year,
+          temporalStatus,
+          isFeatured,
+          sortDirection,
+          pageNumber,
+        }}
+        locale={locale}
+      />
+    </>
   );
 }

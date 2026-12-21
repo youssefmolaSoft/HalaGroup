@@ -34,30 +34,8 @@ function buildLanguageAlternates(
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
-  const settings = await getPublicSiteSettings("ar");
-  const homeLastMod = toValidDate(settings?.lastModifiedAtUtc) ?? STATIC_BUILD_DATE;
-
-  const staticRoutes = [
-    { path: "/", lastModified: homeLastMod },
-    { path: "/exhibitions", lastModified: STATIC_BUILD_DATE },
-    { path: "/conferences", lastModified: STATIC_BUILD_DATE },
-    { path: "/about", lastModified: STATIC_BUILD_DATE },
-  ];
-
-  for (const route of staticRoutes) {
-    const alternates = {
-      languages: buildLanguageAlternates(() => route.path),
-    };
-    for (const loc of routing.locales) {
-      entries.push({
-        url: buildCanonicalUrl(loc, route.path),
-        lastModified: route.lastModified,
-        alternates,
-      });
-    }
-  }
-
-  const [sitemapEvents, localeResults] = await Promise.all([
+  const [settings, sitemapEvents, localeResults] = await Promise.all([
+    getPublicSiteSettings("ar"),
     getExhibitionSitemapItems().catch(() => []),
     Promise.all(
       routing.locales.map(async (loc) => {
@@ -69,6 +47,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
     ),
   ]);
+
+  const homeLastMod = toValidDate(settings?.lastModifiedAtUtc) ?? STATIC_BUILD_DATE;
+  const maxUpdatedByType = (type: ExhibitionType): Date | undefined => {
+    let latest: Date | undefined;
+    for (const item of sitemapEvents) {
+      if (item.type !== type) continue;
+      const d = toValidDate(item.updatedAt);
+      if (d && (!latest || d.getTime() > latest.getTime())) {
+        latest = d;
+      }
+    }
+    return latest;
+  };
+
+  const staticRoutes: Array<{ path: string; lastModified?: Date }> = [
+    { path: "/", lastModified: homeLastMod },
+    { path: "/exhibitions", lastModified: maxUpdatedByType(ExhibitionType.Exhibition) },
+    { path: "/conferences", lastModified: maxUpdatedByType(ExhibitionType.Conference) },
+    { path: "/about", lastModified: STATIC_BUILD_DATE },
+  ];
+
+  for (const route of staticRoutes) {
+    const alternates = {
+      languages: buildLanguageAlternates(() => route.path),
+    };
+    for (const loc of routing.locales) {
+      const entry: MetadataRoute.Sitemap[number] = {
+        url: buildCanonicalUrl(loc, route.path),
+        alternates,
+      };
+      if (route.lastModified) {
+        entry.lastModified = route.lastModified;
+      }
+      entries.push(entry);
+    }
+  }
 
   for (const item of sitemapEvents) {
     if (!item.alternates || item.alternates.length === 0) continue;

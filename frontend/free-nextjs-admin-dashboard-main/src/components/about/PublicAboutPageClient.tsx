@@ -291,6 +291,7 @@ export const PublicAboutPageClient: React.FC<{
                   fill
                   unoptimized={heroSrc.startsWith("http://localhost") || heroSrc.startsWith("http://127.0.0.1")}
                   priority
+                  fetchPriority="high"
                   sizes="(max-width: 768px) 100vw, 1280px"
                   onError={() => setHeroImgFailed(true)}
                   className="object-cover"

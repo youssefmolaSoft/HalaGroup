@@ -369,6 +369,133 @@ if (sitemapRes.status !== 200) {
   }
   pass("/sitemap.xml", "Verified <loc> root trailing slash, <lastmod>, and no changefreq/priority");
 
+  // Listing pages SEO checks (/exhibitions & /conferences across all 3 locales)
+  const listingRoutes = [
+    { path: "/exhibitions", base: "/exhibitions", locale: "ar", dir: "rtl", ogLocale: "ar_AR" },
+    { path: "/en/exhibitions", base: "/exhibitions", locale: "en", dir: "ltr", ogLocale: "en_US" },
+    { path: "/tr/exhibitions", base: "/exhibitions", locale: "tr", dir: "ltr", ogLocale: "tr_TR" },
+    { path: "/conferences", base: "/conferences", locale: "ar", dir: "rtl", ogLocale: "ar_AR" },
+    { path: "/en/conferences", base: "/conferences", locale: "en", dir: "ltr", ogLocale: "en_US" },
+    { path: "/tr/conferences", base: "/conferences", locale: "tr", dir: "ltr", ogLocale: "tr_TR" },
+  ];
+
+  for (const lr of listingRoutes) {
+    const expectedCanonical = `${SITE_ORIGIN}${lr.path}`;
+    const res = await fetch(`${BASE_URL}${lr.path}`, { redirect: "manual" });
+    if (res.status !== 200) {
+      fail(lr.path, `Expected HTTP 200, got ${res.status}`);
+      continue;
+    }
+    const html = await res.text();
+    const headMatch = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+    if (!headMatch) {
+      fail(lr.path, "Missing <head>");
+      continue;
+    }
+    const head = headMatch[1];
+
+    const titles = extractTags(head, /<title\b[^>]*>([\s\S]*?)<\/title>/gi);
+    if (titles.length !== 1) {
+      fail(lr.path, `Expected 1 <title>, found ${titles.length}`);
+    } else {
+      const titleText = decodeHtml(titles[0][1]).trim();
+      if (/\bBooths\b/i.test(titleText)) fail(lr.path, `<title> contains legacy brand "Booths": "${titleText}"`);
+      if (titleText.length > 60) warn(lr.path, `<title> length ${titleText.length} > 60 chars`);
+    }
+
+    const metaTags = extractTags(head, /<meta\b[^>]*>/gi).map((m) => m[0]);
+    const getMetaProp = (prop) => {
+      const tag = metaTags.find((t) => (getAttr(t, "property") || "").toLowerCase() === prop);
+      return tag ? decodeHtml(getAttr(tag, "content") || "").trim() : null;
+    };
+    const getMetaName = (name) => {
+      const tag = metaTags.find((t) => (getAttr(t, "name") || "").toLowerCase() === name);
+      return tag ? decodeHtml(getAttr(tag, "content") || "").trim() : null;
+    };
+
+    const descText = getMetaName("description") || "";
+    if (!descText) {
+      fail(lr.path, "Missing <meta name=\"description\">");
+    } else if (descText.length < 70 || descText.length > 160) {
+      warn(lr.path, `Description length ${descText.length} outside 70-160 chars`);
+    }
+
+    const linkTags = extractTags(head, /<link\b[^>]*>/gi).map((m) => m[0]);
+    const canonicals = linkTags.filter((t) => (getAttr(t, "rel") || "").toLowerCase() === "canonical");
+    if (canonicals.length !== 1 || getAttr(canonicals[0], "href") !== expectedCanonical) {
+      fail(lr.path, `Canonical mismatch: expected ${expectedCanonical}, got ${canonicals.map((c) => getAttr(c, "href")).join(",")}`);
+    }
+
+    const alternates = linkTags.filter((t) => (getAttr(t, "rel") || "").toLowerCase() === "alternate" && getAttr(t, "hreflang"));
+    const expectedListingAlternates = {
+      ar: `${SITE_ORIGIN}${lr.base}`,
+      en: `${SITE_ORIGIN}/en${lr.base}`,
+      tr: `${SITE_ORIGIN}/tr${lr.base}`,
+      "x-default": `${SITE_ORIGIN}${lr.base}`,
+    };
+    for (const [hl, href] of Object.entries(expectedListingAlternates)) {
+      const found = alternates.find((t) => (getAttr(t, "hreflang") || "").toLowerCase() === hl);
+      if (!found || getAttr(found, "href") !== href) {
+        fail(lr.path, `hreflang="${hl}" expected "${href}", got "${found ? getAttr(found, "href") : "missing"}"`);
+      }
+    }
+
+    for (const prop of ["og:title", "og:description", "og:url", "og:site_name", "og:type", "og:locale", "og:image"]) {
+      if (!getMetaProp(prop)) fail(lr.path, `Missing OpenGraph tag ${prop}`);
+    }
+    if (getMetaProp("og:locale") !== lr.ogLocale) {
+      fail(lr.path, `og:locale expected "${lr.ogLocale}", got "${getMetaProp("og:locale")}"`);
+    }
+    for (const name of ["twitter:card", "twitter:title", "twitter:description", "twitter:image"]) {
+      if (!getMetaName(name)) fail(lr.path, `Missing Twitter tag ${name}`);
+    }
+
+    const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || "";
+    const jsonLdScripts = extractTags(head + body, /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+    let foundCollection = false;
+    let foundBreadcrumb = false;
+    for (const s of jsonLdScripts) {
+      try {
+        const parsed = JSON.parse(s[1].trim());
+        const nodes = Array.isArray(parsed["@graph"]) ? parsed["@graph"] : [parsed];
+        for (const n of nodes) {
+          if (n["@type"] === "CollectionPage") foundCollection = true;
+          if (n["@type"] === "BreadcrumbList") foundBreadcrumb = true;
+        }
+      } catch (e) {
+        fail(lr.path, `Invalid JSON-LD: ${e.message}`);
+      }
+    }
+    if (!foundCollection) fail(lr.path, "Missing CollectionPage JSON-LD");
+    if (!foundBreadcrumb) fail(lr.path, "Missing BreadcrumbList JSON-LD");
+
+    const h1s = extractTags(body, /<h1\b[^>]*>/gi);
+    if (h1s.length !== 1) fail(lr.path, `Expected 1 <h1>, found ${h1s.length}`);
+
+    if (!xml.includes(`<loc>${expectedCanonical}</loc>`)) {
+      fail(lr.path, `Sitemap missing <loc>${expectedCanonical}</loc>`);
+    }
+
+    pass(lr.path, "Listing SEO checks passed");
+  }
+
+  // Verify filtered listing URL emits noindex,follow
+  const filteredRes = await fetch(`${BASE_URL}/exhibitions?search=test`, { redirect: "manual" });
+  if (filteredRes.status === 200) {
+    const fHtml = await filteredRes.text();
+    const fHead = fHtml.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || "";
+    const fRobots = extractTags(fHead, /<meta\b[^>]*>/gi)
+      .map((m) => m[0])
+      .filter((t) => (getAttr(t, "name") || "").toLowerCase() === "robots")
+      .map((t) => (getAttr(t, "content") || "").toLowerCase())
+      .join(",");
+    if (!fRobots.includes("noindex")) {
+      fail("/exhibitions?search=test", `Expected robots noindex on filtered listing URL, got "${fRobots}"`);
+    } else {
+      pass("/exhibitions?search=test", `robots="${fRobots}"`);
+    }
+  }
+
   // Exhibition & Conference detail SEO checks (at least 3 exhibitions x 3 locales + 1 conference)
   try {
     const smRes = await fetch(`${API_URL}/api/v1/exhibitions/sitemap`);

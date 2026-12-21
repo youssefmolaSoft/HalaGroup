@@ -629,20 +629,19 @@ export function PublicExhibitionsClient({
     });
   };
 
-  const handlePageChange = (nextPage: number) => {
-    if (nextPage < 1 || nextPage > (data.totalPages || 1) || nextPage === pageNumber) return;
-    setPageNumber(nextPage);
-    syncUrlAndFetch({
-      search: appliedSearch,
-      sectorSlug,
-      country,
-      city,
-      year,
-      temporalStatus,
-      isFeatured,
-      pageNumber: nextPage,
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const buildPageHref = (targetPage: number): string => {
+    const query = new URLSearchParams();
+    if (appliedSearch) query.set("search", appliedSearch);
+    if (sectorSlug) query.set("sector", sectorSlug);
+    if (country) query.set("country", country);
+    if (city) query.set("city", city);
+    if (year) query.set("year", year);
+    if (temporalStatus !== undefined) query.set("temporalStatus", String(temporalStatus));
+    if (isFeatured) query.set("isFeatured", "true");
+    if (sortDirection === "desc") query.set("sort", "desc");
+    if (targetPage > 1) query.set("page", String(targetPage));
+    const qs = query.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
   };
 
   const hasActiveFilters = Boolean(
@@ -1330,6 +1329,12 @@ export function PublicExhibitionsClient({
               const expoCity = expo.city || expo.venueCity;
               const expoCountry = expo.country || expo.venueCountry;
               const locationParts = [expo.venueName, expoCity, expoCountry].filter(Boolean);
+              const coverAlt =
+                expo.venueName && expoCity && expo.venueName !== "N/A"
+                  ? `${expo.name} — ${expo.venueName}, ${expoCity}`
+                  : expoCity
+                    ? `${expo.name} — ${expoCity}`
+                    : expo.name;
               const firstSector =
                 Array.isArray(expo.sectors) && expo.sectors.length > 0
                   ? typeof expo.sectors[0] === "string"
@@ -1350,7 +1355,7 @@ export function PublicExhibitionsClient({
                     {expo.coverImageUrl ? (
                       <Image
                         src={resolveMediaUrl(expo.coverImageUrl)}
-                        alt={expo.name}
+                        alt={coverAlt}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-300"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -1448,15 +1453,26 @@ export function PublicExhibitionsClient({
             aria-label="Pagination"
             className="mt-10 flex flex-wrap items-center justify-center gap-1.5 px-2"
           >
-            <button
-              type="button"
-              aria-label={isAr ? "الصفحة السابقة" : "Previous page"}
-              disabled={!data.hasPreviousPage}
-              onClick={() => handlePageChange(pageNumber - 1)}
-              className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
-            >
-              {isAr ? "→" : "←"}
-            </button>
+            {data.hasPreviousPage ? (
+              <Link
+                href={buildPageHref(data.pageNumber - 1)}
+                rel="prev"
+                aria-label={isAr ? "الصفحة السابقة" : "Previous page"}
+                scroll={false}
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              >
+                {isAr ? "→" : "←"}
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                aria-label={isAr ? "الصفحة السابقة" : "Previous page"}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 opacity-40 cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              >
+                {isAr ? "→" : "←"}
+              </span>
+            )}
 
             {getPaginationRange(data.pageNumber, data.totalPages, 1).map((token, idx) =>
               token === "ellipsis" ? (
@@ -1468,31 +1484,47 @@ export function PublicExhibitionsClient({
                   …
                 </span>
               ) : (
-                <button
+                <Link
                   key={token}
-                  type="button"
+                  href={buildPageHref(token)}
                   aria-current={token === data.pageNumber ? "page" : undefined}
-                  onClick={() => handlePageChange(token)}
-                  className={`h-9 min-w-[36px] px-2.5 rounded-lg text-sm font-bold transition-colors ${
+                  scroll={false}
+                  onClick={() => {
+                    if (token !== data.pageNumber) {
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                  }}
+                  className={`inline-flex h-9 min-w-[36px] items-center justify-center px-2.5 rounded-lg text-sm font-bold transition-colors ${
                     token === data.pageNumber
                       ? "bg-brand-600 text-white shadow-xs"
                       : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
                   }`}
                 >
                   {token}
-                </button>
+                </Link>
               )
             )}
 
-            <button
-              type="button"
-              aria-label={isAr ? "الصفحة التالية" : "Next page"}
-              disabled={!data.hasNextPage}
-              onClick={() => handlePageChange(pageNumber + 1)}
-              className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
-            >
-              {isAr ? "←" : "→"}
-            </button>
+            {data.hasNextPage ? (
+              <Link
+                href={buildPageHref(data.pageNumber + 1)}
+                rel="next"
+                aria-label={isAr ? "الصفحة التالية" : "Next page"}
+                scroll={false}
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              >
+                {isAr ? "←" : "→"}
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                aria-label={isAr ? "الصفحة التالية" : "Next page"}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 opacity-40 cursor-not-allowed dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
+              >
+                {isAr ? "←" : "→"}
+              </span>
+            )}
           </nav>
         )}
       </main>

@@ -11,11 +11,13 @@ export const revalidate = 60;
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<EventListingSearchParams>;
 }): Promise<Metadata> {
-  const { locale } = await params;
-  return generateEventListingMetadata(locale || "ar", ExhibitionType.Conference);
+  const [{ locale }, sp] = await Promise.all([params, searchParams]);
+  return generateEventListingMetadata(locale || "ar", ExhibitionType.Conference, sp);
 }
 
 export default async function ConferencesPage({
