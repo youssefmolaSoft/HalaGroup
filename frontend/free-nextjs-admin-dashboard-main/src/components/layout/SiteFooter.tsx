@@ -146,7 +146,7 @@ export const SiteFooter: React.FC<{
               className={`${openSections.events ? "block pb-4" : "hidden"} md:block space-y-2.5`}
             >
               <li>
-                <Link href="/exhibitions?temporalStatus=0" className="hover:text-brand-500 transition-colors">
+                <Link href="/exhibitions?temporalStatus=0" prefetch={false} className="hover:text-brand-500 transition-colors">
                   {isAr ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Expos"}
                 </Link>
               </li>

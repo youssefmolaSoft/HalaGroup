@@ -4,7 +4,7 @@ import { serverSearchQuery } from "@/lib/utils/search";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { Link, useRouter, usePathname } from "@/i18n/routing";
+import { Link } from "@/i18n/routing";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 import { getPaginationRange } from "@/lib/utils/pagination";
@@ -261,8 +261,6 @@ export function PublicExhibitionsClient({
   locale: propLocale,
 }: PublicExhibitionsClientProps) {
   const { language, dir } = useLanguage();
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentLocale = (language || propLocale || "ar") as "ar" | "en" | "tr";
   const t = LABELS[currentLocale] || LABELS.ar;
@@ -275,6 +273,7 @@ export function PublicExhibitionsClient({
   const stickySentinelRef = useRef<HTMLDivElement>(null);
   const lastUrlQsRef = useRef<string | null>(null);
   const isFirstMountRef = useRef(true);
+  const prevInitialDataRef = useRef(initialData);
   const latestRequest = useRef(0);
 
   // Filter state
@@ -435,12 +434,15 @@ export function PublicExhibitionsClient({
 
       const qs = query.toString();
       lastUrlQsRef.current = qs;
-      const url = qs ? `${pathname}?${qs}` : pathname;
-      if (replaceUrl) {
+      if (typeof window !== "undefined") {
         const localizedPath = window.location.pathname;
-        window.history.replaceState(null, "", qs ? `${localizedPath}?${qs}` : localizedPath);
+        const nextBrowserUrl = qs ? `${localizedPath}?${qs}` : localizedPath;
+        if (replaceUrl) {
+          window.history.replaceState(null, "", nextBrowserUrl);
+        } else {
+          window.history.pushState(null, "", nextBrowserUrl);
+        }
       }
-      else router.push(url, { scroll: false });
 
       const apiParams: PublicExhibitionFilterParams = {
         type: eventType,
@@ -465,13 +467,8 @@ export function PublicExhibitionsClient({
         if (request === latestRequest.current) setLoading(false);
       }
     },
-    [currentLocale, eventType, isConference, pathname, router, sortDirection, t.conferencesErrorLoad, t.errorLoad]
+    [currentLocale, eventType, isConference, sortDirection, t.conferencesErrorLoad, t.errorLoad]
   );
-
-  // Re-fetch when locale switches client-side
-  useEffect(() => {
-    setData(initialData);
-  }, [initialData]);
 
   // Sticky shadow detection for desktop filter bar
   useEffect(() => {
@@ -487,8 +484,30 @@ export function PublicExhibitionsClient({
     return () => observer.disconnect();
   }, []);
 
-  // Sync state with URL on browser Back/Forward navigation
   const currentSearchParamsString = searchParams?.toString() || "";
+
+  // Sync state when server props change (e.g. locale switch or external Link navigation) without firing a duplicate client fetch
+  useEffect(() => {
+    if (prevInitialDataRef.current === initialData) return;
+    prevInitialDataRef.current = initialData;
+    lastUrlQsRef.current = currentSearchParamsString;
+    latestRequest.current += 1;
+    setData(initialData);
+    setSearchInput(initialFilters.search || "");
+    setAppliedSearch(initialFilters.search || "");
+    setSectorSlug(initialFilters.sectorSlug || "");
+    setCountry(initialFilters.country || "");
+    setCity(initialFilters.city || "");
+    setYear(initialFilters.year ? String(initialFilters.year) : "");
+    setTemporalStatus(initialFilters.temporalStatus);
+    setIsFeatured(Boolean(initialFilters.isFeatured));
+    setSortDirection(initialFilters.sortDirection || "asc");
+    setPageNumber(initialFilters.pageNumber || initialData.pageNumber || 1);
+    setLoading(false);
+    setErrorMsg(null);
+  }, [initialData, initialFilters, currentSearchParamsString]);
+
+  // Sync state with URL on browser Back/Forward navigation across history entries
   useEffect(() => {
     if (isFirstMountRef.current) {
       isFirstMountRef.current = false;
@@ -642,6 +661,31 @@ export function PublicExhibitionsClient({
     if (targetPage > 1) query.set("page", String(targetPage));
     const qs = query.toString();
     return qs ? `${basePath}?${qs}` : basePath;
+  };
+
+  const handlePaginationLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetPage: number
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    if (targetPage < 1 || targetPage > (data.totalPages || 1) || targetPage === data.pageNumber) {
+      return;
+    }
+    setPageNumber(targetPage);
+    void syncUrlAndFetch({
+      search: appliedSearch,
+      sectorSlug,
+      country,
+      city,
+      year,
+      temporalStatus,
+      isFeatured,
+      pageNumber: targetPage,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const hasActiveFilters = Boolean(
@@ -1350,6 +1394,7 @@ export function PublicExhibitionsClient({
                   {/* Cover Image */}
                   <Link
                     href={`${basePath}/${expo.slug}`}
+                    prefetch={false}
                     className="relative h-48 w-full bg-gray-100 dark:bg-gray-800 overflow-hidden block"
                   >
                     {expo.coverImageUrl ? (
@@ -1392,7 +1437,7 @@ export function PublicExhibitionsClient({
                         </p>
                       )}
 
-                      <Link href={`${basePath}/${expo.slug}`} className="block">
+                      <Link href={`${basePath}/${expo.slug}`} prefetch={false} className="block">
                         <h2 className="text-base sm:text-lg font-extrabold text-gray-900 group-hover:text-brand-600 dark:text-white dark:group-hover:text-brand-400 transition-colors line-clamp-2 leading-snug">
                           {expo.name}
                         </h2>
@@ -1434,6 +1479,7 @@ export function PublicExhibitionsClient({
 
                       <Link
                         href={`${basePath}/${expo.slug}`}
+                        prefetch={false}
                         className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-700 dark:text-brand-400 shrink-0"
                       >
                         <span>{t.details}</span>
@@ -1456,10 +1502,11 @@ export function PublicExhibitionsClient({
             {data.hasPreviousPage ? (
               <Link
                 href={buildPageHref(data.pageNumber - 1)}
+                prefetch={false}
                 rel="prev"
                 aria-label={isAr ? "الصفحة السابقة" : "Previous page"}
                 scroll={false}
-                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                onClick={(e) => handlePaginationLinkClick(e, data.pageNumber - 1)}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
               >
                 {isAr ? "→" : "←"}
@@ -1487,13 +1534,10 @@ export function PublicExhibitionsClient({
                 <Link
                   key={token}
                   href={buildPageHref(token)}
+                  prefetch={false}
                   aria-current={token === data.pageNumber ? "page" : undefined}
                   scroll={false}
-                  onClick={() => {
-                    if (token !== data.pageNumber) {
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }
-                  }}
+                  onClick={(e) => handlePaginationLinkClick(e, token)}
                   className={`inline-flex h-9 min-w-[36px] items-center justify-center px-2.5 rounded-lg text-sm font-bold transition-colors ${
                     token === data.pageNumber
                       ? "bg-brand-600 text-white shadow-xs"
@@ -1508,10 +1552,11 @@ export function PublicExhibitionsClient({
             {data.hasNextPage ? (
               <Link
                 href={buildPageHref(data.pageNumber + 1)}
+                prefetch={false}
                 rel="next"
                 aria-label={isAr ? "الصفحة التالية" : "Next page"}
                 scroll={false}
-                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                onClick={(e) => handlePaginationLinkClick(e, data.pageNumber + 1)}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-sm font-bold text-gray-700 hover:bg-gray-50 dark:border-gray-800 dark:bg-[#141518] dark:text-gray-300"
               >
                 {isAr ? "←" : "→"}
