@@ -10,6 +10,11 @@ public class SiteHeroSettingConfiguration : IEntityTypeConfiguration<SiteHeroSet
     {
         builder.ToTable("SiteHeroSettings");
         builder.HasKey(h => h.Id);
+
+        builder.HasOne(h => h.HeroExhibition)
+            .WithMany()
+            .HasForeignKey(h => h.HeroExhibitionId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 

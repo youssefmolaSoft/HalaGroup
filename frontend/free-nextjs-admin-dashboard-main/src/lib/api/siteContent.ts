@@ -18,11 +18,22 @@ export interface HeroTranslationDto {
   description: string;
 }
 
+export interface HeroExhibitionOptionDto {
+  id: string;
+  nameAr: string;
+  nameEn?: string | null;
+  startDate: string;
+  endDate: string;
+  temporalStatus: number;
+}
+
 export interface AdminHeroDto {
   id: string;
+  heroExhibitionId?: string | null;
   lastModifiedAtUtc?: string | null;
   lastModifiedBy?: string | null;
   translations: HeroTranslationDto[];
+  availableExhibitions?: HeroExhibitionOptionDto[];
 }
 
 export async function getPublicHero(locale: string = "ar"): Promise<PublicHeroDto> {
@@ -41,11 +52,15 @@ export async function getAdminHero(): Promise<AdminHeroDto> {
 }
 
 export async function updateAdminHero(
-  translations: HeroTranslationDto[]
+  translations: HeroTranslationDto[],
+  heroExhibitionId?: string | null
 ): Promise<AdminHeroDto> {
   return apiFetch<AdminHeroDto>("/api/v1/admin/site/hero", {
     method: "PUT",
-    body: JSON.stringify({ translations }),
+    body: JSON.stringify({
+      heroExhibitionId: heroExhibitionId || null,
+      translations,
+    }),
     headers: {
       "X-Requested-With": "XMLHttpRequest",
     },

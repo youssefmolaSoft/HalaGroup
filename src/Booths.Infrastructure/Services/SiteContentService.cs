@@ -1,6 +1,8 @@
+using Booths.Application.Common.Exceptions;
 using Booths.Application.SiteContent.Dtos;
 using Booths.Application.SiteContent.Interfaces;
 using Booths.Domain.Entities;
+using Booths.Domain.Enums;
 using Booths.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -53,20 +55,41 @@ public class SiteContentService : ISiteContentService
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
+        var availableExhibitions = await LoadAvailableHeroExhibitionsAsync(cancellationToken);
+
         if (hero == null)
         {
             return new AdminHeroDto
             {
                 Id = Guid.Empty,
-                Translations = GetDefaultTranslations()
+                HeroExhibitionId = null,
+                Translations = GetDefaultTranslations(),
+                AvailableExhibitions = availableExhibitions
             };
         }
 
-        return MapToAdminDto(hero);
+        return MapToAdminDto(hero, availableExhibitions);
     }
 
     public async Task<AdminHeroDto> UpdateHeroAsync(UpdateHeroRequest request, string? adminUser, CancellationToken cancellationToken = default)
     {
+        if (request.HeroExhibitionId.HasValue)
+        {
+            var chosen = await _context.Exhibitions
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == request.HeroExhibitionId.Value, cancellationToken);
+
+            if (chosen == null ||
+                chosen.Type != ExhibitionType.Exhibition ||
+                chosen.Status != ExhibitionStatus.Published ||
+                chosen.CalculateTemporalStatus() == TemporalStatus.Past)
+            {
+                throw new BusinessRuleException(
+                    "المعرض المختار للهيرو يجب أن يكون معرضاً منشوراً وغير منتهٍ.",
+                    "InvalidHeroExhibition");
+            }
+        }
+
         var hero = await _context.SiteHeroSettings
             .Include(h => h.Translations)
             .FirstOrDefaultAsync(cancellationToken);
@@ -82,6 +105,7 @@ public class SiteContentService : ISiteContentService
             _context.SiteHeroSettings.Add(hero);
         }
 
+        hero.HeroExhibitionId = request.HeroExhibitionId;
         hero.LastModifiedBy = adminUser;
         hero.LastModifiedAtUtc = DateTime.UtcNow;
 
@@ -115,17 +139,63 @@ public class SiteContentService : ISiteContentService
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return MapToAdminDto(hero);
+        var availableExhibitions = await LoadAvailableHeroExhibitionsAsync(cancellationToken);
+        return MapToAdminDto(hero, availableExhibitions);
+    }
+
+    private async Task<List<HeroExhibitionOptionDto>> LoadAvailableHeroExhibitionsAsync(CancellationToken cancellationToken)
+    {
+        var minPossibleEndDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-1));
+        var candidates = await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published
+                     && e.Type == ExhibitionType.Exhibition
+                     && e.EndDate >= minPossibleEndDate)
+            .OrderBy(e => e.StartDate)
+            .ThenBy(e => e.EndDate)
+            .Include(e => e.Translations)
+            .ToListAsync(cancellationToken);
+
+        var options = new List<HeroExhibitionOptionDto>();
+        foreach (var expo in candidates)
+        {
+            var temporalStatus = expo.CalculateTemporalStatus();
+            if (temporalStatus == TemporalStatus.Past) continue;
+
+            var arName = expo.Translations
+                .FirstOrDefault(t => t.Locale.Equals("ar", StringComparison.OrdinalIgnoreCase))?.Name
+                ?? Booths.Application.Common.Helpers.LocaleHelper.ResolveExhibitionTranslation(expo.Translations, "ar").Translation.Name;
+            var enName = expo.Translations
+                .FirstOrDefault(t => t.Locale.Equals("en", StringComparison.OrdinalIgnoreCase))?.Name;
+
+            options.Add(new HeroExhibitionOptionDto
+            {
+                Id = expo.Id,
+                NameAr = arName,
+                NameEn = enName,
+                StartDate = expo.StartDate,
+                EndDate = expo.EndDate,
+                TemporalStatus = (int)temporalStatus
+            });
+        }
+
+        return options;
     }
 
     private static string NormalizeLocale(string? locale) =>
         Booths.Application.Common.Helpers.LocaleHelper.NormalizeLocale(locale);
 
-    private static AdminHeroDto MapToAdminDto(SiteHeroSetting hero)
+    private static AdminHeroDto MapToAdminDto(SiteHeroSetting hero, List<HeroExhibitionOptionDto> availableExhibitions)
     {
+        var activeHeroExhibitionId = hero.HeroExhibitionId.HasValue &&
+            availableExhibitions.Any(e => e.Id == hero.HeroExhibitionId.Value)
+                ? hero.HeroExhibitionId
+                : null;
+
         return new AdminHeroDto
         {
             Id = hero.Id,
+            HeroExhibitionId = activeHeroExhibitionId,
             LastModifiedAtUtc = hero.LastModifiedAtUtc ?? hero.CreatedAtUtc,
             LastModifiedBy = hero.LastModifiedBy ?? hero.CreatedBy,
             Translations = hero.Translations
@@ -139,7 +209,8 @@ public class SiteContentService : ISiteContentService
                     TitlePart2 = t.TitlePart2,
                     Description = t.Description
                 })
-                .ToList()
+                .ToList(),
+            AvailableExhibitions = availableExhibitions
         };
     }
 

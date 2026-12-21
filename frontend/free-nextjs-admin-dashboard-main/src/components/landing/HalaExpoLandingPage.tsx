@@ -12,7 +12,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { PublicExhibitionDetail, PublicExhibitionListItem, Sector, VisitorServiceBrief } from "@/types/entities";
 import { isLocalMediaUrl, resolveMediaUrl } from "@/lib/api/config";
 import {
-  getFeaturedExhibition,
+  getHeroExhibition,
   getPublicExhibitionFilters,
   getUpcomingExhibitions,
 } from "@/lib/api/exhibitions";
@@ -258,7 +258,7 @@ export default function HalaExpoLandingPage({
     async function loadData() {
       try {
         const [fRes, uRes, ucRes, sRes, fltRes] = await Promise.allSettled([
-          getFeaturedExhibition(currentLocale, ExhibitionType.Exhibition),
+          getHeroExhibition(currentLocale),
           getUpcomingExhibitions(6, currentLocale, ExhibitionType.Exhibition),
           getUpcomingExhibitions(6, currentLocale, ExhibitionType.Conference),
           getPublicSectors(currentLocale),
@@ -816,7 +816,13 @@ export default function HalaExpoLandingPage({
         testId="home-upcoming-exhibitions"
         items={upcoming}
         basePath="/exhibitions"
-        title={currentLocale === "ar" ? "المعارض القادمة" : currentLocale === "tr" ? "Gelecek Fuarlar" : "Upcoming Exhibitions"}
+        title={
+          currentLocale === "ar"
+            ? "أهم معارضنا القادمة"
+            : currentLocale === "tr"
+            ? "Öne Çıkan Yaklaşan Fuarlarımız"
+            : "Our Featured Upcoming Exhibitions"
+        }
         subtitle={
           currentLocale === "ar"
             ? "مرتبة من الأقرب للأبعد"

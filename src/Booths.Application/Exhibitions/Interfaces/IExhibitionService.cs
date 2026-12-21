@@ -12,6 +12,7 @@ public interface IExhibitionService
     Task<PublicExhibitionFiltersDto> GetPublicFiltersAsync(string locale, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<ExhibitionDetailDto?> GetPublicExhibitionBySlugAsync(string slug, string locale, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<ExhibitionDetailDto?> GetFeaturedExhibitionAsync(string locale, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
+    Task<ExhibitionDetailDto?> GetHeroExhibitionAsync(string locale, CancellationToken cancellationToken = default);
     Task<List<ExhibitionListDto>> GetUpcomingExhibitionsAsync(int count, string locale, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<List<ExhibitionSitemapItemDto>> GetPublishedSitemapItemsAsync(CancellationToken cancellationToken = default);
 

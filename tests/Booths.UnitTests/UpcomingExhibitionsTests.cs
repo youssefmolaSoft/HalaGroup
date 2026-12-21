@@ -64,6 +64,7 @@ public class UpcomingExhibitionsTests
         public Task<PagedResult<Exhibition>> GetPublicPagedAsync(ExhibitionFilterParams filters, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Exhibition?> GetPublicBySlugAsync(string slug, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Exhibition?> GetFeaturedAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<Exhibition?> GetHeroAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<PagedResult<Exhibition>> GetAdminPagedAsync(AdminExhibitionFilterParams filters, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<Exhibition?> GetByIdWithDetailsAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<bool> SlugExistsAsync(string locale, string slug, Guid? excludeExhibitionId = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();

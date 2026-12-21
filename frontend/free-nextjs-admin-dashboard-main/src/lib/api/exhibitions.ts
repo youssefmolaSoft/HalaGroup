@@ -120,6 +120,25 @@ export async function getExhibitionSitemapItems(): Promise<ExhibitionSitemapItem
   });
 }
 
+export async function getHeroExhibition(
+  locale: string = "ar"
+): Promise<PublicExhibitionDetail | null> {
+  try {
+    const res = await apiFetch<PublicExhibitionDetail>("/api/v1/exhibitions/hero", {
+      lang: locale,
+      tags: ["hero-exhibition", "site-hero", "exhibitions"],
+      revalidate: 600,
+    });
+    return res && "id" in res && res.id ? res : null;
+  } catch (err: unknown) {
+    const status = (err as { status?: number })?.status;
+    if (status === 404) {
+      return getFeaturedExhibition(locale, ExhibitionType.Exhibition);
+    }
+    return null;
+  }
+}
+
 export async function getFeaturedExhibition(
   locale: string = "ar",
   type: ExhibitionType = ExhibitionType.Exhibition

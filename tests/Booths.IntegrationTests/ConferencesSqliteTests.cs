@@ -6,6 +6,7 @@ using Booths.Application.Exhibitions.Services;
 using Booths.Application.Exhibitions.Validators;
 using Booths.Application.Sectors.Services;
 using Booths.Application.Sectors.Validators;
+using Booths.Application.SiteContent.Dtos;
 using Booths.Application.SiteSettings.Dtos;
 using Booths.Application.SiteSettings.Interfaces;
 using Booths.Application.Venues.Services;
@@ -444,6 +445,75 @@ public class ConferencesSqliteTests : IDisposable
             "istanbul-ongoing",
             "dubai-ended-yesterday",
             "dubai-ended-old");
+    }
+
+    [Fact]
+    public async Task HeroExhibition_Selection_IsIndependentOfIsFeatured_AndFallsBackToNearestUpcoming()
+    {
+        var (venueId, _, _, _, _) = await SeedSharedEntitiesAsync();
+        var today = Exhibition.GetLocalToday("Europe/Istanbul");
+        var siteContentService = new SiteContentService(_context);
+
+        async Task<Guid> CreateExpoAsync(string slug, DateOnly start, DateOnly end, bool isFeatured, bool publish = true)
+        {
+            var id = await _exhibitionService.CreateExhibitionAsync(new CreateExhibitionRequest
+            {
+                Type = ExhibitionType.Exhibition,
+                StartDate = start,
+                EndDate = end,
+                TimeZoneId = "Europe/Istanbul",
+                IsFeatured = isFeatured,
+                VenueId = venueId,
+                Translations = new List<AdminExhibitionTranslationDto>
+                {
+                    new() { Locale = "ar", Name = $"معرض {slug}", Slug = $"{slug}-ar", ShortDescription = "وصف" },
+                    new() { Locale = "en", Name = $"Expo {slug}", Slug = slug, ShortDescription = "Desc" }
+                }
+            });
+            if (publish)
+            {
+                await _exhibitionService.PublishExhibitionAsync(id);
+            }
+            return id;
+        }
+
+        var nearestNonFeaturedId = await CreateExpoAsync("nearest-non-featured", today.AddDays(5), today.AddDays(8), isFeatured: false);
+        var featuredMidId = await CreateExpoAsync("featured-mid", today.AddDays(15), today.AddDays(18), isFeatured: true);
+        var chosenLaterNonFeaturedId = await CreateExpoAsync("chosen-hero-later", today.AddDays(30), today.AddDays(33), isFeatured: false);
+        var draftId = await CreateExpoAsync("draft-expo", today.AddDays(20), today.AddDays(22), isFeatured: false, publish: false);
+
+        // 1. Default (Auto / null): picks nearest upcoming exhibition regardless of IsFeatured
+        var autoHero = await _exhibitionService.GetHeroExhibitionAsync("en");
+        autoHero!.Id.Should().Be(nearestNonFeaturedId);
+
+        // Meanwhile GetFeaturedExhibitionAsync still returns the Featured exhibition
+        var featured = await _exhibitionService.GetFeaturedExhibitionAsync("en");
+        featured!.Id.Should().Be(featuredMidId);
+
+        // 2. Explicitly choose a non-featured later exhibition for Hero
+        var defaultHero = await siteContentService.GetAdminHeroAsync();
+        defaultHero.AvailableExhibitions.Select(x => x.Id).Should().Equal(
+            nearestNonFeaturedId,
+            featuredMidId,
+            chosenLaterNonFeaturedId);
+
+        await siteContentService.UpdateHeroAsync(new UpdateHeroRequest
+        {
+            HeroExhibitionId = chosenLaterNonFeaturedId,
+            Translations = defaultHero.Translations
+        }, "admin@halagroup.com");
+
+        var explicitHero = await _exhibitionService.GetHeroExhibitionAsync("en");
+        explicitHero!.Id.Should().Be(chosenLaterNonFeaturedId);
+
+        // 3. Rejects Draft exhibition as Hero
+        var assignDraft = () => siteContentService.UpdateHeroAsync(new UpdateHeroRequest
+        {
+            HeroExhibitionId = draftId,
+            Translations = defaultHero.Translations
+        }, "admin@halagroup.com");
+        (await assignDraft.Should().ThrowAsync<BusinessRuleException>())
+            .Which.RuleName.Should().Be("InvalidHeroExhibition");
     }
 
     private sealed class FakeSiteSettingsService : ISiteSettingsService

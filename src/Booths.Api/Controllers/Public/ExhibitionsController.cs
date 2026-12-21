@@ -82,6 +82,25 @@ public class ExhibitionsController : ControllerBase
     }
 
     /// <summary>
+    /// Gets the Hero exhibition configured in Site Content -> Hero (falling back to the nearest ongoing/upcoming exhibition, independent of IsFeatured).
+    /// </summary>
+    [HttpGet("hero")]
+    [OutputCache(PolicyName = "TypeScopedEventsPolicy")]
+    [ProducesResponseType(typeof(ExhibitionDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<ActionResult<ExhibitionDetailDto>> GetHero(CancellationToken cancellationToken = default)
+    {
+        var locale = GetCurrentLocale();
+        var result = await _exhibitionService.GetHeroExhibitionAsync(locale, cancellationToken);
+        if (result == null)
+        {
+            return NoContent();
+        }
+
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Gets upcoming and ongoing events for the given type, featured first and then by date.
     /// </summary>
     [HttpGet("upcoming")]

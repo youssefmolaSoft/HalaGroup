@@ -5,6 +5,7 @@ using Booths.Application.SiteContent.Interfaces;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Booths.Api.Controllers.Admin;
 
@@ -16,13 +17,16 @@ public class AdminSiteContentController : ControllerBase
 {
     private readonly ISiteContentService _siteContentService;
     private readonly IValidator<UpdateHeroRequest> _validator;
+    private readonly IOutputCacheStore _outputCache;
 
     public AdminSiteContentController(
         ISiteContentService siteContentService,
-        IValidator<UpdateHeroRequest> validator)
+        IValidator<UpdateHeroRequest> validator,
+        IOutputCacheStore outputCache)
     {
         _siteContentService = siteContentService;
         _validator = validator;
+        _outputCache = outputCache;
     }
 
     /// <summary>
@@ -37,7 +41,7 @@ public class AdminSiteContentController : ControllerBase
     }
 
     /// <summary>
-    /// Updates the Hero section texts across supported languages (ar, en, tr).
+    /// Updates the Hero section texts across supported languages (ar, en, tr) and the selected Hero exhibition.
     /// </summary>
     [HttpPut("hero")]
     [ProducesResponseType(typeof(AdminHeroDto), StatusCodes.Status200OK)]
@@ -58,6 +62,7 @@ public class AdminSiteContentController : ControllerBase
 
         var adminEmail = User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name;
         var updated = await _siteContentService.UpdateHeroAsync(request, adminEmail, cancellationToken);
+        await _outputCache.EvictByTagAsync("exhibitions", cancellationToken);
         return Ok(updated);
     }
 }

@@ -246,6 +246,63 @@ public class ExhibitionRepository : IExhibitionRepository
         return candidates.FirstOrDefault(e => e.CalculateTemporalStatus() != TemporalStatus.Past);
     }
 
+    public async Task<Exhibition?> GetHeroAsync(CancellationToken cancellationToken = default)
+    {
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
+        var selectedHeroId = await _context.SiteHeroSettings
+            .AsNoTracking()
+            .Select(h => h.HeroExhibitionId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (selectedHeroId.HasValue)
+        {
+            var chosen = await _context.Exhibitions
+                .AsNoTracking()
+                .Where(e => e.Id == selectedHeroId.Value
+                         && e.Status == ExhibitionStatus.Published
+                         && e.Type == ExhibitionType.Exhibition)
+                .Include(e => e.Translations)
+                .Include(e => e.Venue)
+                    .ThenInclude(v => v.Translations)
+                .Include(e => e.ExhibitionSectors)
+                    .ThenInclude(es => es.Sector)
+                        .ThenInclude(s => s.Translations)
+                .Include(e => e.ExhibitionVisitorServices)
+                    .ThenInclude(ev => ev.VisitorService)
+                        .ThenInclude(vs => vs.Translations)
+                .AsSplitQuery()
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (chosen != null && chosen.CalculateTemporalStatus(utcNow) != TemporalStatus.Past)
+            {
+                return chosen;
+            }
+        }
+
+        // Auto fallback: nearest ongoing or upcoming published exhibition (independent of IsFeatured)
+        var minPossibleEndDate = DateOnly.FromDateTime(utcNow.AddDays(-1));
+        var candidates = await _context.Exhibitions
+            .AsNoTracking()
+            .Where(e => e.Status == ExhibitionStatus.Published
+                     && e.Type == ExhibitionType.Exhibition
+                     && e.EndDate >= minPossibleEndDate)
+            .OrderBy(e => e.StartDate)
+            .ThenBy(e => e.EndDate)
+            .Include(e => e.Translations)
+            .Include(e => e.Venue)
+                .ThenInclude(v => v.Translations)
+            .Include(e => e.ExhibitionSectors)
+                .ThenInclude(es => es.Sector)
+                    .ThenInclude(s => s.Translations)
+            .Include(e => e.ExhibitionVisitorServices)
+                .ThenInclude(ev => ev.VisitorService)
+                    .ThenInclude(vs => vs.Translations)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        return candidates.FirstOrDefault(e => e.CalculateTemporalStatus(utcNow) != TemporalStatus.Past);
+    }
+
     public async Task<List<Exhibition>> GetUpcomingAsync(
         int count,
         ExhibitionType type = ExhibitionType.Exhibition,

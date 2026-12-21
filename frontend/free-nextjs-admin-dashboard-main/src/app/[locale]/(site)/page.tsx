@@ -4,7 +4,7 @@ import HalaExpoLandingPage from "@/components/landing/HalaExpoLandingPage";
 import { HomeSectionsStream } from "@/components/landing/HomeSectionsStream";
 import { HomeSectionsSkeleton } from "@/components/landing/HomeSectionsSkeleton";
 import {
-  getFeaturedExhibition,
+  getHeroExhibition,
   getPublicExhibitionFilters,
   getUpcomingExhibitions,
 } from "@/lib/api/exhibitions";
@@ -37,7 +37,7 @@ export default async function HomePage({
 
   const [featuredRes, upcomingRes, upcomingConferencesRes, sectorsRes, filtersRes, heroRes, settingsRes] =
     await Promise.allSettled([
-      getFeaturedExhibition(activeLocale, ExhibitionType.Exhibition),
+      getHeroExhibition(activeLocale),
       getUpcomingExhibitions(6, activeLocale, ExhibitionType.Exhibition),
       getUpcomingExhibitions(6, activeLocale, ExhibitionType.Conference),
       getPublicSectors(activeLocale),

@@ -10,6 +10,7 @@ public interface IExhibitionRepository
     Task<List<Exhibition>> GetPublishedForFiltersAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<Exhibition?> GetPublicBySlugAsync(string slug, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<Exhibition?> GetFeaturedAsync(ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
+    Task<Exhibition?> GetHeroAsync(CancellationToken cancellationToken = default);
     Task<List<Exhibition>> GetUpcomingAsync(int count, ExhibitionType type = ExhibitionType.Exhibition, CancellationToken cancellationToken = default);
     Task<List<Exhibition>> GetPublishedForSitemapAsync(CancellationToken cancellationToken = default);
 

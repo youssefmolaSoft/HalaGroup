@@ -185,6 +185,20 @@ public class ExhibitionService : IExhibitionService
         return MapToDetailDto(exhibition, locale, registrationWhatsApp);
     }
 
+    public async Task<ExhibitionDetailDto?> GetHeroExhibitionAsync(
+        string locale,
+        CancellationToken cancellationToken = default)
+    {
+        var exhibition = await _repository.GetHeroAsync(cancellationToken);
+        if (exhibition == null) return null;
+
+        var registrationWhatsApp = await _siteSettingsService.GetEffectiveWhatsAppNumberAsync(
+            exhibition.RegistrationWhatsAppNumber,
+            cancellationToken);
+
+        return MapToDetailDto(exhibition, locale, registrationWhatsApp);
+    }
+
     public async Task<List<ExhibitionListDto>> GetUpcomingExhibitionsAsync(
         int count, 
         string locale, 

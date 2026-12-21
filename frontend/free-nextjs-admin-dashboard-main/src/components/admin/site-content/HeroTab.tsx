@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { getAdminHero, updateAdminHero, HeroTranslationDto } from "@/lib/api/siteContent";
+import {
+  getAdminHero,
+  updateAdminHero,
+  HeroExhibitionOptionDto,
+  HeroTranslationDto,
+} from "@/lib/api/siteContent";
 import { revalidateSiteHeroAction } from "@/actions/siteContent";
 import { ApiError } from "@/lib/api/config";
 import { LOCALE_TABS } from "./SectionHeaderCard";
@@ -27,6 +32,8 @@ export const HeroTab: React.FC<{
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const [lastModified, setLastModified] = useState<{ at?: string | null; by?: string | null }>({});
+  const [heroExhibitionId, setHeroExhibitionId] = useState<string>("");
+  const [availableExhibitions, setAvailableExhibitions] = useState<HeroExhibitionOptionDto[]>([]);
   const [translations, setTranslations] = useState<Record<SectionLocale, HeroTranslationDto>>({
     ar: emptyTranslation("ar"),
     en: emptyTranslation("en"),
@@ -49,8 +56,11 @@ export const HeroTab: React.FC<{
           map[loc] = { ...item, locale: loc };
         }
       });
+      const nextHeroExpoId = data.heroExhibitionId || "";
       setTranslations(map);
-      setSavedSnapshot(JSON.stringify(map));
+      setHeroExhibitionId(nextHeroExpoId);
+      setAvailableExhibitions(data.availableExhibitions || []);
+      setSavedSnapshot(JSON.stringify({ heroExhibitionId: nextHeroExpoId, translations: map }));
       onDirtyChange(false);
       setLastModified({ at: data.lastModifiedAtUtc, by: data.lastModifiedBy });
     } catch (err: unknown) {
@@ -72,8 +82,10 @@ export const HeroTab: React.FC<{
 
   useEffect(() => {
     if (!savedSnapshot) return;
-    onDirtyChange(JSON.stringify(translations) !== savedSnapshot);
-  }, [translations, savedSnapshot, onDirtyChange]);
+    onDirtyChange(
+      JSON.stringify({ heroExhibitionId, translations }) !== savedSnapshot
+    );
+  }, [heroExhibitionId, translations, savedSnapshot, onDirtyChange]);
 
   const updateField = (field: keyof Omit<HeroTranslationDto, "locale">, value: string) => {
     setTranslations((prev) => ({
@@ -108,9 +120,14 @@ export const HeroTab: React.FC<{
 
     setSaving(true);
     try {
-      const updated = await updateAdminHero(payload);
+      const updated = await updateAdminHero(payload, heroExhibitionId || null);
       await revalidateSiteHeroAction().catch(() => {});
-      setSavedSnapshot(JSON.stringify(translations));
+      const nextHeroExpoId = updated.heroExhibitionId || "";
+      setHeroExhibitionId(nextHeroExpoId);
+      if (updated.availableExhibitions) {
+        setAvailableExhibitions(updated.availableExhibitions);
+      }
+      setSavedSnapshot(JSON.stringify({ heroExhibitionId: nextHeroExpoId, translations }));
       onDirtyChange(false);
       setLastModified({ at: updated.lastModifiedAtUtc, by: updated.lastModifiedBy });
       setSuccessMsg(
@@ -191,6 +208,49 @@ export const HeroTab: React.FC<{
             {current.titlePart1} <span className="text-brand-500">{current.titleHighlight}</span> {current.titlePart2}
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-gray-300">{current.description || "..."}</p>
+        </div>
+      </div>
+
+      {/* Hero Card Exhibition Selector (Independent of Featured) */}
+      <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div className="space-y-2">
+          <label
+            htmlFor="hero-exhibition-select"
+            className="block text-sm font-bold text-gray-900 dark:text-white"
+          >
+            {isAr ? "المعرض المعروض في كارت الهيرو" : "Hero Card Exhibition"}
+          </label>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {isAr
+              ? "اختيار منفصل تماماً عن المعارض المميزة (Featured). اختر معرضاً منشوراً ليظهر مع العد التنازلي في الهيرو، أو اتركه تلقائياً لعرض أقرب معرض قادم."
+              : "Completely separate from Featured exhibitions. Pick a specific published exhibition for the Hero countdown card, or leave on Auto to display the nearest upcoming exhibition."}
+          </p>
+          <select
+            id="hero-exhibition-select"
+            value={heroExhibitionId}
+            onChange={(e) => setHeroExhibitionId(e.target.value)}
+            className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
+          >
+            <option value="">
+              {isAr
+                ? "تلقائي — أقرب معرض قادم أو جاري"
+                : "Auto — Nearest ongoing or upcoming exhibition"}
+            </option>
+            {availableExhibitions.map((opt) => {
+              const displayName = isAr ? opt.nameAr : opt.nameEn || opt.nameAr;
+              const ongoingTag =
+                opt.temporalStatus === 1
+                  ? isAr
+                    ? " • جاري الآن"
+                    : " • Ongoing"
+                  : "";
+              return (
+                <option key={opt.id} value={opt.id}>
+                  {displayName} ({opt.startDate} → {opt.endDate}){ongoingTag}
+                </option>
+              );
+            })}
+          </select>
         </div>
       </div>
 

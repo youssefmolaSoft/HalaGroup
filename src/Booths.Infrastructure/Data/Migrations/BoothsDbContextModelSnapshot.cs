@@ -2335,6 +2335,9 @@ namespace Booths.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("HeroExhibitionId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("LastModifiedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -2342,6 +2345,8 @@ namespace Booths.Infrastructure.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("HeroExhibitionId");
 
                     b.ToTable("SiteHeroSettings", (string)null);
                 });
@@ -3204,6 +3209,16 @@ namespace Booths.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("ServicePage");
+                });
+
+            modelBuilder.Entity("Booths.Domain.Entities.SiteHeroSetting", b =>
+                {
+                    b.HasOne("Booths.Domain.Entities.Exhibition", "HeroExhibition")
+                        .WithMany()
+                        .HasForeignKey("HeroExhibitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("HeroExhibition");
                 });
 
             modelBuilder.Entity("Booths.Domain.Entities.SiteHeroTranslation", b =>

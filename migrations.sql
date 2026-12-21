@@ -2866,3 +2866,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084440_AddHeroExhibitionIdToSiteHeroSettings'
+)
+BEGIN
+    ALTER TABLE [SiteHeroSettings] ADD [HeroExhibitionId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084440_AddHeroExhibitionIdToSiteHeroSettings'
+)
+BEGIN
+    CREATE INDEX [IX_SiteHeroSettings_HeroExhibitionId] ON [SiteHeroSettings] ([HeroExhibitionId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084440_AddHeroExhibitionIdToSiteHeroSettings'
+)
+BEGIN
+    ALTER TABLE [SiteHeroSettings] ADD CONSTRAINT [FK_SiteHeroSettings_Exhibitions_HeroExhibitionId] FOREIGN KEY ([HeroExhibitionId]) REFERENCES [Exhibitions] ([Id]) ON DELETE SET NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221084440_AddHeroExhibitionIdToSiteHeroSettings'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221084440_AddHeroExhibitionIdToSiteHeroSettings', N'10.0.15');
+END;
+
+COMMIT;
+GO
+
