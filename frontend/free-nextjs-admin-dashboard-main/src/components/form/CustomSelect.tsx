@@ -23,6 +23,7 @@ interface CustomSelectProps {
   className?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
+  emptyText?: string;
   ariaLabel?: string;
   direction?: "down" | "up";
 }
@@ -39,6 +40,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   className = "",
   searchable = false,
   searchPlaceholder = "Search...",
+  emptyText = "—",
   ariaLabel,
   direction = "down",
 }) => {
@@ -331,7 +333,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           >
             {filteredOptions.length === 0 ? (
               <li className="px-4 py-3 text-sm text-center text-gray-400">
-                —
+                {emptyText}
               </li>
             ) : (
               filteredOptions.map((option, idx) => {

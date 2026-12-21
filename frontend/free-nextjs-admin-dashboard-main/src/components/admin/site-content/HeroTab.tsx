@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   getAdminHero,
   updateAdminHero,
@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/siteContent";
 import { revalidateSiteHeroAction } from "@/actions/siteContent";
 import { ApiError } from "@/lib/api/config";
+import { CustomSelect, CustomSelectOption } from "@/components/form/CustomSelect";
 import { LOCALE_TABS } from "./SectionHeaderCard";
 import { SectionLocale } from "@/lib/api/homeSections";
 
@@ -150,6 +151,59 @@ export const HeroTab: React.FC<{
   const current = translations[activeTab];
   const currentTabDir = LOCALE_TABS.find((t) => t.key === activeTab)?.dir || "rtl";
 
+  const autoFallbackExhibition = availableExhibitions[0] ?? null;
+  const activeHeroExhibition = useMemo(
+    () =>
+      heroExhibitionId
+        ? availableExhibitions.find((opt) => opt.id === heroExhibitionId) ?? autoFallbackExhibition
+        : autoFallbackExhibition,
+    [heroExhibitionId, availableExhibitions, autoFallbackExhibition]
+  );
+
+  const heroSelectOptions = useMemo<CustomSelectOption[]>(() => {
+    const autoOption: CustomSelectOption = {
+      value: "",
+      label: isAr
+        ? "تلقائي — أقرب معرض قادم أو جاري"
+        : "Auto — Nearest ongoing or upcoming exhibition",
+      description: autoFallbackExhibition
+        ? isAr
+          ? `يعرض حالياً: ${autoFallbackExhibition.nameAr} (${autoFallbackExhibition.startDate} ← ${autoFallbackExhibition.endDate})`
+          : `Currently shows: ${autoFallbackExhibition.nameEn || autoFallbackExhibition.nameAr} (${autoFallbackExhibition.startDate} → ${autoFallbackExhibition.endDate})`
+        : undefined,
+      badge: isAr ? "تلقائي" : "Auto",
+    };
+
+    const expoOptions: CustomSelectOption[] = availableExhibitions.map((opt) => {
+      const primaryName = isAr ? opt.nameAr : opt.nameEn || opt.nameAr;
+      const secondaryName = isAr
+        ? opt.nameEn && opt.nameEn !== opt.nameAr
+          ? opt.nameEn
+          : null
+        : opt.nameAr && opt.nameAr !== primaryName
+        ? opt.nameAr
+        : null;
+
+      return {
+        value: opt.id,
+        label: primaryName,
+        description: secondaryName
+          ? `${opt.startDate} → ${opt.endDate} • ${secondaryName}`
+          : `${opt.startDate} → ${opt.endDate}`,
+        badge:
+          opt.temporalStatus === 1
+            ? isAr
+              ? "جاري الآن"
+              : "Ongoing"
+            : isAr
+            ? "قادم"
+            : "Upcoming",
+      };
+    });
+
+    return [autoOption, ...expoOptions];
+  }, [availableExhibitions, autoFallbackExhibition, isAr]);
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
@@ -213,44 +267,111 @@ export const HeroTab: React.FC<{
 
       {/* Hero Card Exhibition Selector (Independent of Featured) */}
       <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-        <div className="space-y-2">
-          <label
-            htmlFor="hero-exhibition-select"
-            className="block text-sm font-bold text-gray-900 dark:text-white"
-          >
-            {isAr ? "المعرض المعروض في كارت الهيرو" : "Hero Card Exhibition"}
-          </label>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            {isAr
-              ? "اختيار منفصل تماماً عن المعارض المميزة (Featured). اختر معرضاً منشوراً ليظهر مع العد التنازلي في الهيرو، أو اتركه تلقائياً لعرض أقرب معرض قادم."
-              : "Completely separate from Featured exhibitions. Pick a specific published exhibition for the Hero countdown card, or leave on Auto to display the nearest upcoming exhibition."}
-          </p>
-          <select
-            id="hero-exhibition-select"
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="block text-sm font-bold text-gray-900 dark:text-white">
+                  {isAr ? "المعرض المعروض في كارت الهيرو" : "Hero Card Exhibition"}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    heroExhibitionId
+                      ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+                      : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"
+                  }`}
+                >
+                  {heroExhibitionId
+                    ? isAr
+                      ? "اختيار يدوي"
+                      : "Manual Pin"
+                    : isAr
+                    ? "تلقائي"
+                    : "Auto"}
+                </span>
+                <span className="inline-flex items-center rounded-full bg-gray-50 px-2.5 py-0.5 text-[11px] font-medium text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">
+                  {isAr
+                    ? `${availableExhibitions.length} معرض منشور متاح`
+                    : `${availableExhibitions.length} eligible exhibitions`}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {isAr
+                  ? "اختيار منفصل تماماً عن المعارض المميزة (Featured). ابحث باسم المعرض (عربي/إنجليزي) أو التاريخ، أو اتركه تلقائياً لعرض أقرب معرض قادم."
+                  : "Completely separate from Featured exhibitions. Search by exhibition name or date, or leave on Auto to display the nearest upcoming exhibition."}
+              </p>
+            </div>
+
+            {heroExhibitionId && (
+              <button
+                type="button"
+                onClick={() => setHeroExhibitionId("")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:border-brand-400 hover:text-brand-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-brand-500 transition-colors cursor-pointer"
+              >
+                <span>↺</span>
+                <span>{isAr ? "إعادة للتلقائي" : "Reset to Auto"}</span>
+              </button>
+            )}
+          </div>
+
+          <CustomSelect
+            searchable
+            options={heroSelectOptions}
             value={heroExhibitionId}
-            onChange={(e) => setHeroExhibitionId(e.target.value)}
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-950 dark:text-white"
-          >
-            <option value="">
-              {isAr
+            onChange={(nextVal) => setHeroExhibitionId(nextVal)}
+            ariaLabel={isAr ? "المعرض المعروض في كارت الهيرو" : "Hero Card Exhibition"}
+            placeholder={
+              isAr
                 ? "تلقائي — أقرب معرض قادم أو جاري"
-                : "Auto — Nearest ongoing or upcoming exhibition"}
-            </option>
-            {availableExhibitions.map((opt) => {
-              const displayName = isAr ? opt.nameAr : opt.nameEn || opt.nameAr;
-              const ongoingTag =
-                opt.temporalStatus === 1
-                  ? isAr
-                    ? " • جاري الآن"
-                    : " • Ongoing"
-                  : "";
-              return (
-                <option key={opt.id} value={opt.id}>
-                  {displayName} ({opt.startDate} → {opt.endDate}){ongoingTag}
-                </option>
-              );
-            })}
-          </select>
+                : "Auto — Nearest ongoing or upcoming exhibition"
+            }
+            searchPlaceholder={
+              isAr
+                ? "ابحث باسم المعرض أو السنة أو التاريخ..."
+                : "Search by exhibition name, year, or date..."
+            }
+            emptyText={
+              isAr
+                ? "لا توجد معارض منشورة مطابقة للبحث"
+                : "No matching published exhibitions found"
+            }
+          />
+
+          {activeHeroExhibition && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50/80 px-3.5 py-2.5 text-xs dark:border-gray-800 dark:bg-gray-950/60">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+                <span className="text-gray-500 dark:text-gray-400">
+                  {isAr ? "المعروض في الهيرو:" : "Displayed in Hero:"}
+                </span>
+                <span className="font-bold text-gray-900 dark:text-white truncate">
+                  {isAr
+                    ? activeHeroExhibition.nameAr
+                    : activeHeroExhibition.nameEn || activeHeroExhibition.nameAr}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+                <span dir="ltr">
+                  {activeHeroExhibition.startDate} → {activeHeroExhibition.endDate}
+                </span>
+                <span
+                  className={`rounded-md px-2 py-0.5 font-semibold ${
+                    activeHeroExhibition.temporalStatus === 1
+                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      : "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+                  }`}
+                >
+                  {activeHeroExhibition.temporalStatus === 1
+                    ? isAr
+                      ? "جاري الآن"
+                      : "Ongoing"
+                    : isAr
+                    ? "قادم"
+                    : "Upcoming"}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
