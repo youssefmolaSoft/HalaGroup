@@ -474,6 +474,11 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                         src={resolveMediaUrl(imgUrl)}
                         alt={`${expo.name} — ${isAr ? "صورة" : locale === "tr" ? "Fotoğraf" : "Photo"} ${idx + 1}`}
                         fill
+                        sizes={
+                          idx === 0 && galleryImages.length > 2
+                            ? "(max-width: 640px) 100vw, 500px"
+                            : "(max-width: 640px) 50vw, 250px"
+                        }
                         unoptimized={isLocalMediaUrl(resolveMediaUrl(imgUrl))}
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
@@ -494,7 +499,8 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                   {expo.sectors.map((sec) => (
                     <Link
                       key={sec.id}
-                      href={`${basePath}?sectorSlug=${encodeURIComponent(sec.slug)}`}
+                      href={`${basePath}?sector=${encodeURIComponent(sec.slug)}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 hover:border-brand-400 hover:text-brand-600 px-3.5 py-2 text-xs sm:text-sm font-semibold text-gray-800 dark:border-gray-700 dark:bg-gray-800/70 dark:text-gray-200 dark:hover:border-brand-500 transition-colors"
                     >
                       <ServiceIcon iconUrl={sec.iconUrl} alt={sec.name} sizeClass="w-4 h-4" />
@@ -688,6 +694,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
                 <Link
                   key={rel.id}
                   href={`${basePath}/${rel.slug}`}
+                  prefetch={false}
                   className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-xs hover:border-brand-400 hover:shadow-md transition-all dark:border-gray-800 dark:bg-[#141518]"
                 >
                   <h3 className="text-base font-bold text-gray-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 line-clamp-2">
@@ -729,6 +736,7 @@ export const PublicExhibitionDetailClient: React.FC<Props> = ({
               src={resolveMediaUrl(galleryImages[lightboxIndex])}
               alt={expo.name}
               fill
+              sizes="(max-width: 1024px) 100vw, 896px"
               unoptimized={isLocalMediaUrl(resolveMediaUrl(galleryImages[lightboxIndex]))}
               className="object-contain"
             />
