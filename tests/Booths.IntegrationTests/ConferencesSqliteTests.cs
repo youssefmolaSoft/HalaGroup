@@ -393,6 +393,59 @@ public class ConferencesSqliteTests : IDisposable
         updatedType.Should().Be(ExhibitionType.Conference);
     }
 
+    [Fact]
+    public async Task PublicList_DefaultAscSort_PlacesOngoingAndUpcomingBeforeEndedEvents()
+    {
+        var (venueId, _, _, _, _) = await SeedSharedEntitiesAsync();
+        var today = Exhibition.GetLocalToday("Europe/Istanbul");
+
+        async Task CreatePublishedExpoAsync(string slug, DateOnly start, DateOnly end)
+        {
+            var id = await _exhibitionService.CreateExhibitionAsync(new CreateExhibitionRequest
+            {
+                Type = ExhibitionType.Exhibition,
+                StartDate = start,
+                EndDate = end,
+                TimeZoneId = "Europe/Istanbul",
+                VenueId = venueId,
+                Translations = new List<AdminExhibitionTranslationDto>
+                {
+                    new() { Locale = "ar", Name = $"معرض {slug}", Slug = $"{slug}-ar", ShortDescription = "وصف" },
+                    new() { Locale = "en", Name = $"Expo {slug}", Slug = slug, ShortDescription = "Desc" }
+                }
+            });
+            await _exhibitionService.PublishExhibitionAsync(id);
+        }
+
+        await CreatePublishedExpoAsync("dubai-ended-old", today.AddDays(-120), today.AddDays(-117));
+        await CreatePublishedExpoAsync("dubai-ended-yesterday", today.AddDays(-3), today.AddDays(-1));
+        await CreatePublishedExpoAsync("istanbul-ongoing", today.AddDays(-1), today.AddDays(2));
+        await CreatePublishedExpoAsync("ankara-upcoming-soon", today.AddDays(10), today.AddDays(13));
+        await CreatePublishedExpoAsync("izmir-upcoming-later", today.AddDays(40), today.AddDays(43));
+
+        var ascPage = await _exhibitionService.GetPublicExhibitionsAsync(
+            new ExhibitionFilterParams { Type = ExhibitionType.Exhibition, SortDirection = "asc", PageSize = 10 },
+            "en");
+
+        ascPage.Items.Select(x => x.Slug).Should().Equal(
+            "istanbul-ongoing",
+            "ankara-upcoming-soon",
+            "izmir-upcoming-later",
+            "dubai-ended-yesterday",
+            "dubai-ended-old");
+
+        var descPage = await _exhibitionService.GetPublicExhibitionsAsync(
+            new ExhibitionFilterParams { Type = ExhibitionType.Exhibition, SortDirection = "desc", PageSize = 10 },
+            "en");
+
+        descPage.Items.Select(x => x.Slug).Should().Equal(
+            "izmir-upcoming-later",
+            "ankara-upcoming-soon",
+            "istanbul-ongoing",
+            "dubai-ended-yesterday",
+            "dubai-ended-old");
+    }
+
     private sealed class FakeSiteSettingsService : ISiteSettingsService
     {
         public Task<PublicSiteSettingsDto> GetPublicAsync(string locale, CancellationToken cancellationToken = default)

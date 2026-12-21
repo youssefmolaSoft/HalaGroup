@@ -74,11 +74,14 @@ public class ExhibitionRepository : IExhibitionRepository
 
         query = query.MatchSearchText(filters.Search);
 
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
         var isDesc = string.Equals(filters.SortDirection?.Trim(), "desc", StringComparison.OrdinalIgnoreCase);
 
         if (filters.TemporalStatus.HasValue)
         {
-            var orderedQuery = isDesc ? query.OrderByDescending(e => e.StartDate) : query.OrderBy(e => e.StartDate);
+            var orderedQuery = isDesc
+                ? query.OrderByDescending(e => e.StartDate).ThenByDescending(e => e.EndDate).ThenBy(e => e.Id)
+                : query.OrderBy(e => e.StartDate).ThenBy(e => e.EndDate).ThenBy(e => e.Id);
             var allCandidates = await orderedQuery
                 .Include(e => e.Translations)
                 .Include(e => e.Venue)
@@ -89,7 +92,7 @@ public class ExhibitionRepository : IExhibitionRepository
                 .ToListAsync(cancellationToken);
 
             var filtered = allCandidates
-                .Where(e => e.CalculateTemporalStatus() == filters.TemporalStatus.Value)
+                .Where(e => e.CalculateTemporalStatus(utcNow) == filters.TemporalStatus.Value)
                 .ToList();
 
             var filteredTotal = filtered.Count;
@@ -103,7 +106,50 @@ public class ExhibitionRepository : IExhibitionRepository
 
         var totalCount = await query.CountAsync(cancellationToken);
 
-        var itemsQuery = isDesc ? query.OrderByDescending(e => e.StartDate) : query.OrderBy(e => e.StartDate);
+        IOrderedQueryable<Exhibition> itemsQuery;
+        if (isDesc)
+        {
+            itemsQuery = query
+                .OrderByDescending(e => e.StartDate)
+                .ThenByDescending(e => e.EndDate)
+                .ThenBy(e => e.Id);
+        }
+        else
+        {
+            var utcToday = DateOnly.FromDateTime(utcNow);
+            var earliestLocalToday = utcToday.AddDays(-1);
+            var latestLocalToday = utcToday.AddDays(1);
+
+            var boundaryEvents = await query
+                .Where(e => e.EndDate >= earliestLocalToday && e.EndDate <= latestLocalToday)
+                .Select(e => new { e.Id, e.StartDate, e.EndDate, e.TimeZoneId })
+                .ToListAsync(cancellationToken);
+
+            var boundaryPastIds = boundaryEvents
+                .Where(e => Exhibition.CalculateTemporalStatus(e.StartDate, e.EndDate, e.TimeZoneId, utcNow) == TemporalStatus.Past)
+                .Select(e => e.Id)
+                .ToArray();
+
+            if (boundaryPastIds.Length == 0)
+            {
+                itemsQuery = query
+                    .OrderBy(e => e.EndDate < earliestLocalToday ? 1 : 0)
+                    .ThenBy(e => e.EndDate < earliestLocalToday ? DateOnly.MaxValue : e.StartDate)
+                    .ThenByDescending(e => e.EndDate < earliestLocalToday ? e.StartDate : DateOnly.MinValue)
+                    .ThenBy(e => e.EndDate)
+                    .ThenBy(e => e.Id);
+            }
+            else
+            {
+                itemsQuery = query
+                    .OrderBy(e => (e.EndDate < earliestLocalToday || boundaryPastIds.Contains(e.Id)) ? 1 : 0)
+                    .ThenBy(e => (e.EndDate < earliestLocalToday || boundaryPastIds.Contains(e.Id)) ? DateOnly.MaxValue : e.StartDate)
+                    .ThenByDescending(e => (e.EndDate < earliestLocalToday || boundaryPastIds.Contains(e.Id)) ? e.StartDate : DateOnly.MinValue)
+                    .ThenBy(e => e.EndDate)
+                    .ThenBy(e => e.Id);
+            }
+        }
+
         var items = await itemsQuery
             .Skip((filters.PageNumber - 1) * filters.PageSize)
             .Take(filters.PageSize)
