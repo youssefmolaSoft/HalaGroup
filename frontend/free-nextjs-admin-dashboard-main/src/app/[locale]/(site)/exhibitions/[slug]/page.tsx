@@ -4,7 +4,7 @@ import { EventDetailPageServer } from "@/components/exhibitions/EventDetailPageS
 import { generateEventDetailMetadata } from "@/lib/seo/eventSeo";
 import { ExhibitionType } from "@/types/adminExhibitions";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 export async function generateMetadata({
   params,

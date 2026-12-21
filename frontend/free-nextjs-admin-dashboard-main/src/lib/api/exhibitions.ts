@@ -67,7 +67,7 @@ export async function getPublicExhibitionFilters(
     params: { type },
     lang: locale,
     tags: [getBaseTag(type)],
-    revalidate: 60,
+    revalidate: 600,
   });
 }
 
@@ -95,7 +95,7 @@ export async function getPublicExhibitions(
     },
     lang: locale,
     tags: [getBaseTag(eventType)],
-    revalidate: 60,
+    revalidate: 600,
   });
 }
 
@@ -109,14 +109,14 @@ export const getPublicExhibitionBySlug = cache(async (
     params: { type },
     lang: locale,
     tags: [baseTag, `${baseTag}:${slug}`],
-    revalidate: 300,
+    revalidate: 600,
   });
 });
 
 export async function getExhibitionSitemapItems(): Promise<ExhibitionSitemapItem[]> {
   return apiFetch<ExhibitionSitemapItem[]>("/api/v1/exhibitions/sitemap", {
     tags: ["exhibitions", "conferences"],
-    revalidate: 300,
+    revalidate: 600,
   });
 }
 
@@ -129,7 +129,7 @@ export async function getFeaturedExhibition(
       params: { type },
       lang: locale,
       tags: [getFeaturedTag(type), getBaseTag(type)],
-      revalidate: 60,
+      revalidate: 600,
     });
   } catch (err: unknown) {
     if ((err as { status?: number })?.status === 204) {
@@ -163,7 +163,7 @@ export async function getUpcomingExhibitions(
       params: { limit, type },
       lang: locale,
       tags: [getUpcomingTag(type), getBaseTag(type)],
-      revalidate: 60,
+      revalidate: 600,
     });
   } catch {
     return [];

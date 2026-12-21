@@ -30,6 +30,7 @@ export async function createVenueAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -69,6 +70,7 @@ export async function updateVenueAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -106,6 +108,7 @@ export async function deleteVenueAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true };
   } catch (err: unknown) {

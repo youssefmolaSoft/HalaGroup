@@ -7,7 +7,7 @@ import {
 import { generateEventListingMetadata } from "@/lib/seo/eventSeo";
 import { ExhibitionType } from "@/types/adminExhibitions";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 export async function generateMetadata({
   params,

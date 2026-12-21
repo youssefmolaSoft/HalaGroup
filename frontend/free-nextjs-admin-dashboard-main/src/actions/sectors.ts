@@ -30,6 +30,7 @@ export async function createSectorAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -69,6 +70,7 @@ export async function updateSectorAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true, data };
   } catch (err: unknown) {
@@ -106,6 +108,7 @@ export async function deleteSectorAction(
     revalidatePath(`/${locale}/admin/conferences`);
     revalidatePath(`/${locale}/exhibitions`);
     revalidatePath(`/${locale}/conferences`);
+    revalidatePath("/[locale]/(site)", "page");
 
     return { success: true };
   } catch (err: unknown) {

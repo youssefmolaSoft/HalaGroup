@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { API_BASE_URL, ApiError, apiFetch } from "./config";
 import { getAccessToken } from "./auth";
 
@@ -111,15 +112,15 @@ export interface AboutImageUploadResponse {
   size: number;
 }
 
-export async function getPublicAboutPage(
+export const getPublicAboutPage = cache(async (
   locale: string = "ar"
-): Promise<PublicAboutPageDto | null> {
+): Promise<PublicAboutPageDto | null> => {
   try {
     return await apiFetch<PublicAboutPageDto>("/api/v1/pages/about", {
       params: { lang: locale },
       lang: locale,
       tags: ["about-page"],
-      revalidate: 60,
+      revalidate: 3600,
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -127,7 +128,7 @@ export async function getPublicAboutPage(
     }
     throw err;
   }
-}
+});
 
 export async function getAdminAboutPage(): Promise<AdminAboutPageDto> {
   return apiFetch<AdminAboutPageDto>("/api/admin/pages/about", {

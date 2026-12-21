@@ -6,6 +6,8 @@ import { resolveMediaUrl } from "@/lib/api/config";
 import { buildAlternatesMetadata } from "@/lib/seo/eventSeo";
 import { PublicServicePageClient } from "@/components/services/PublicServicePageClient";
 
+export const revalidate = 3600;
+
 interface ServiceDetailPageProps {
   params: Promise<{ locale: string; slug: string }>;
 }

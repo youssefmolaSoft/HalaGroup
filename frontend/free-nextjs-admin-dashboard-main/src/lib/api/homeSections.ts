@@ -300,8 +300,8 @@ export async function getPublicHomeSections(
     return await apiFetch<PublicHomeSectionsDto>("/api/v1/home/sections", {
       params: { lang: locale },
       lang: locale,
-      tags: ["home-sections", "home-services", "home-testimonials", "home-gallery", "home-cta"],
-      revalidate: 60,
+      tags: ["home-sections", "home-services", "home-testimonials", "home-gallery", "home-stats", "home-cta"],
+      revalidate: 3600,
       retries: 1,
     });
   } catch {
@@ -318,7 +318,7 @@ export async function getPublicServiceBySlug(
       params: { lang: locale },
       lang: locale,
       tags: ["home-services", `service-${slug}`],
-      revalidate: 300,
+      revalidate: 3600,
       retries: 1,
     });
   } catch {

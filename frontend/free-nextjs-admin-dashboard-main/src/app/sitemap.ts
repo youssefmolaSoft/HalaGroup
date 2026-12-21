@@ -7,7 +7,7 @@ import { getPublicSiteSettings } from "@/lib/api/siteSettings";
 import { buildCanonicalUrl } from "@/lib/seo/eventSeo";
 import { ExhibitionType } from "@/types/adminExhibitions";
 
-export const revalidate = 300;
+export const revalidate = 600;
 
 // Stable fallback build timestamp (never Date.now() per request) for static routes without DB timestamps
 const STATIC_BUILD_DATE = new Date("2026-12-09T00:00:00.000Z");

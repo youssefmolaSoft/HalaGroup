@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { apiFetch, ApiError, ProblemDetails } from "./config";
 
 export type LegalLocale = "ar" | "en" | "tr";
@@ -151,17 +152,17 @@ export async function getPublicLegalPages(
       lang: locale,
       params: { lang: locale },
       tags: ["legal-pages"],
-      revalidate: 60,
+      revalidate: 3600,
     });
   } catch {
     return [];
   }
 }
 
-export async function getPublicLegalPageBySlug(
+export const getPublicLegalPageBySlug = cache(async (
   slug: string,
   locale: string = "ar"
-): Promise<PublicLegalPageDetailDto | null> {
+): Promise<PublicLegalPageDetailDto | null> => {
   try {
     return await apiFetch<PublicLegalPageDetailDto>(
       `/api/v1/legal-pages/${encodeURIComponent(slug)}`,
@@ -169,13 +170,13 @@ export async function getPublicLegalPageBySlug(
         lang: locale,
         params: { lang: locale },
         tags: ["legal-pages", `legal-page-${slug.toLowerCase()}`],
-        revalidate: 60,
+        revalidate: 3600,
       }
     );
   } catch {
     return null;
   }
-}
+});
 
 export async function getPublicLegalPageByKind(
   kind: string | number,
@@ -188,7 +189,7 @@ export async function getPublicLegalPageByKind(
         lang: locale,
         params: { lang: locale },
         tags: ["legal-pages"],
-        revalidate: 60,
+        revalidate: 3600,
       }
     );
   } catch {

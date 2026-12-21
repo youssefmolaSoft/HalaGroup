@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { apiFetch, API_BASE_URL } from "./config";
 import { getAccessToken } from "./auth";
 import type { PublicExhibitionListItem } from "@/types/entities";
@@ -200,17 +201,17 @@ export async function getPublicServicePages(
       lang: locale,
       params: { lang: locale },
       tags: ["service-pages"],
-      revalidate: 60,
+      revalidate: 3600,
     });
   } catch {
     return [];
   }
 }
 
-export async function getPublicServicePageBySlug(
+export const getPublicServicePageBySlug = cache(async (
   slug: string,
   locale: string = "ar"
-): Promise<PublicServiceDetailDto | null> {
+): Promise<PublicServiceDetailDto | null> => {
   try {
     return await apiFetch<PublicServiceDetailDto>(
       `/api/v1/pages/services/${encodeURIComponent(slug)}`,
@@ -218,13 +219,13 @@ export async function getPublicServicePageBySlug(
         lang: locale,
         params: { lang: locale },
         tags: ["service-pages", `service-page-${slug.toLowerCase()}`],
-        revalidate: 60,
+        revalidate: 3600,
       }
     );
   } catch {
     return null;
   }
-}
+});
 
 // =====================================
 // Admin Fetches

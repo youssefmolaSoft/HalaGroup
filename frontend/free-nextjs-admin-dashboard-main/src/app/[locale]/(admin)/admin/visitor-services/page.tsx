@@ -16,6 +16,7 @@ import {
   createVisitorServiceAction,
   updateVisitorServiceAction,
   deleteVisitorServiceAction,
+  revalidateVisitorServicesCache,
 } from "@/actions/visitorServices";
 import { getAccessToken } from "@/lib/api/auth";
 import {
@@ -285,9 +286,11 @@ export default function AdminVisitorServicesPage() {
         try {
           if (isDeactivating) {
             await deactivateVisitorService(svc.id);
+            await revalidateVisitorServicesCache(language);
             setSuccessMsg(isAr ? "تم تعطيل الخدمة بنجاح." : "Visitor service deactivated.");
           } else {
             await activateVisitorService(svc.id);
+            await revalidateVisitorServicesCache(language);
             setSuccessMsg(isAr ? "تم تفعيل الخدمة بنجاح." : "Visitor service activated.");
           }
           setConfirmState((prev) => ({ ...prev, isOpen: false }));
@@ -369,6 +372,7 @@ export default function AdminVisitorServicesPage() {
     setError(null);
     try {
       await reorderVisitorServices(payload);
+      await revalidateVisitorServicesCache(language);
       await fetchServices();
       setSuccessMsg(isAr ? "تم حفظ الترتيب الجديد." : "Display order updated.");
     } catch (err: unknown) {

@@ -29,7 +29,7 @@ export async function getPublicHero(locale: string = "ar"): Promise<PublicHeroDt
   return apiFetch<PublicHeroDto>("/api/v1/site/hero", {
     lang: locale,
     tags: ["site-hero"],
-    revalidate: 60,
+    revalidate: 3600,
     retries: 1,
   });
 }

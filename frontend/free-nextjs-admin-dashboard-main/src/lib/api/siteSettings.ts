@@ -73,7 +73,7 @@ export const getPublicSiteSettings = cache(async (
       params: { lang: locale },
       lang: locale,
       tags: ["site-settings"],
-      revalidate: 60,
+      revalidate: 3600,
       retries: 1,
     });
   } catch {
