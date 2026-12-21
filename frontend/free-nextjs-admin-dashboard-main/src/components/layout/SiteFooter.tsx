@@ -92,11 +92,13 @@ export const SiteFooter: React.FC<{
                   {isAr ? "هلا جروب" : "HALA GROUP"}
                 </span>
                 <span className="text-[10px] font-bold tracking-wider text-gray-500 dark:text-gray-400 uppercase leading-none mt-0.5">
-                  {isAr
-                    ? "HALA GROUP · EXPO"
-                    : currentLocale === "tr"
-                    ? "FUARCILIK · EXPO"
-                    : "EXPO · EXHIBITIONS"}
+                  <bdi>
+                    {isAr
+                      ? "Exhibitions & B2B"
+                      : currentLocale === "tr"
+                      ? "FUARCILIK · EXPO"
+                      : "EXPO · EXHIBITIONS"}
+                  </bdi>
                 </span>
               </div>
             </Link>

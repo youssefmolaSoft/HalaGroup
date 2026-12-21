@@ -146,11 +146,13 @@ export const SiteHeader: React.FC<{
                 {currentLocale === "ar" ? "هلا جروب" : "HALA GROUP"}
               </span>
               <span className="text-[10px] sm:text-[11px] font-bold tracking-wider text-gray-500 dark:text-gray-400 uppercase leading-none mt-0.5">
-                {currentLocale === "ar"
-                  ? "HALA GROUP · EXPO"
-                  : currentLocale === "tr"
-                  ? "FUARCILIK · EXPO"
-                  : "EXPO · EXHIBITIONS"}
+                <bdi>
+                  {currentLocale === "ar"
+                    ? "Exhibitions & B2B"
+                    : currentLocale === "tr"
+                    ? "FUARCILIK · EXPO"
+                    : "EXPO · EXHIBITIONS"}
+                </bdi>
               </span>
             </div>
           </Link>
