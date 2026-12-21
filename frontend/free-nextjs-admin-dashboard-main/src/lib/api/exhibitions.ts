@@ -55,6 +55,10 @@ function getFeaturedTag(type: ExhibitionType = ExhibitionType.Exhibition): strin
   return type === ExhibitionType.Conference ? "featured-conference" : "featured-exhibition";
 }
 
+function getUpcomingTag(type: ExhibitionType = ExhibitionType.Exhibition): string {
+  return type === ExhibitionType.Conference ? "upcoming-conferences" : "upcoming-exhibitions";
+}
+
 export async function getPublicExhibitionFilters(
   locale: string = "ar",
   type: ExhibitionType = ExhibitionType.Exhibition
@@ -158,8 +162,8 @@ export async function getUpcomingExhibitions(
     return await apiFetch<PublicExhibitionListItem[]>("/api/v1/exhibitions/upcoming", {
       params: { limit, type },
       lang: locale,
-      // The API cache accounts for local end dates and admin writes.
-      cache: "no-store",
+      tags: [getUpcomingTag(type), getBaseTag(type)],
+      revalidate: 60,
     });
   } catch {
     return [];

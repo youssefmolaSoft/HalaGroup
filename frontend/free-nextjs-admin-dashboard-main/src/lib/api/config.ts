@@ -94,17 +94,27 @@ export async function apiFetch<T>(
     url.searchParams.append("lang", lang);
   }
 
-  // Build standard headers
+  const method = (customConfig.method || "GET").toUpperCase();
+  const hasBody = customConfig.body !== undefined && customConfig.body !== null;
+  const isFormData = typeof FormData !== "undefined" && customConfig.body instanceof FormData;
+  const needsJsonContentType =
+    !isFormData && (hasBody || (method !== "GET" && method !== "HEAD"));
+  const isProtectedEndpoint =
+    /\/(admin|auth|me)(\/|$|\?)/i.test(endpoint) ||
+    Boolean(token) ||
+    (method !== "GET" && method !== "HEAD");
+
+  // Build standard headers (omit Content-Type on bodyless GET/HEAD so public browser fetches stay CORS simple requests without OPTIONS preflight)
   const reqHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(needsJsonContentType ? { "Content-Type": "application/json" } : {}),
     "Accept": "application/json",
     "Accept-Language": lang,
     ...headers,
   };
 
-  // Add Bearer token: explicit token takes precedence, otherwise use registered in-memory getter
+  // Add Bearer token: explicit token takes precedence; only auto-inject in-memory token on protected/mutation endpoints
   let activeToken = token;
-  if (!activeToken && typeof window !== "undefined" && tokenGetter) {
+  if (!activeToken && isProtectedEndpoint && typeof window !== "undefined" && tokenGetter) {
     activeToken = tokenGetter() || undefined;
   }
 
@@ -112,8 +122,10 @@ export async function apiFetch<T>(
     reqHeaders["Authorization"] = `Bearer ${activeToken}`;
   }
 
-  // Ensure cookies (e.g. HttpOnly refresh token) are included when running in browser
-  const credentials = customConfig.credentials ?? (typeof window !== "undefined" ? "include" : undefined);
+  // Only include cross-origin cookies on protected/mutation endpoints unless explicitly overridden
+  const credentials =
+    customConfig.credentials ??
+    (typeof window !== "undefined" && isProtectedEndpoint ? "include" : undefined);
 
   // Build Next.js fetch options (caching / ISR tags)
   const nextConfig: { tags?: string[]; revalidate?: number | false } = {};

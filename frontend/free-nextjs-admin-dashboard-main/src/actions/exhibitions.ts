@@ -26,6 +26,9 @@ function revalidateEventCaches(
   locale: string,
   id?: string
 ) {
+  revalidatePath("/[locale]/(site)", "page");
+  revalidatePath("/sitemap.xml");
+
   if (type === ExhibitionType.Conference) {
     revalidateTag("conferences");
     revalidateTag("featured-conference");

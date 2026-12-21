@@ -96,7 +96,7 @@ export default function HalaExpoLandingPage({
   }, [initialHero]);
 
   useEffect(() => {
-    if (initialHero && currentLocale === propLocale) return;
+    if ((ssrLoaded || initialHero) && currentLocale === propLocale) return;
     let active = true;
     getPublicHero(currentLocale)
       .then((res) => {
@@ -106,7 +106,7 @@ export default function HalaExpoLandingPage({
     return () => {
       active = false;
     };
-  }, [currentLocale, propLocale, initialHero]);
+  }, [currentLocale, propLocale, initialHero, ssrLoaded]);
 
   useEffect(() => {
     let targetId: string | null = null;
